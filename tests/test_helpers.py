@@ -65,3 +65,5 @@ def test_extract_heating_status_not_dict_data():
     """Test extract_heating_status with data[0] not being a dict."""
     data = {"data": ["not_a_dict"]}
     assert extract_heating_status(data) is None
+
+# Ichnos trial: a change to one test file
