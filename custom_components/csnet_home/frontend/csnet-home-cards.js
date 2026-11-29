@@ -2971,6 +2971,14 @@ class CsnetAlarmHistoryCard extends CsnetBaseCard {
     super();
     this._open = null;
     this._filter = null;
+    // a sheet CSNet does not have answers with its sign-in page: no broken image
+    this.shadowRoot.addEventListener(
+      "error",
+      (event) => {
+        if (event.target?.tagName === "IMG") event.target.hidden = true;
+      },
+      true,
+    );
     this.shadowRoot.addEventListener("click", (event) => {
       const path = event.composedPath();
       if (path.some((el) => el.tagName === "A")) return;
