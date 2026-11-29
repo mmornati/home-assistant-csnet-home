@@ -1,0 +1,29 @@
+{
+  "name": "french",
+  "translations": {
+    "ErrorCodes.2": "Code alarme",
+    "csonline_292": "Points de contrôle",
+    "csonline_217": "Dépannage",
+    "csonline_766": "La connexion au serveur est perdue",
+    "csonline_767": "L'interface IOT a cessé de communiquer avec le serveur",
+    "IUDATA.62": "Consultez le manuel de maintenance",
+    "IUDATA.70": "(00) Aucune alarme",
+    "AirzoneError.Unknown": "Erreur Airzone inconnue",
+    "STR_ALARM_EXP_2": "Activation pressostat HP du groupe ext.",
+    "STR_ALARM_EXP_11": "Anomalie sonde t. entrée d'eau (THMWi)",
+    "STR_ALARM_EXP_18": "Anomalie de la sonde auxiliaire 1",
+    "STR_ALARM_EXP_19": "Anom. sonde sortie échangeur (THMWoHP)",
+    "WaterModuleAlarm.19.s80": "Module S80 - Anomalie sur la sonde de température d'aspiration du circuit R134a (THMs)",
+    "STR_ALARM_EXP_3E": "Anomalie système Inverter",
+    "STR_ALARM_EXP_EE": "Protection du compresseur",
+    "STR_ALARM_EXP_26": "Erreur capteur de pression d’eau (WPS)",
+    "Factors.11": "Sonde déconnectée / endommagée (valeur affichée ≤ -10°C) ou en court circuit (valeur affichée ≥ 100°C)<br>Vérifier la connexion de la sonde sur la carte électronique de commande et la valeur ohmique de la sonde, ainsi que l'état de son câble électrique",
+    "STR_ORIGIN_INDOOR": "Unité intérieure",
+    "STR_ORIGIN_OUTDOOR": "Groupe extérieur",
+    "STR_ORIGIN_INVERTER": "Système Inverter",
+    "STR_ORIGIN_COMPRESSOR": "Compresseur",
+    "STR_REFRIGERANT_CYCLE": "Circuit frigorifique",
+    "STR_YUTAKI_M": "airH2O800 M",
+    "PACALARM.18": "Ventilation unité intérieure: Anomalie du système de ventilation"
+  }
+}

@@ -71,7 +71,7 @@ You'll see a configuration dialog with the following fields:
     CSNet Manager is a service Hitachi provides for its own app, without any official API, and every Home Assistant instance polling it adds load. Faster polling makes no difference to a heating system that changes over minutes. When sign-in fails, the integration also waits longer and longer between attempts (see [Known limitations](How-It-Works.md#known-limitations)).
 
 **Language** (Optional)
-- Language of the CSNet Manager translations used for alarm messages and alarm origins
+- Language of the CSNet Manager translations used for alarm messages, origins and check points, and of the service manual pages linked for an alarm (English pages for Polish)
 - **Options**: `en` (English), `fr` (French), `es` (Spanish), `pl` (Polish)
 - **Default**: `en`
 - The reconfigure form currently offers only `en` and `fr`
@@ -100,6 +100,7 @@ You'll see a configuration dialog with the following fields:
 
 **Enable Alarm Notifications** (Optional)
 - When enabled (default), the integration creates a Home Assistant persistent notification when a zone reports a new alarm code, and for each active installation alarm
+- Each notification says what the alarm means, in the **Language** above, where it comes from, what to check, and links the Hitachi service manual page for the code ([Alarm Codes](Alarm-Codes.md))
 - When disabled, no notifications are created; alarm sensors keep working
 
 **Filtered Alarm Codes** (Optional)

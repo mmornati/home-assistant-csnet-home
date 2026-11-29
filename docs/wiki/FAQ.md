@@ -362,21 +362,14 @@ The OTC type is configured in CSNet Manager, not via HA. CSNet does not report t
 
 ### I got an alarm notification - what do I do?
 
-1. Check `alarm_message` sensor for description
-2. Check `alarm_origin` to see which component
-3. Look up alarm code in system manual
-4. Check CSNet Manager app for more details
-5. Try basic troubleshooting (power cycle, check water pressure)
-6. Call service if alarm persists
+1. Read the notification: it says what the alarm means, where it comes from and what to check
+2. Open its **Troubleshooting** link, the page of the Hitachi service manual for that code (sign in to CSNet Manager in the same browser first)
+3. Try basic troubleshooting (power cycle, check water pressure)
+4. Call your installer if the alarm persists, with the code and the page
 
 ### What do alarm codes mean?
 
-Alarm codes indicate specific system issues. Common ones:
-- **0**: No alarm
-- **Low numbers (1-20)**: Often sensor or communication issues
-- **High numbers**: Usually component faults
-
-See your system manual or contact support for specific codes.
+The integration tells you: `sensor.{device}_{zone}_alarm_message` holds the text CSNet Manager gives the code, in the integration's language, and its attributes add the origin, check points and service manual pages. [Alarm Codes](Alarm-Codes.md) lists the Yutaki codes and explains where each detail comes from. `0` means no alarm, `-1` that the IoT module lost the CSNet server.
 
 ### Can I silence alarm notifications?
 

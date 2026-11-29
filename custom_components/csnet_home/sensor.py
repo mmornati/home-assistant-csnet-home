@@ -28,6 +28,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
+from .alarm_codes import AlarmDetails
 from .const import (
     CONF_ENERGY_METER,
     CONF_ENERGY_METER_POWER,
@@ -1486,6 +1487,21 @@ class CSNetHomeSensor(CoordinatorEntity, SensorEntity):
             return STATE_ON if alarm_code not in (None, 0) else STATE_OFF
         return value
 
+    @property
+    def extra_state_attributes(self):
+        """Return what the alarm means beyond its text: origin, check points, service manual pages."""
+        if self._key != "alarm_message":
+            return None
+        details = self._sensor_data.get("alarm_details")
+        if not isinstance(details, dict):
+            return None
+        return {
+            "alarm_code": details.get("code_display"),
+            "origin": details.get("origin"),
+            "check_points": details.get("check_points"),
+            "troubleshooting_urls": details.get("troubleshooting_urls") or [],
+        }
+
     @callback
     def _handle_coordinator_update(self) -> None:
         """Update sensor with latest data from coordinator."""
@@ -2728,6 +2744,13 @@ class CSNetHomeDeviceSensor(CoordinatorEntity, SensorEntity):
         return f"{DOMAIN}-zone-{self._zone_key}-{self._key}"
 
 
+def _number_or_zero(value) -> float:
+    """Return value when it is a number, else 0 (to sort records missing it last)."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    return 0
+
+
 class CSNetHomeAlarmHistorySensor(CoordinatorEntity, SensorEntity):
     """Sensor showing alarm history from installation alarms API."""
 
@@ -2764,26 +2787,28 @@ class CSNetHomeAlarmHistorySensor(CoordinatorEntity, SensorEntity):
         if alarms is None:
             alarms = alarms_data.get("alarms", [])
 
-        # Limit to most recent 10 alarms
-        recent_alarms = alarms[:10] if len(alarms) > 10 else alarms
+        # The 10 most recent alarms: CSNet lists them oldest first
+        dated = [alarm for alarm in alarms if isinstance(alarm, dict)]
+        dated.sort(key=lambda alarm: (_number_or_zero(alarm.get("createdAt")), _number_or_zero(alarm.get("id"))), reverse=True)
+        recent_alarms = dated[:10]
 
         # Format alarm history for display
         alarm_list = []
-        api = self._coordinator.api
+        describe = getattr(self._coordinator, "describe_installation_alarm", None)
 
         for alarm in recent_alarms:
-            code = alarm.get("code")
-            if code == -1:
-                description = "System/Communication Error"
-            else:
-                description = api.translate_alarm(code) if code else None
-
+            details = describe(alarm) if callable(describe) else None
+            details = details if isinstance(details, AlarmDetails) else None
             alarm_entry = {
                 "id": alarm.get("id"),
-                "code": code,
-                "description": description,
+                "code": alarm.get("code"),
+                "code_display": details.code_display if details else None,
+                "description": details.description if details else None,
+                "origin": details.origin if details else None,
+                "troubleshooting_urls": list(details.troubleshooting_urls) if details else [],
                 "timestamp": alarm.get("createdAtString"),
                 "recovered": alarm.get("recoveredAtString"),
+                "active": alarm.get("recoveredAtString") == "1980-01-01 00:00:00",
                 "device": alarm.get("unitId"),
             }
             alarm_list.append(alarm_entry)

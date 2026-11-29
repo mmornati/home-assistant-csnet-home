@@ -1,0 +1,29 @@
+{
+  "name": "english",
+  "translations": {
+    "ErrorCodes.2": "Code",
+    "csonline_292": "Check Points",
+    "csonline_217": "Troubleshooting",
+    "csonline_766": "Cloud Connection Lost",
+    "csonline_767": "The IOT interface stopped communicating with the internet cloud server",
+    "IUDATA.62": "See Service Manual",
+    "IUDATA.70": "(00) No Alarm",
+    "AirzoneError.Unknown": "Unknown Airzone Error",
+    "STR_ALARM_EXP_2": "Triggering protect. of High pressure cut",
+    "STR_ALARM_EXP_11": "Water inlet thermistor anomaly (THMwi)",
+    "STR_ALARM_EXP_18": "Auxiliary sensor 1 thermistor anomaly ",
+    "STR_ALARM_EXP_19": "Water Plate HEX pipe thermistor anomaly",
+    "WaterModuleAlarm.19.s80": "(Indoor) Suction R134a  pipe thermistor anomaly (THMs)",
+    "STR_ALARM_EXP_3E": "Inverter system fault",
+    "STR_ALARM_EXP_EE": "Compressor protection",
+    "STR_ALARM_EXP_26": "Water pressure sensor (WPS) abnormality",
+    "Factors.11": "Sensor disconnected or damaged (displayed value ≤ -10°C) or short-circuited (displayed value ≥ 100°C)<br>Check the connection of the sensor on the electronic control board and the ohmic value of the thermistor, as well as the condition of its electrical cable",
+    "STR_ORIGIN_INDOOR": "Indoor Unit",
+    "STR_ORIGIN_OUTDOOR": "Outdoor Unit",
+    "STR_ORIGIN_INVERTER": "Outdoor Unit Inverter",
+    "STR_ORIGIN_COMPRESSOR": "Compressor",
+    "STR_REFRIGERANT_CYCLE": "Refrigerant Cycle",
+    "STR_YUTAKI_M": "airH2O800 M",
+    "PACALARM.18": "Indoor fan motor: Abnormality of indoor fan system"
+  }
+}

@@ -508,18 +508,19 @@ See [How It Works](How-It-Works.md) for how the integration talks to CSNet Manag
 
 **Solutions**:
 
-1. **Check Alarm Message**:
-   - Look at `alarm_message` sensor
-   - Read `alarm_origin` for location
+1. **Read what the alarm means**:
+   - The alarm notification, or the `alarm_message` sensor, gives the text CSNet Manager has for the code
+   - `alarm_origin` tells which part of the system it comes from; the `check_points` attribute of `alarm_message` what to check
 
-2. **Check CSNet Manager**:
-   - Open CSNet Manager app
-   - Look for alarm details there
-   - May have more information
+2. **Open the service manual page**:
+   - The notification's **Troubleshooting** link (the `troubleshooting_urls` attribute) opens the Hitachi page for the code, with its diagnosis steps
+   - Sign in to CSNet Manager in the same browser first
+   - See [Alarm Codes](Alarm-Codes.md)
 
-3. **Consult Manual**:
-   - Look up alarm code in system manual
+3. **No text for the code?**:
+   - `alarm_message` shows *See Service Manual*: CSNet Manager has no text for it either
    - Use `sensor.{device}_{zone}_alarm_code_formatted`, which matches the code shown on the unit
+   - If every alarm shows no text, see the debug log for "Translation load failed"
 
 4. **Basic Checks**:
    - Is system powered on?

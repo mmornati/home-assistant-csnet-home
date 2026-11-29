@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import aiohttp
 from homeassistant.core import HomeAssistant
 
+from custom_components.csnet_home.alarm_codes import AlarmDetails, AlarmUnit, describe_alarm, display_code, unit_alarm_code
 from custom_components.csnet_home.const import (
     API_URL,
     COMMON_API_HEADERS,
@@ -128,139 +129,6 @@ TO_REDACT = {
     "XSRF-TOKEN",
 }
 
-# Alarm Origin Map Constants
-# Optimized for performance to avoid recreation on every call
-BCD_ALARM_ORIGIN_MAP = {
-    0x62: "STR_ORIGIN_INVERTER",
-    0x5B: "STR_ORIGIN_OUTDOOR_FAN",
-    0x5C: "STR_ORIGIN_OUTDOOR_FAN",
-    0xEE: "STR_ORIGIN_COMPRESSOR",
-}
-
-ALARM_ORIGIN_MAP = {
-    # Standard Map entries
-    2: "STR_REFRIGERANT_CYCLE",
-    3: "STR_ORIGIN_TRANSMISSION",
-    4: "STR_ORIGIN_TRANSMISSION",
-    5: "STR_ORIGIN_POWER_SUPPLY",
-    6: "STR_ORIGIN_VOLTAGE",
-    7: "STR_REFRIGERANT_CYCLE",
-    8: "STR_REFRIGERANT_CYCLE",
-    10: "STR_ORIGIN_INDOOR",
-    23: "STR_ORIGIN_2ND_CYCLE",
-    27: "STR_ORIGIN_OUTDOOR",
-    31: "STR_ORIGIN_SYSTEM",
-    35: "STR_ORIGIN_SYSTEM",
-    36: "STR_ORIGIN_SYSTEM",
-    41: "STR_ORIGIN_INDOOR",
-    42: "STR_REFRIGERANT_CYCLE",
-    43: "STR_REFRIGERANT_CYCLE",
-    44: "STR_REFRIGERANT_CYCLE",
-    45: "STR_REFRIGERANT_CYCLE",
-    46: "STR_REFRIGERANT_CYCLE",
-    47: "STR_REFRIGERANT_CYCLE",
-    48: "STR_ORIGIN_INVERTER",
-    49: "STR_REFRIGERANT_CYCLE",
-    51: "STR_ORIGIN_INVERTER",
-    53: "STR_ORIGIN_INVERTER",
-    54: "STR_ORIGIN_INVERTER",
-    55: "STR_ORIGIN_INVERTER",
-    57: "STR_ORIGIN_OUTDOOR_FAN",
-    60: "STR_ORIGIN_COMUNICATION",
-    61: "STR_ORIGIN_COMUNICATION",
-    77: "STR_ORIGIN_INDOOR_UNIT_CONTROLLER",
-    78: "STR_ORIGIN_INDOOR_UNIT_CONTROLLER",
-    79: "STR_ORIGIN_SYSTEM",
-    80: "STR_ORIGIN_INDOOR_UNIT_CONTROLLER",
-    81: "STR_ORIGIN_INDOOR",
-    85: "STR_ORIGIN_INDOOR",
-    91: "STR_ORIGIN_OUTDOOR_FAN",
-    92: "STR_ORIGIN_OUTDOOR_FAN",
-    238: "STR_ORIGIN_COMPRESSOR",
-    # Merged List entries
-    # STR_ORIGIN_INDOOR list 1
-    11: "STR_ORIGIN_INDOOR",
-    12: "STR_ORIGIN_INDOOR",
-    13: "STR_ORIGIN_INDOOR",
-    14: "STR_ORIGIN_INDOOR",
-    75: "STR_ORIGIN_INDOOR",
-    76: "STR_ORIGIN_INDOOR",
-    83: "STR_ORIGIN_INDOOR",
-    # STR_ORIGIN_INDOOR list 2
-    15: "STR_ORIGIN_INDOOR",
-    16: "STR_ORIGIN_INDOOR",
-    17: "STR_ORIGIN_INDOOR",
-    18: "STR_ORIGIN_INDOOR",
-    19: "STR_ORIGIN_INDOOR",
-    25: "STR_ORIGIN_INDOOR",
-    33: "STR_ORIGIN_INDOOR",
-    34: "STR_ORIGIN_INDOOR",
-    40: "STR_ORIGIN_INDOOR",
-    72: "STR_ORIGIN_INDOOR",
-    73: "STR_ORIGIN_INDOOR",
-    74: "STR_ORIGIN_INDOOR",
-    # STR_ORIGIN_OUTDOOR
-    20: "STR_ORIGIN_OUTDOOR",
-    21: "STR_ORIGIN_OUTDOOR",
-    22: "STR_ORIGIN_OUTDOOR",
-    24: "STR_ORIGIN_OUTDOOR",
-    28: "STR_ORIGIN_OUTDOOR",
-    29: "STR_ORIGIN_OUTDOOR",
-    38: "STR_ORIGIN_OUTDOOR",
-    59: "STR_ORIGIN_OUTDOOR",
-    # Single value checks
-    26: "STR_ORIGIN_INDOOR",
-    # STR_ORIGIN_INDOOR list 3
-    70: "STR_ORIGIN_INDOOR",
-    71: "STR_ORIGIN_INDOOR",
-    84: "STR_ORIGIN_INDOOR",
-    90: "STR_ORIGIN_INDOOR",
-    # STR_ORIGIN_2ND_CYCLE list
-    101: "STR_ORIGIN_2ND_CYCLE",
-    102: "STR_ORIGIN_2ND_CYCLE",
-    103: "STR_ORIGIN_2ND_CYCLE",
-    104: "STR_ORIGIN_2ND_CYCLE",
-    105: "STR_ORIGIN_2ND_CYCLE",
-    106: "STR_ORIGIN_2ND_CYCLE",
-    124: "STR_ORIGIN_2ND_CYCLE",
-    125: "STR_ORIGIN_2ND_CYCLE",
-    126: "STR_ORIGIN_2ND_CYCLE",
-    127: "STR_ORIGIN_2ND_CYCLE",
-    128: "STR_ORIGIN_2ND_CYCLE",
-    129: "STR_ORIGIN_2ND_CYCLE",
-    130: "STR_ORIGIN_2ND_CYCLE",
-    132: "STR_ORIGIN_2ND_CYCLE",
-    134: "STR_ORIGIN_2ND_CYCLE",
-    135: "STR_ORIGIN_2ND_CYCLE",
-    136: "STR_ORIGIN_2ND_CYCLE",
-    151: "STR_ORIGIN_2ND_CYCLE",
-    152: "STR_ORIGIN_2ND_CYCLE",
-    153: "STR_ORIGIN_2ND_CYCLE",
-    154: "STR_ORIGIN_2ND_CYCLE",
-    155: "STR_ORIGIN_2ND_CYCLE",
-    156: "STR_ORIGIN_2ND_CYCLE",
-    157: "STR_ORIGIN_2ND_CYCLE",
-    # STR_ORIGIN_INDOOR list 4
-    202: "STR_ORIGIN_INDOOR",
-    203: "STR_ORIGIN_INDOOR",
-    204: "STR_ORIGIN_INDOOR",
-    205: "STR_ORIGIN_INDOOR",
-    # STR_ORIGIN_CASCADE_CONTROLLER
-    208: "STR_ORIGIN_CASCADE_CONTROLLER",
-    209: "STR_ORIGIN_CASCADE_CONTROLLER",
-    # STR_ORIGIN_CASCADE_MODULE
-    211: "STR_ORIGIN_CASCADE_MODULE",
-    212: "STR_ORIGIN_CASCADE_MODULE",
-    213: "STR_ORIGIN_CASCADE_MODULE",
-    214: "STR_ORIGIN_CASCADE_MODULE",
-    215: "STR_ORIGIN_CASCADE_MODULE",
-    216: "STR_ORIGIN_CASCADE_MODULE",
-    217: "STR_ORIGIN_CASCADE_MODULE",
-    218: "STR_ORIGIN_CASCADE_MODULE",
-    # STR_ORIGIN_UNIT_CONTROLLER
-    220: "STR_ORIGIN_UNIT_CONTROLLER",
-}
-
 
 def redact_data(data):
     """Redact sensitive keys from a dictionary or list."""
@@ -303,6 +171,25 @@ def describe_error(err: BaseException) -> str:
     """Return an exception as text that is never empty (a timeout has no message)."""
     text = str(err).strip()
     return f"{type(err).__name__}: {text}" if text else type(err).__name__
+
+
+def translation_texts(answer) -> dict:
+    """Return the texts of a CSNet translation file.
+
+    The files hold them under "translations", next to the language "name".
+    """
+    if not isinstance(answer, dict):
+        return {}
+    texts = answer.get("translations")
+    return texts if isinstance(texts, dict) else answer
+
+
+def set_alarm_fields(sensor: dict, details: AlarmDetails | None, unit: AlarmUnit | None = None) -> None:
+    """Write what the alarm of a zone means into its sensor data."""
+    sensor["alarm_code_formatted"] = details.code_display if details else display_code(sensor.get("alarm_code"), (unit or AlarmUnit()).family)
+    sensor["alarm_message"] = details.description if details else None
+    sensor["alarm_origin"] = (details.origin or "") if details else ""
+    sensor["alarm_details"] = details.as_dict() if details else None
 
 
 class CSNetHomeAPI:
@@ -655,7 +542,8 @@ class CSNetHomeAPI:
                     },
                 }
                 for index, element in enumerate(elements):
-                    alarm_code = element.get("alarmCode")
+                    alarm_unit = AlarmUnit.from_csnet(element)
+                    alarm_code = unit_alarm_code(element.get("alarmCode"), alarm_unit)
                     sensor = {
                         "device_name": element.get("deviceName") or "Remote",
                         "device_id": element.get("deviceId"),
@@ -668,7 +556,11 @@ class CSNetHomeAPI:
                         "on_off": element.get("onOff"),  # 0 = Off, 1 = On
                         "timer_running": element.get("timerRunning"),
                         "alarm_code": alarm_code,
-                        "alarm_message": self.translate_alarm(alarm_code),
+                        "alarm_unit": {
+                            "yutaki": alarm_unit.yutaki,
+                            "model_code": alarm_unit.model_code,
+                            "iu_address": alarm_unit.iu_address,
+                        },
                         "c1_demand": element.get("c1Demand"),
                         "c2_demand": element.get("c2Demand"),
                         "ecocomfort": element.get("ecocomfort"),  # 0 = Eco, 1 = Comfort, -1 = No available mode
@@ -686,12 +578,10 @@ class CSNetHomeAPI:
                         "fan2_speed": element.get("fan2Speed"),  # Fan speed for C2 circuit
                     }
 
-                    # Add enhanced alarm fields
-                    # Note: installation_devices_data is not available here,
-                    # but coordinator can enrich with this data later if needed
                     sensor["unit_type"] = self.get_unit_type(sensor, None)
-                    sensor["alarm_code_formatted"] = self.get_alarm_code_formatted(alarm_code)
-                    sensor["alarm_origin"] = self.get_alarm_origin(alarm_code, sensor["unit_type"], None)
+                    # The coordinator describes the alarm again once it has the
+                    # heatingStatus of the unit (its model and refrigerant)
+                    set_alarm_fields(sensor, self.describe_alarm(alarm_code, alarm_unit), alarm_unit)
 
                     sensors.append(sensor)
                 if _LOGGER.isEnabledFor(logging.DEBUG):
@@ -1490,46 +1380,28 @@ class CSNetHomeAPI:
                     async with self.session.get(url, headers=headers) as response:
                         if response.status == 200:
                             data = await response.json()
-                            self.translations.update(data or {})
+                            self.translations.update(translation_texts(data))
             except Exception as e:
                 _LOGGER.debug("Translation load failed for %s: %s", ep, e)
 
-    def has_alarm_letter(self, alarm_code: int) -> bool:
-        """Check if alarm code has letter format (BCD encoded)."""
-        if alarm_code is None:
-            return False
-        return (alarm_code & 0xFF00) > 0
+    def describe_alarm(self, code, unit: AlarmUnit | None = None) -> AlarmDetails | None:
+        """Return what an alarm code means for a unit, in the language of the entry."""
+        return describe_alarm(
+            code,
+            unit,
+            self.translations,
+            getattr(self, "preferred_language", None) or DEFAULT_LANGUAGE,
+            self.base_url,
+        )
 
-    def reverse_bcd(self, val: int) -> int:
-        """Reverse BCD conversion for alarm codes."""
-        aux1 = (val // 10) - 1
-        aux2 = (val % 10) + 10
-        return (aux1 * 16) + aux2
+    def translate_alarm(self, code, unit: AlarmUnit | None = None) -> str | None:
+        """Return the text CSNet Manager gives an alarm code, or None without one."""
+        details = self.describe_alarm(code, unit)
+        return details.description if details else None
 
-    def get_alarm_code_formatted(self, alarm_code: int) -> str:
-        """Format alarm code as hex (if BCD) or decimal."""
-        if alarm_code is None or alarm_code == 0:
-            return "0"
-
-        if self.has_alarm_letter(alarm_code):
-            # Extract low byte and convert it to hex directly (BCD format)
-            code_parsed = alarm_code & 0x00FF
-            return format(code_parsed, "X")
-        return str(alarm_code)
-
-    def get_correct_rad_hex_error_code(self, alarm_code: int) -> int:
-        """Apply RAD unit alarm code correction."""
-        if alarm_code is None:
-            return 0
-        if alarm_code in (61, 63):
-            return alarm_code
-        if alarm_code <= 0:
-            return alarm_code
-        if alarm_code < 113:
-            return alarm_code - 0x0A
-        if alarm_code < 130:
-            return alarm_code - 0x70
-        return alarm_code - 0x1C
+    def get_alarm_code_formatted(self, alarm_code, unit: AlarmUnit | None = None) -> str:
+        """Return an alarm code as CSNet Manager and the unit show it."""
+        return display_code(alarm_code, (unit or AlarmUnit()).family)
 
     def get_unit_type(self, sensor_data: dict, installation_devices_data: dict = None) -> str:
         """Detect unit type based on sensor data and installation configuration."""
@@ -1558,64 +1430,3 @@ class CSNetHomeAPI:
 
         # Default to standard air unit
         return "standard"
-
-    def get_alarm_origin(self, alarm_code: int, unit_type: str, installation_devices_data: dict = None) -> str:
-        """Get alarm origin description based on code and unit type."""
-        # Only provide origin for Yutaki/water systems
-        if unit_type not in ["yutaki", "water_heater"]:
-            return ""
-
-        if alarm_code is None or alarm_code == 0:
-            return ""
-
-        is_bcd = self.has_alarm_letter(alarm_code)
-
-        # Extract the raw byte value first (before reversing)
-        raw_value = (alarm_code & 0x00FF) if is_bcd else alarm_code
-
-        # Note: R290 and mirror unit detection would be done here if
-        # installation_devices_data is expanded in the future
-
-        # Map alarm codes to origin keys as the CSNet web app displays them
-        origin_key = None
-
-        # BCD-specific origins (check raw value BEFORE reversing)
-        # Note: raw_value is the hex byte value (e.g., 0x62 = 98 decimal)
-        if is_bcd:
-            origin_key = BCD_ALARM_ORIGIN_MAP.get(raw_value)
-
-        # If we found a BCD-specific origin, return it
-        if origin_key and origin_key in self.translations:
-            return self.translations[origin_key]
-
-        # Now reverse the value for standard lookup
-        if is_bcd:
-            value = self.reverse_bcd(raw_value)
-        else:
-            value = alarm_code
-
-        # Standard alarm code origins
-        if not origin_key:
-            origin_key = ALARM_ORIGIN_MAP.get(value)
-
-        # Translate the origin key if found
-        if origin_key and origin_key in self.translations:
-            return self.translations[origin_key]
-
-        return ""
-
-    def translate_alarm(self, code):
-        """Return localized alarm message for a numeric code if available."""
-        if not code:
-            return None
-        # Keys observed on website are like 'alarm_XX' or 'alarm_XXX'
-        # Provide multiple candidates; first match wins
-        key_candidates = [
-            f"alarm_{code}",
-            f"alarm_{int(code):02d}",
-            f"alarm_{int(code):03d}",
-        ]
-        for key in key_candidates:
-            if key in self.translations:
-                return self.translations[key]
-        return None
