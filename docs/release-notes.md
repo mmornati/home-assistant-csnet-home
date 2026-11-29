@@ -7,6 +7,26 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.24.0
+
+*29 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.24.0)
+
+The alarm history no longer keeps every alarm "active" forever, a new card lists the last alarms, and the alarm notifications and actions are translated. Nothing new is sent to the unit.
+
+#### New
+
+- **Alarms card** (`custom:csnet-alarm-history-card`): the last alarms in plain words, newest first. The same code again within 30 minutes is one line, with ×n and the time range, and a lost connection CSNet lists once per device counts once. Heat pump codes are red, lost connections grey, with a filter for each. Tap a line for the whole text, its origin, the first and last time, how often it came, and the troubleshooting sheet as a thumbnail. Options `max_items` and `group_minutes`. See [Dashboard Cards](wiki/Dashboard-Cards.md#alarms). ([#295](https://github.com/mmornati/home-assistant-csnet-home/pull/295))
+- **Alarm notifications and actions in your language.** The notification titles and labels (device, room, unit, since, alarm ID), and the names and fields of the three actions (delete alarm, start and stop sample recording), are now in French, Spanish and Polish too. ([#296](https://github.com/mmornati/home-assistant-csnet-home/pull/296))
+
+#### Fixed
+
+- **Every alarm of the alarm history stayed active.** CSNet never sends when an alarm ended (`recovered` stays `1980-01-01 00:00:00`), so `active` was true for all of them, months later. It now follows the installation: an alarm of the unit is active while one of its zones still reports the code, a lost connection while a gateway has not talked to CSNet for more than 10 minutes. Short alarms often end before the next poll and show as not active right away. Notifications are unchanged: each new alarm is still notified once. ([#295](https://github.com/mmornati/home-assistant-csnet-home/pull/295))
+- **The service manual pages open without signing in.** 2.23.0 said a CSNet Manager sign-in was needed; the pages are plain images, and the notification no longer says so. ([#296](https://github.com/mmornati/home-assistant-csnet-home/pull/296))
+
+#### Changed
+
+- The alarm notifications follow the integration's **Language**: in French, Spanish or Polish, an automation that read their English labels (`Since:`, `Installation Alarm ID:`…) needs updating.
+
 ## 2.23.0
 
 *29 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.23.0)
