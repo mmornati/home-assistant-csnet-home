@@ -122,7 +122,7 @@ action:
 alarm_code: "18"           # as the unit shows it
 origin: "Indoor Unit"
 check_points: null         # what to check, when CSNet Manager has it
-troubleshooting_urls:      # Hitachi service manual pages (CSNet Manager sign-in needed)
+troubleshooting_urls:      # Hitachi service manual pages (images on CSNet Manager)
   - https://www.csnetmanager.com/images/troubleshooting/yutaki/GB/YUTAKI_18.jpg
 ```
 

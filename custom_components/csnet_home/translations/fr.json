@@ -215,5 +215,43 @@
                 "auto": "Automatique : CSNet, calculée là où CSNet a manqué des heures"
             }
         }
+    },
+    "services": {
+        "delete_alarm": {
+            "name": "Supprimer une alarme",
+            "description": "Supprime une alarme de l'installation dans CSNet Home.",
+            "fields": {
+                "alarm_id": {
+                    "name": "ID de l'alarme",
+                    "description": "L'ID de l'alarme à supprimer. Un entier ou un modèle comme \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
+                }
+            }
+        },
+        "start_sample_recording": {
+            "name": "Démarrer l'enregistrement d'un échantillon",
+            "description": "Enregistre ce qu'envoie CSNet Manager, masqué comme le téléchargement des diagnostics, dans un fichier du dossier csnet_home_samples du répertoire de configuration. Les échantillons partagés permettent de tester les modifications de l'intégration sur votre unité : voir Sample Data dans la documentation de l'intégration. Un redémarrage de Home Assistant arrête l'enregistrement ; le fichier garde ce qui a été enregistré.",
+            "fields": {
+                "duration_hours": {
+                    "name": "Durée",
+                    "description": "Durée de l'enregistrement. Deux jours ou plus couvrent les totaux journaliers."
+                },
+                "meter_energy_entity": {
+                    "name": "Énergie du compteur",
+                    "description": "Capteur d'énergie (kWh) d'un compteur sur le circuit de la pompe à chaleur. Par défaut, le compteur des réglages de l'intégration."
+                },
+                "meter_power_entity": {
+                    "name": "Puissance du compteur",
+                    "description": "Capteur de puissance (W ou kW) du même compteur, pour comparer l'estimation instantanée. Par défaut, le capteur de puissance des réglages quand le capteur d'énergie n'est pas choisi."
+                },
+                "notes": {
+                    "name": "Notes",
+                    "description": "Tout ce qui est utile sur l'unité ou la période (appoint électrique, vacances…)."
+                }
+            }
+        },
+        "stop_sample_recording": {
+            "name": "Arrêter l'enregistrement d'un échantillon",
+            "description": "Arrête l'enregistrement maintenant et enregistre le fichier."
+        }
     }
 }

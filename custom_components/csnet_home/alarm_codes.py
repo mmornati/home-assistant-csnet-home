@@ -875,5 +875,4 @@ def alarm_markdown(details: AlarmDetails, translations: dict | None = None, cont
         else:
             links = " · ".join(f"[{index}]({url})" for index, url in enumerate(details.troubleshooting_urls, start=1))
             lines.append(f"{title}: {links}")
-        lines.append("_CSNet Manager sign-in needed to open it._")
     return "\n".join(lines)

@@ -20,11 +20,12 @@ With **Enable Alarm Notifications** on (the default), each new alarm creates a H
 
 > **Code alarme 18**  
 > (Unité intérieure) Anomalie de la sonde auxiliaire 1  
-> Unit: Hitachi PAC (6996)  
-> Since: 2026-11-29 18:23:47  
+> Unité : Hitachi PAC (6996)  
+> Depuis : 2026-11-29 18:23:47  
 >  
-> [Dépannage](https://www.csnetmanager.com/images/troubleshooting/yutaki/FR/YUTAKI_18.jpg)  
-> *CSNet Manager sign-in needed to open it.*
+> [Dépannage](https://www.csnetmanager.com/images/troubleshooting/yutaki/FR/YUTAKI_18.jpg)
+
+The notification title and the labels (unit, since, alarm ID) follow the same language.
 
 When CSNet Manager has check points for the code, they come before the link.
 
@@ -32,7 +33,7 @@ When CSNet Manager has check points for the code, they come before the link.
 
 For most Yutaki alarm codes, and a few Yutampo ones, CSNet Manager has the pages of the Hitachi service manual that explain the alarm: what triggers it, and a step-by-step diagnosis (wiring, sensor resistance, boards to check). Some codes have two or three pages; the notification then links each one.
 
-- The pages are images served by CSNet Manager **to signed-in users only**. Sign in to [CSNet Manager](https://www.csnetmanager.com) in the same browser, then open the link. Without it you land on the CSNet login page.
+- The pages are images served by CSNet Manager; they open without signing in. A page CSNet Manager does not have sends you to its login page instead.
 - They exist in English, French, Spanish, German and Italian. The integration links the pages in its language, and the English ones for Polish.
 - A few pages are missing on CSNet Manager itself (for example code 2 in French, codes 36, 53, 60 and 92 in every language). The integration then links the English pages, or none when they are missing in English too.
 - In CSNet Manager the same pages are under the alarm, in **Troubleshooting**.
