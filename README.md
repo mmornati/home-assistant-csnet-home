@@ -701,3 +701,5 @@ This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENS
 ---
 
 **Made with ❤️ for the Home Assistant community**
+
+<!-- Ichnos trial: a change no job reads -->
