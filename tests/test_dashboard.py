@@ -120,6 +120,7 @@ def test_card_file_ships_every_card_and_language():
         "csnet-power-profile-card",
         "csnet-energy-signature-card",
         "csnet-connection-card",
+        "csnet-alarm-history-card",
     ):
         assert f'"{tag}"' in source
     texts = source[source.index("const TEXTS = {") : source.index("function lang(")]

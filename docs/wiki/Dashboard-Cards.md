@@ -18,6 +18,7 @@ The cards find their entities themselves, so a card works as soon as you add it,
 | Power today | `custom:csnet-power-profile-card` | Today's power against the average day of the last two weeks |
 | Energy signature | `custom:csnet-energy-signature-card` | Today's and tomorrow's electricity from the weather forecast, kWh per degree colder, 7-day average and base load |
 | Connection | `custom:csnet-connection-card` | Whether Home Assistant and the unit reach CSNet Manager: the last hours as timelines with the share of time connected, failed polls today and in a row, answer time, last data, last problem and why, the unit's last contact and Wi-Fi |
+| Alarms | `custom:csnet-alarm-history-card` | The last alarms in plain words, newest first and grouped: when, how often, where from, whether one is still going on, and the troubleshooting sheet |
 
 Tap any value to open its entity's details.
 
@@ -64,6 +65,10 @@ While Home Assistant cannot reach CSNet Manager, every card shows a red line on 
 ### Connection
 
 The link between Home Assistant and CSNet Manager, and between the unit and CSNet, over the last hours (green: connected, red: not, grey: no history yet), with the share of time each was connected. Below: failed polls today and in a row, CSNet's answer time, when the last data came, the last problem and its reason (no answer within 10 s, no name lookup, an error from CSNet…), the unit's last contact and its Wi-Fi signal. A failed poll now and then is normal; several in a row, or a red Home Assistant line while the unit's line stays green, point to the connection on your side.
+
+### Alarms
+
+The last alarms of the **Alarm History** sensor, newest first. The same code again within 30 minutes is one line, with "×n" and the time range; a lost connection CSNet lists once per device counts once. Heat pump codes are red, lost connections (`-1`) grey, and the buttons on top show all of them, only the heat pump's or only the connections. Tap a line to see the whole text, its origin, the first and last time, how often it came, and the troubleshooting sheet when CSNet has one (tap it to open it full size). "ongoing" marks an alarm the installation still reports (see [Alarm History](Sensors-Reference.md#alarm-history)). The sensor keeps the last 10 alarms; the total counts all of them.
 
 ### Refrigerant circuit
 
@@ -135,6 +140,7 @@ sections:
       - type: custom:csnet-refrigerant-card
       - type: custom:csnet-energy-signature-card
       - type: custom:csnet-connection-card
+      - type: custom:csnet-alarm-history-card
   - type: grid
     column_span: 2
     cards:
@@ -158,6 +164,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Energy signature | `days`, `weather_entity` | Days the fit is made of (default 60); weather entity for the forecast |
 | Heating curve | `days` | Days of history drawn as dots (default 30, 0 for none); the last 3 days are coloured |
 | System health | `pressure_min`, `pressure_max` | Normal water pressure range of your installation, in bar. Outside it, the pressure is flagged. Without them the pressure is only shown |
+| Alarms | `max_items`, `group_minutes` | Lines shown (default 10); alarms of the same code closer than this many minutes make one line (default 30, 0 to never group) |
 
 Any entity a card uses can be replaced with `<role>_entity`, for example `outdoor_entity: sensor.my_weather_station`. The roles:
 

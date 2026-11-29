@@ -18,7 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .alarm_codes import ALARM_DETAIL_FIELDS, AlarmDetails, AlarmUnit, alarm_markdown
+from .alarm_codes import ALARM_DETAIL_FIELDS, AlarmDetails, AlarmUnit, alarm_markdown, unit_alarm_code
 from .api import set_alarm_fields
 from .cloud_connection import CloudConnection
 from .const import DOMAIN, MIN_SCAN_INTERVAL
@@ -45,6 +45,12 @@ KEPT_FAILED_POLLS = 2
 WRITE_REFRESH_DELAY_SECONDS = 2.0
 ZONE_ALARM_NOTIFICATION_PREFIX = "csnet_home_alarm_"
 INSTALLATION_ALARM_NOTIFICATION_PREFIX = "csnet_home_inst_alarm_"
+# CSNet sends this end date for every alarm of the list: it never fills in when one ended
+ALARM_NOT_RECOVERED = "1980-01-01 00:00:00"
+# The code of "the gateway stopped talking to the server"
+CONNECTION_LOST_CODE = -1
+# A gateway silent for longer than this is offline (as the connectivity sensor reads it)
+GATEWAY_SILENT_MS = 10 * 60 * 1000
 
 
 def installation_alarm_list(answer) -> list | None:
@@ -58,6 +64,48 @@ def installation_alarm_list(answer) -> list | None:
     if isinstance(alarms, list):
         return alarms
     return data if isinstance(data, list) else None
+
+
+def _gateway_silent(status: dict) -> bool:
+    """Return True when a gateway has not talked to the server for more than ten minutes."""
+    last_comm = status.get("lastComm")
+    now = status.get("currentTimeMillis")
+    if not isinstance(last_comm, (int, float)) or not isinstance(now, (int, float)):
+        return True
+    return now - last_comm > GATEWAY_SILENT_MS
+
+
+def _zone_reports(sensor: dict, code) -> bool:
+    """Return True when a zone reports the alarm code now."""
+    current = sensor.get("alarm_code")
+    if not current:
+        return False
+    unit = AlarmUnit.from_csnet(sensor.get("alarm_unit"))
+    return current in (code, unit_alarm_code(code, unit))
+
+
+def installation_alarm_still_reported(alarm: dict, sensors: list | None, device_status: dict | None) -> bool:
+    """Return True when an alarm of the installation alarm list is still going on.
+
+    CSNet never fills in the end date of an alarm (it stays 1980-01-01), so the
+    list alone says every alarm is still going on. What the installation reports
+    now tells: an alarm of the unit lasts while one of its zones reports the
+    code, a lost connection while a gateway stays silent. Without these readings
+    (CSNet unreachable), the alarm is taken as going on, as CSNet lists it.
+    """
+    recovered = alarm.get("recoveredAtString")
+    if recovered and recovered != ALARM_NOT_RECOVERED:
+        return False
+    code = alarm.get("code")
+    if code == CONNECTION_LOST_CODE:
+        statuses = [status for status in (device_status or {}).values() if isinstance(status, dict)]
+        return not statuses or any(_gateway_silent(status) for status in statuses)
+    zones = [sensor for sensor in sensors or [] if isinstance(sensor, dict)]
+    if not zones:
+        return True
+    # the zones of the unit the alarm comes from, or all of them when none is known
+    own = [sensor for sensor in zones if sensor.get("parent_id") == alarm.get("unitId")]
+    return any(_zone_reports(sensor, code) for sensor in own or zones)
 
 
 def _has_day_records(energy) -> bool:
@@ -584,6 +632,13 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         details = self.api.describe_alarm(alarm.get("code"), unit)
         return details if isinstance(details, AlarmDetails) else None
 
+    def installation_alarm_active(self, alarm: dict) -> bool:
+        """Return True when an installation alarm is still going on (see installation_alarm_still_reported)."""
+        if not isinstance(alarm, dict):
+            return False
+        device_status = self._device_data.get("common_data", {}).get("device_status")
+        return installation_alarm_still_reported(alarm, self._device_data.get("sensors"), device_status)
+
     def installation_alarm_unit_name(self, alarm: dict) -> str | None:
         """Return the name of the device an installation alarm comes from, when a zone of it is known."""
         unit_id = alarm.get("unitId") if isinstance(alarm, dict) else None
@@ -660,7 +715,7 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         return alarm_markdown(AlarmDetails(**details), translations, context)
 
     async def _handle_installation_alarms(self, api):
-        """Notify each active installation alarm once.
+        """Notify each new alarm of the installation alarm list once.
 
         Only runs on a new alarm list from CSNet: forgetting alarms because a
         request failed would notify every one of them again on the next poll.
@@ -675,10 +730,9 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         for alarm in alarms:
             if not isinstance(alarm, dict):
                 continue
-            # Check if active
-            # User provided: "recoveredAtString": "1980-01-01 00:00:00" means active
-            is_active = alarm.get("recoveredAtString") == "1980-01-01 00:00:00"
-            if not is_active:
+            # A new alarm of the list is notified even when it already ended (it can
+            # last less than a poll): CSNet keeps it open with its 1980 end date
+            if alarm.get("recoveredAtString") != ALARM_NOT_RECOVERED:
                 continue
 
             alarm_id = alarm.get("id")
