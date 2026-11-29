@@ -7,6 +7,27 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.23.0
+
+*29 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.23.0)
+
+Alarms now say what they mean, not just their number, and the energy signature card shows today's forecast. Nothing new is sent to the unit. Thanks to @davigar1391 for the card.
+
+#### New
+
+- **Alarms say what they mean.** The alarm message, where the alarm comes from (indoor unit, outdoor unit, inverter…), what to check, and a link to the page of the Hitachi service manual for the code, as CSNet Manager shows them, in the integration's language. They are in the `alarm_message` sensor and its attributes, in the alarm history and in the notifications. The service manual pages open once you are signed in to CSNet Manager in the same browser. See [Alarm Codes](wiki/Alarm-Codes.md). ([#294](https://github.com/mmornati/home-assistant-csnet-home/pull/294))
+- **Energy signature card: today's forecast beside tomorrow's**, worked out the same way from the weather forecast, with the cost when a price is set. ([#291](https://github.com/mmornati/home-assistant-csnet-home/pull/291))
+
+#### Fixed
+
+- **Alarm messages and origins were always empty.** The integration read CSNet's translation files the wrong way and looked for keys that do not exist. ([#294](https://github.com/mmornati/home-assistant-csnet-home/pull/294))
+- **The alarm history showed the 10 oldest alarms** instead of the 10 most recent. ([#294](https://github.com/mmornati/home-assistant-csnet-home/pull/294))
+- **Codes with a letter** are shown as the unit shows them (for example `3E`).
+
+#### Changed
+
+- Code `-1` now reads "Cloud connection lost…" (CSNet's text) instead of "System/Communication Error", and the alarm notifications have a new layout: an automation that read their old `Code:` / `Message:` lines needs updating.
+
 ## 2.22.3
 
 *25 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.22.3)
