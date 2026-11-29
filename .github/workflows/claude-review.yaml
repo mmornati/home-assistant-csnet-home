@@ -15,7 +15,9 @@
 # pull request; for those, read the raw PR, then comment `@claude review` (claude.yaml).
 # A fork pull request is never approved here.
 #
-# Requires: the ANTHROPIC_API_KEY secret, the Claude GitHub App, and Settings > Actions >
+# Requires: the CLAUDE_CODE_OAUTH_TOKEN secret (a Claude subscription token from `claude setup-token`)
+# or the ANTHROPIC_API_KEY secret (API credit; used when there is no token), the Claude GitHub App,
+# and Settings > Actions >
 # General > "Allow GitHub Actions to create and approve pull requests" (without it the review
 # is posted and the approval step fails). Model: the CLAUDE_MODEL repository variable (e.g.
 # claude-sonnet-5-5), else HA_REVIEW_MODEL (shared with the HA release reviews), else claude-opus-5-5.
@@ -57,9 +59,14 @@ jobs:
 
       - name: Review by Claude
         id: claude
+        # A review Claude could not run (no credit left, a refused key) must not turn every pull
+        # request red: the next step tells that case from a real failure.
+        continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # the subscription token when there is one, else the API key
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} of ${{ github.repository }}.
 
@@ -88,21 +95,32 @@ jobs:
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
           # yamllint enable rule:line-length
 
-      # show_full_output stays off (the log is public): when Claude Code ends on an error, such
-      # as an API call refused for the key or the credit, print only that error's message.
+      # show_full_output stays off (the log is public): when Claude Code ends on an error, print
+      # only that error's message. No credit or a refused key is a warning (no review, nothing
+      # approved), anything else fails the check.
       - name: Show why the review failed
-        if: failure() && steps.claude.outputs.execution_file != ''
+        if: steps.claude.outcome == 'failure'
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: |
-          [ -f "$EXECUTION_FILE" ] || exit 0
-          message=$(jq -rs '[flatten[] | select(.type == "result" and .is_error == true)] | last | .result // empty' \
-            "$EXECUTION_FILE" 2>/dev/null | tr '\r\n' '  ' | cut -c1-500) || true
+          message=""
+          if [ -n "$EXECUTION_FILE" ] && [ -f "$EXECUTION_FILE" ]; then
+            message=$(jq -rs '[flatten[] | select(.type == "result" and .is_error == true)] | last | .result // empty' \
+              "$EXECUTION_FILE" 2>/dev/null | tr '\r\n' '  ' | cut -c1-500) || true
+          fi
+          case "$message" in
+            *[Cc]redit*|*[Bb]illing*|*"x-api-key"*|*[Aa]uthentication*|*"API key"*|*OAuth*|*[Uu]nauthorized*)
+              hint="Add credit to the account of ANTHROPIC_API_KEY, or set the CLAUDE_CODE_OAUTH_TOKEN secret."
+              echo "::warning title=No Claude review::$message $hint"
+              exit 0
+              ;;
+          esac
           if [ -n "$message" ]; then
             echo "::error title=Claude Code error::$message"
           else
-            echo "No error message in the Claude Code output."
+            echo "::error title=Claude review failed::No error message in the Claude Code output: see the step above."
           fi
+          exit 1
 
   approve:
     name: Approve when CI is green
