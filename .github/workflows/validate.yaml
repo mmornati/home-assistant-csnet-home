@@ -25,32 +25,60 @@ jobs:
 
       - name: Which jobs have nothing to do
         id: ichnos
-        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           plan: .github/ichnos.json
+          plan-watched: validate hacs_validation
 
+  # A container action: it cannot be wrapped in a command, so the whole job is watched.
   validate:
     name: Validate with Hassfest
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).validate != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
+        with:
+          persist-credentials: false
+
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        with:
+          watch-start: validate
 
       - name: Run Hassfest
         uses: home-assistant/actions/hassfest@master
 
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        with:
+          watch-stop: validate
+          publish: artifact
+
   hacs_validation:
     name: HACS Validation
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).hacs_validation != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        with:
+          watch-start: hacs_validation
 
       - name: HACS validation
         uses: hacs/action@main
         with:
           ignore: brands
           category: integration
+
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        with:
+          watch-stop: hacs_validation
+          publish: artifact
 
   style:
     name: Check Code Style
@@ -70,7 +98,7 @@ jobs:
           cache: 'pip'
 
       - name: Check Code Style, traced
-        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id style
@@ -93,7 +121,7 @@ jobs:
           cache: 'pip'
 
       - name: Lint with Pylint, traced
-        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id lint
@@ -116,7 +144,7 @@ jobs:
           cache: 'pip'
 
       - name: Unit Tests (latest HA), traced
-        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id tests
@@ -139,7 +167,7 @@ jobs:
           cache: 'pip'
 
       - name: Security Scan, traced
-        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id security
@@ -148,14 +176,14 @@ jobs:
   memory:
     name: Remember (Ichnos)
     if: always()
-    needs: [style, lint, tests, security]
+    needs: [validate, hacs_validation, style, lint, tests, security]
     runs-on: "ubuntu-latest"
     permissions:
       contents: write
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
-      - uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           collect: true
 
@@ -165,6 +193,6 @@ jobs:
     needs: [plan, validate, hacs_validation, style, lint, tests, security]
     runs-on: "ubuntu-latest"
     steps:
-      - uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
         with:
           needs: ${{ toJSON(needs) }}
