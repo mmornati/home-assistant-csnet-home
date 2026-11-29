@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from custom_components.csnet_home.alarm_codes import describe_alarm
 from custom_components.csnet_home.api import CSNetHomeAPI
 from custom_components.csnet_home.coordinator import CSNetHomeCoordinator
 from custom_components.csnet_home.sensor import CSNetHomeAlarmHistorySensor
@@ -54,7 +55,8 @@ def mock_api(hass):
     api.async_get_installation_devices_data = AsyncMock(return_value={})
     api.async_get_installation_alarms = AsyncMock(return_value=MOCK_ALARMS_RESPONSE)
     api.load_translations = AsyncMock()
-    api.translate_alarm = MagicMock(side_effect=lambda x: f"Alarm {x}" if x != -1 else None)
+    api.translations = {}
+    api.describe_alarm = MagicMock(side_effect=lambda code, unit=None: describe_alarm(code, unit, {}, "en"))
     api.get_heating_status_from_installation_devices = MagicMock(return_value={})
     return api
 
@@ -92,7 +94,8 @@ async def test_alarm_history_sensor(hass, mock_api):
     assert len(attrs["recent_alarms"]) == 2
     assert attrs["recent_alarms"][0]["id"] == 138670
     assert attrs["recent_alarms"][0]["code"] == -1
-    assert attrs["recent_alarms"][0]["description"] == "System/Communication Error"
+    assert attrs["recent_alarms"][0]["description"] == "Cloud connection lost. The IoT interface stopped communicating with the CSNet server"
+    assert attrs["recent_alarms"][0]["active"] is True
     assert attrs["recent_alarms"][0]["recovered"] == "1980-01-01 00:00:00"
 
 
@@ -123,7 +126,8 @@ async def test_coordinator_alarm_notifications(hass, mock_api):
 
     # Verify first alarm notification is present
     assert any("Installation Alarm ID: 138670" in msg for msg in messages)
-    assert any("Code: -1" in msg for msg in messages)
+    assert any("**Alarm code -1**" in msg for msg in messages)
+    assert any("Cloud connection lost" in msg for msg in messages)
     assert any("Unit ID: 6996" in msg for msg in messages)
 
     # Verify second alarm notification is present

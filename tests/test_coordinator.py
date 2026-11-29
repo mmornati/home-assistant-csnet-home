@@ -379,9 +379,7 @@ async def test_coordinator_alarm_notification(hass: HomeAssistant):
         payload = args[2]
         assert payload["title"] == "Hitachi Device Alarm"
         assert "Device: Test Device | Room: Test Room" in payload["message"]
-        assert "Code: E42 (raw: 42)" in payload["message"]
-        assert "Message: Test alarm message" in payload["message"]
-        assert "Origin: Unit" in payload["message"]
+        assert payload["message"].splitlines()[:2] == ["**Alarm code E42**", "(Unit) Test alarm message"]
         assert payload["notification_id"] == "csnet_home_alarm_123-456-789"
 
 

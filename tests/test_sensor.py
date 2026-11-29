@@ -10,6 +10,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import STATE_OFF, STATE_ON, UnitOfEnergy, UnitOfPower, UnitOfTemperature
 from homeassistant.util import dt as dt_util
 
+from custom_components.csnet_home.alarm_codes import describe_alarm
 from custom_components.csnet_home.const import (
     OTC_COOLING_TYPE_FIX,
     OTC_COOLING_TYPE_NONE,
@@ -1563,60 +1564,66 @@ def test_enhanced_alarm_sensors():
 
 
 def test_alarm_history_sensor():
-    """Test alarm history sensor."""
+    """The history lists the most recent alarms first, with what each one means."""
     common_data = {
         "name": "Test Installation",
         "firmware": "1.0.0",
     }
+    texts = {"STR_ALARM_EXP_18": "Auxiliary sensor 1 thermistor anomaly", "STR_ORIGIN_INDOOR": "Indoor Unit"}
+    # CSNet lists the alarms oldest first
+    alarms = [
+        {
+            "id": 100 + day,
+            "code": -1,
+            "createdAt": day * 86_400_000,
+            "createdAtString": f"day {day}",
+            "recoveredAtString": "2024-01-01 00:00:00",
+            "unitId": 6996,
+        }
+        for day in range(1, 13)
+    ]
+    alarms.append(
+        {
+            "id": 905203,
+            "code": 18,
+            "createdAt": 20 * 86_400_000,
+            "createdAtString": "2026-11-29 18:26:33",
+            "recoveredAtString": "1980-01-01 00:00:00",
+            "unitId": 6996,
+        }
+    )
 
-    # Mock API to return translated alarm
-    mock_api = MagicMock()
-    mock_api.translate_alarm.side_effect = lambda code: f"Test Alarm {code}"
-
-    # Mock coordinator with alarm history and the API it reads from
     coordinator = SimpleNamespace(
         hass=MagicMock(),
-        api=mock_api,
+        api=MagicMock(),
         entry_id="test_entry",
         get_common_data=lambda: common_data,
-        get_installation_alarms_data=lambda: {
-            "alarms": [
-                {
-                    "id": 1,
-                    "code": "62",
-                    "description": "Test Alarm 1",
-                    "timestamp": "2024-01-01T12:00:00",
-                    "device": "Device1",
-                },
-                {
-                    "id": 2,
-                    "code": "100",
-                    "description": "Test Alarm 2",
-                    "timestamp": "2024-01-01T13:00:00",
-                    "device": "Device2",
-                },
-            ],
-            "timestamp": "2024-01-01T14:00:00",  # Changed from last_updated to timestamp
-        },
+        get_installation_alarms_data=lambda: {"data": alarms, "timestamp": "2024-01-01T14:00:00"},
+        describe_installation_alarm=lambda alarm: describe_alarm(alarm["code"], None, texts, "en"),
     )
 
     s = CSNetHomeAlarmHistorySensor(coordinator, common_data)
 
-    # Test state (number of alarms)
-    assert s.state == 2
-
-    # Test attributes
+    assert s.state == 13
     attrs = s.extra_state_attributes
-    assert "recent_alarms" in attrs
-    assert len(attrs["recent_alarms"]) == 2
-    assert attrs["total_alarms"] == 2
+    assert attrs["total_alarms"] == 13
     assert attrs["last_updated"] == "2024-01-01T14:00:00"
-
-    # Note: Description is now fetched via API in extra_state_attributes
-    assert attrs["recent_alarms"][0]["code"] == "62"
-    assert attrs["recent_alarms"][0]["description"] == "Test Alarm 62"
-    assert attrs["recent_alarms"][1]["code"] == "100"
-    assert attrs["recent_alarms"][1]["description"] == "Test Alarm 100"
+    assert len(attrs["recent_alarms"]) == 10
+    newest = attrs["recent_alarms"][0]
+    assert newest == {
+        "id": 905203,
+        "code": 18,
+        "code_display": "18",
+        "description": "Auxiliary sensor 1 thermistor anomaly",
+        "origin": "Indoor Unit",
+        "troubleshooting_urls": ["https://www.csnetmanager.com/images/troubleshooting/yutaki/GB/YUTAKI_18.jpg"],
+        "timestamp": "2026-11-29 18:26:33",
+        "recovered": "1980-01-01 00:00:00",
+        "active": True,
+        "device": 6996,
+    }
+    assert [alarm["id"] for alarm in attrs["recent_alarms"][1:]] == list(range(112, 103, -1))
+    assert attrs["recent_alarms"][1]["active"] is False
 
 
 def test_alarm_history_sensor_empty():

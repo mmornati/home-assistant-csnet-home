@@ -627,6 +627,8 @@ Unless disabled, the integration creates Home Assistant persistent notifications
 | Zone alarm | A zone's alarm code changes to a new non-zero value | Hitachi Device Alarm | `csnet_home_alarm_{device_id}-{room_id}-{zone_id}` |
 | Installation alarm | An installation alarm is active (not yet recovered) | CSNet Home Installation Alarm | `csnet_home_inst_alarm_{alarm_id}` |
 
+Each notification says what the alarm means, where it comes from, what to check, and links the Hitachi service manual pages for the code; see [Alarm Codes](Alarm-Codes.md).
+
 Two options control this ([Configuration Guide](Configuration-Guide.md#field-details)):
 
 - **Enable Alarm Notifications** - turn all of the above off

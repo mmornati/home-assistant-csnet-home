@@ -18,6 +18,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .alarm_codes import ALARM_DETAIL_FIELDS, AlarmDetails, AlarmUnit, alarm_markdown
+from .api import set_alarm_fields
 from .cloud_connection import CloudConnection
 from .const import DOMAIN, MIN_SCAN_INTERVAL
 
@@ -241,6 +243,7 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
 
         # Enrich sensor data
         self._enrich_sensor_data(cloud_api, installation_devices_data)
+        self._describe_zone_alarms(cloud_api, installation_devices_data)
 
         await self._async_load_alarm_state()
 
@@ -550,6 +553,45 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         except Exception as exc:
             _LOGGER.error("Error enriching sensor data: %s", exc)
 
+    @staticmethod
+    def _alarm_unit(cloud_api, sensor: dict | None, unit_id, installation_devices_data) -> AlarmUnit:
+        """Return the unit an alarm comes from, with its model when CSNet gave the unit's heatingStatus."""
+        heating_status = None
+        if installation_devices_data:
+            heating_status = cloud_api.get_heating_status_from_installation_devices(installation_devices_data, unit_id)
+        return AlarmUnit.from_csnet((sensor or {}).get("alarm_unit"), heating_status)
+
+    def _describe_zone_alarms(self, cloud_api, installation_devices_data):
+        """Describe the alarm of each zone again, now that the model of its unit is known."""
+        if not installation_devices_data:
+            return
+        for sensor in self._device_data.get("sensors", []):
+            code = sensor.get("alarm_code")
+            if not code:
+                continue
+            unit = self._alarm_unit(cloud_api, sensor, sensor.get("parent_id"), installation_devices_data)
+            details = cloud_api.describe_alarm(code, unit)
+            if isinstance(details, AlarmDetails):
+                set_alarm_fields(sensor, details, unit)
+
+    def describe_installation_alarm(self, alarm: dict) -> AlarmDetails | None:
+        """Return what an alarm of the installation alarm list means for the unit it comes from."""
+        if not isinstance(alarm, dict) or self.api is None:
+            return None
+        unit_id = alarm.get("unitId")
+        sensor = next((s for s in self._device_data.get("sensors", []) if s.get("parent_id") == unit_id), None)
+        unit = self._alarm_unit(self.api, sensor, unit_id, self.get_installation_devices_data())
+        details = self.api.describe_alarm(alarm.get("code"), unit)
+        return details if isinstance(details, AlarmDetails) else None
+
+    def installation_alarm_unit_name(self, alarm: dict) -> str | None:
+        """Return the name of the device an installation alarm comes from, when a zone of it is known."""
+        unit_id = alarm.get("unitId") if isinstance(alarm, dict) else None
+        for sensor in self._device_data.get("sensors", []):
+            if sensor.get("parent_id") == unit_id:
+                return sensor.get("device_name")
+        return None
+
     async def _handle_alarm_notifications(self):
         """Raise notification if new alarm codes appear.
 
@@ -586,35 +628,16 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                     if self._dismissed_zone_alarm_codes.get(key) == alarm_code:
                         continue
                     title = "Hitachi Device Alarm"
-
-                    # Build enhanced notification message
-                    message_parts = [
-                        f"Device: {sensor.get('device_name')} | Room: {sensor.get('room_name')}",
-                    ]
-
-                    # Add formatted alarm code
-                    alarm_code_formatted = sensor.get("alarm_code_formatted")
-                    if alarm_code_formatted and alarm_code_formatted != "0":
-                        message_parts.append(f"Code: {alarm_code_formatted} (raw: {alarm_code})")
-                    else:
-                        message_parts.append(f"Code: {alarm_code}")
-
-                    # Add alarm origin if available
-                    alarm_origin = sensor.get("alarm_origin")
-                    if alarm_origin:
-                        message_parts.append(f"Origin: {alarm_origin}")
-
-                    # Add alarm message
-                    alarm_msg = sensor.get("alarm_message")
-                    if alarm_msg:
-                        message_parts.append(f"Message: {alarm_msg}")
-
-                    # Add unit type for context
-                    unit_type = sensor.get("unit_type")
-                    if unit_type and unit_type != "standard":
-                        message_parts.append(f"Unit Type: {unit_type}")
-
-                    message = "\n".join(message_parts)
+                    context = [f"Device: {sensor.get('device_name')} | Room: {sensor.get('room_name')}"]
+                    details = sensor.get("alarm_details") or {
+                        "code": alarm_code,
+                        "code_display": sensor.get("alarm_code_formatted") or str(alarm_code),
+                        "description": sensor.get("alarm_message"),
+                        "origin": sensor.get("alarm_origin") or None,
+                        "check_points": None,
+                        "troubleshooting_urls": [],
+                    }
+                    message = self._alarm_message(details, alarm_code, context)
                     await self.hass.services.async_call(
                         "persistent_notification",
                         "create",
@@ -627,6 +650,14 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                     )
         except Exception as exc:  # pragma: no cover - do not fail updates on notify
             _LOGGER.debug("Alarm notification handling error: %s", exc)
+
+    def _alarm_message(self, details: dict | None, code, context: list[str]) -> str:
+        """Return the text of an alarm notification: what the alarm means, then where it comes from."""
+        translations = getattr(self.api, "translations", None)
+        translations = translations if isinstance(translations, dict) else {}
+        if not isinstance(details, dict) or set(details) != set(ALARM_DETAIL_FIELDS):
+            return "\n".join([f"**Code {code}**", *context])
+        return alarm_markdown(AlarmDetails(**details), translations, context)
 
     async def _handle_installation_alarms(self, api):
         """Notify each active installation alarm once.
@@ -675,10 +706,13 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                 continue
 
             unit_id = alarm.get("unitId")
-
-            description = api.translate_alarm(code) if code != -1 else "System/Communication Error"
-
-            message = f"Installation Alarm ID: {alarm_id}\nCode: {code}\nDescription: {description}\nUnit ID: {unit_id}"
+            details = self.describe_installation_alarm(alarm)
+            device = self.installation_alarm_unit_name(alarm)
+            context = [f"Unit: {device} ({unit_id})" if device else f"Unit ID: {unit_id}"]
+            if alarm.get("createdAtString"):
+                context.append(f"Since: {alarm.get('createdAtString')}")
+            context.append(f"Installation Alarm ID: {alarm_id}")
+            message = self._alarm_message(details.as_dict() if details else None, code, context)
 
             await self.hass.services.async_call(
                 "persistent_notification",

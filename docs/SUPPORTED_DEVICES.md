@@ -263,7 +263,7 @@ Reduces outdoor unit noise (not available on fan coil systems).
 For fan coil systems only. Speeds: Off, Low, Medium, Auto.
 
 ### Alarm Monitor
-Displays alarm codes and messages from the system with persistent notifications.
+Displays alarm codes and what they mean, with persistent notifications that link the Hitachi service manual page for the code. See [Alarm Codes](wiki/Alarm-Codes.md).
 
 ### OTC Support
 Outdoor Temperature Compensation - automatic adjustment based on outdoor temperature.

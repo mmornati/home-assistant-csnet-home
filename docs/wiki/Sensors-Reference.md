@@ -113,21 +113,30 @@ action:
 
 ### Alarm Message
 **Entity**: `sensor.{device}_{zone}_alarm_message`  
-**Values**: Translated alarm description or null  
+**Values**: What the alarm means, or unknown without alarm  
 **Device Class**: `enum`  
-**Description**: Human-readable alarm message in selected language
+**Description**: The text CSNet Manager gives the alarm code, in the integration's language. *See Service Manual* when CSNet has no text for the code. See [Alarm Codes](Alarm-Codes.md).
+
+**Attributes**:
+```yaml
+alarm_code: "18"           # as the unit shows it
+origin: "Indoor Unit"
+check_points: null         # what to check, when CSNet Manager has it
+troubleshooting_urls:      # Hitachi service manual pages (CSNet Manager sign-in needed)
+  - https://www.csnetmanager.com/images/troubleshooting/yutaki/GB/YUTAKI_18.jpg
+```
 
 ### Alarm Code Formatted
 **Entity**: `sensor.{device}_{zone}_alarm_code_formatted`  
 **Values**: Formatted code string  
 **Device Class**: `enum`  
-**Description**: Alarm code formatted for display. Codes that carry a letter (BCD-encoded) are shown in hexadecimal, others in decimal; `0` means no alarm.
+**Description**: The alarm code as the unit and CSNet Manager show it. Codes that carry a letter are sent BCD-encoded by CSNet and decoded the way CSNet Manager does (for example `3E`); others are shown in decimal. `0` means no alarm.
 
 ### Alarm Origin
 **Entity**: `sensor.{device}_{zone}_alarm_origin`  
 **Values**: Origin description  
 **Device Class**: `enum`  
-**Description**: Component the alarm comes from, translated into the configured language (for example indoor unit, outdoor unit, compressor, inverter, refrigerant cycle, communication). Only filled for `yutaki` and `water_heater` unit types; empty otherwise.
+**Description**: Component the alarm comes from, translated into the configured language (for example indoor unit, outdoor unit, compressor, inverter, refrigerant cycle, communication). Filled for Yutaki units, empty for other units and without alarm.
 
 ### Unit Type
 **Entity**: `sensor.{device}_{zone}_unit_type`  
@@ -724,22 +733,27 @@ Monitor system alarms and history.
 ### Alarm History
 **Entity**: `sensor.alarm_history`  
 **State**: Number of alarms returned by the CSNet installation alarms API  
-**Description**: Count and details of recent alarms (up to 10 in attributes)
+**Description**: Count and details of recent alarms (the 10 most recent in attributes, newest first)
 
 **Attributes**:
 ```yaml
 recent_alarms:
-  - id: 138670          # use with the csnet_home.delete_alarm service
-    code: 42
-    description: "Alarm description"
+  - id: 905203          # use with the csnet_home.delete_alarm service
+    code: 18
+    code_display: "18"  # as the unit shows it
+    description: "Auxiliary sensor 1 thermistor anomaly"
+    origin: "Indoor Unit"
+    troubleshooting_urls:
+      - https://www.csnetmanager.com/images/troubleshooting/yutaki/GB/YUTAKI_18.jpg
     timestamp: "<createdAtString from CSNet>"
     recovered: "<recoveredAtString from CSNet>"
-    device: 12345        # unitId
+    active: true
+    device: 6996         # unitId
 total_alarms: 5
 last_updated: "<timestamp from CSNet>"
 ```
 
-An alarm whose `recovered` value is `1980-01-01 00:00:00` is still active. Code `-1` is reported as "System/Communication Error".
+`active` is true while the alarm is not recovered (CSNet then gives `1980-01-01 00:00:00` as `recovered`). Code `-1` means the IoT module lost the CSNet server. See [Alarm Codes](Alarm-Codes.md).
 
 **Usage**:
 ```yaml

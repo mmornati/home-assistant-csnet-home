@@ -105,7 +105,7 @@ This custom integration solves that problem by connecting directly to the CSNet 
 - Temperature sensors (current and target)
 - State and status sensors, and binary sensors for what runs (compressor, defrost, pumps, demands)
 - Heat produced as CSNet records it, and a real COP from your own electricity meter
-- Alarm monitoring with persistent notifications
+- Alarm monitoring with persistent notifications that say what the alarm means and link its service manual page
 - Extended device information
 
 ### Heating curves
@@ -266,7 +266,7 @@ The integration creates various sensors for monitoring:
 
 ### Alarm Notifications
 
-When an alarm is detected (non-zero `alarm_code`), the integration automatically creates a persistent notification in Home Assistant to alert you.
+When an alarm is detected (non-zero `alarm_code`), the integration automatically creates a persistent notification in Home Assistant to alert you. It says what the alarm means, in the integration's language, where it comes from, what to check, and links the Hitachi service manual page for the code. See [Alarm Codes](https://mmornati.github.io/home-assistant-csnet-home/wiki/Alarm-Codes/).
 
 ---
 

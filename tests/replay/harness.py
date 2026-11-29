@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
@@ -197,6 +198,8 @@ async def replay_sample(
     if heat_source:
         data[CONF_HEAT_SOURCE] = heat_source
         result.heat_source = heat_source
+    # A real Home Assistant always has it: samples with an active alarm notify it
+    assert await async_setup_component(hass, "persistent_notification", {})
     entry = MockConfigEntry(domain=DOMAIN, data=data)
     entry.add_to_hass(hass)
 

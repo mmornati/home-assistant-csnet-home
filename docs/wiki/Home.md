@@ -24,6 +24,7 @@ The **CSNet Home (unofficial, for Hitachi)** integration connects Hitachi heat p
 - [Sensors Reference](Sensors-Reference.md): every sensor, its unit and where it comes from
 - [Compressor Sensors](../COMPRESSOR_SENSORS.md): outdoor unit internals
 - [Advanced Features](Advanced-Features.md): silent mode, fan coils, OTC and heating curves, alarms, services
+- [Alarm Codes](Alarm-Codes.md): what an alarm means, its service manual page, and the Yutaki codes
 - [Dashboard Cards](Dashboard-Cards.md): twelve cards shipped with the integration, nothing else to install
 - [Temperature Schedules](Schedules.md): blueprints to change a zone's setpoint on a weekly or day/night schedule
 - [Release notes](../release-notes.md): what changed in each version
