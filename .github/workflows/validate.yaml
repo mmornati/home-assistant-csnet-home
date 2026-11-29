@@ -25,10 +25,10 @@ jobs:
 
       - name: Which jobs have nothing to do
         id: ichnos
-        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           plan: .github/ichnos.json
-          plan-watched: validate hacs_validation
+          plan-watched: validate
 
   # A container action: it cannot be wrapped in a command, so the whole job is watched.
   validate:
@@ -42,43 +42,32 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+      - uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           watch-start: validate
 
       - name: Run Hassfest
         uses: home-assistant/actions/hassfest@master
 
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+      - uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           watch-stop: validate
           publish: artifact
 
+  # Left alone: this action reads the repository through GitHub's API, not from the checkout,
+  # so there is nothing on the runner for Ichnos to see. Watched, it depended on one file.
   hacs_validation:
     name: HACS Validation
-    needs: plan
-    if: fromJSON(needs.plan.outputs.skip).hacs_validation != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
-        with:
-          watch-start: hacs_validation
 
       - name: HACS validation
         uses: hacs/action@main
         with:
           ignore: brands
           category: integration
-
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
-        with:
-          watch-stop: hacs_validation
-          publish: artifact
 
   style:
     name: Check Code Style
@@ -98,7 +87,7 @@ jobs:
           cache: 'pip'
 
       - name: Check Code Style, traced
-        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id style
@@ -121,7 +110,7 @@ jobs:
           cache: 'pip'
 
       - name: Lint with Pylint, traced
-        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id lint
@@ -144,7 +133,7 @@ jobs:
           cache: 'pip'
 
       - name: Unit Tests (latest HA), traced
-        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id tests
@@ -167,7 +156,7 @@ jobs:
           cache: 'pip'
 
       - name: Security Scan, traced
-        uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+        uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           publish: artifact
           run: ichnos run --units .github/ichnos.json --id security
@@ -176,14 +165,14 @@ jobs:
   memory:
     name: Remember (Ichnos)
     if: always()
-    needs: [validate, hacs_validation, style, lint, tests, security]
+    needs: [validate, style, lint, tests, security]
     runs-on: "ubuntu-latest"
     permissions:
       contents: write
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+      - uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           collect: true
 
@@ -193,6 +182,6 @@ jobs:
     needs: [plan, validate, hacs_validation, style, lint, tests, security]
     runs-on: "ubuntu-latest"
     steps:
-      - uses: mmornati/ichnos@f5cb7c9537ae67dcc8ca93e68d3732bf517468ab
+      - uses: mmornati/ichnos@4e88266f013fd0904e2ca6f4e46a43a62d088238
         with:
           needs: ${{ toJSON(needs) }}
