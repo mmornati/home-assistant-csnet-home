@@ -215,5 +215,43 @@
                 "auto": "Automático: CSNet, calculado donde CSNet perdió horas"
             }
         }
+    },
+    "services": {
+        "delete_alarm": {
+            "name": "Borrar alarma",
+            "description": "Borra una alarma de la instalación en CSNet Home.",
+            "fields": {
+                "alarm_id": {
+                    "name": "ID de alarma",
+                    "description": "El ID de la alarma que se borra. Un entero o una plantilla como \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
+                }
+            }
+        },
+        "start_sample_recording": {
+            "name": "Iniciar grabación de muestra",
+            "description": "Graba lo que envía CSNet Manager, ocultado como la descarga de diagnóstico, en un archivo de la carpeta csnet_home_samples del directorio de configuración. Las muestras compartidas permiten probar los cambios de la integración con su unidad: vea https://github.com/mmornati/csnet-home-samples. Un reinicio de Home Assistant termina la grabación; el archivo guarda lo grabado.",
+            "fields": {
+                "duration_hours": {
+                    "name": "Duración",
+                    "description": "Cuánto tiempo grabar. Dos días o más cubren los totales diarios."
+                },
+                "meter_energy_entity": {
+                    "name": "Energía del contador",
+                    "description": "Sensor de energía (kWh) de un contador en el circuito de la bomba de calor. Por defecto, el contador de los ajustes de la integración."
+                },
+                "meter_power_entity": {
+                    "name": "Potencia del contador",
+                    "description": "Sensor de potencia (W o kW) del mismo contador, para comparar la estimación instantánea. Por defecto, el sensor de potencia de los ajustes cuando no se elige el sensor de energía."
+                },
+                "notes": {
+                    "name": "Notas",
+                    "description": "Todo lo que conviene saber de la unidad o del periodo (resistencia de apoyo, vacaciones…)."
+                }
+            }
+        },
+        "stop_sample_recording": {
+            "name": "Detener grabación de muestra",
+            "description": "Termina la grabación ahora y guarda el archivo."
+        }
     }
 }

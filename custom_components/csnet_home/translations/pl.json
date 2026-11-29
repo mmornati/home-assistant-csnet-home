@@ -215,5 +215,43 @@
                 "auto": "Automatycznie: CSNet, wyliczone tam, gdzie CSNet pominął godziny"
             }
         }
+    },
+    "services": {
+        "delete_alarm": {
+            "name": "Usuń alarm",
+            "description": "Usuwa wybrany alarm instalacji z CSNet Home.",
+            "fields": {
+                "alarm_id": {
+                    "name": "ID alarmu",
+                    "description": "ID alarmu do usunięcia. Liczba całkowita lub szablon, np. \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
+                }
+            }
+        },
+        "start_sample_recording": {
+            "name": "Rozpocznij nagrywanie próbki",
+            "description": "Zapisuje dane wysyłane przez CSNet Manager, zanonimizowane jak w pobieranej diagnostyce, do pliku w folderze csnet_home_samples katalogu konfiguracji. Udostępnione próbki pozwalają testować zmiany integracji na Twojej jednostce: zobacz https://github.com/mmornati/csnet-home-samples. Ponowne uruchomienie Home Assistant kończy nagrywanie; plik zachowuje to, co zostało nagrane.",
+            "fields": {
+                "duration_hours": {
+                    "name": "Czas trwania",
+                    "description": "Jak długo nagrywać. Dwa dni lub więcej obejmują sumy dzienne."
+                },
+                "meter_energy_entity": {
+                    "name": "Energia licznika",
+                    "description": "Czujnik energii (kWh) licznika w obwodzie pompy ciepła. Domyślnie licznik z ustawień integracji."
+                },
+                "meter_power_entity": {
+                    "name": "Moc licznika",
+                    "description": "Czujnik mocy (W lub kW) tego samego licznika, do porównania chwilowego oszacowania. Domyślnie czujnik mocy z ustawień, gdy nie wybrano czujnika energii."
+                },
+                "notes": {
+                    "name": "Notatki",
+                    "description": "Wszystko, co warto wiedzieć o jednostce lub okresie (grzałka, urlop…)."
+                }
+            }
+        },
+        "stop_sample_recording": {
+            "name": "Zatrzymaj nagrywanie próbki",
+            "description": "Kończy nagrywanie teraz i zapisuje plik."
+        }
     }
 }

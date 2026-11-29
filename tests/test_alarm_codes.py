@@ -1,6 +1,7 @@
 """Tests of what alarm codes mean, against excerpts of the real CSNet translation files."""
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -21,7 +22,7 @@ from custom_components.csnet_home.alarm_codes import (
     unit_alarm_code,
 )
 from custom_components.csnet_home.api import CSNetHomeAPI, translation_texts
-from custom_components.csnet_home.coordinator import CSNetHomeCoordinator
+from custom_components.csnet_home.coordinator import NOTIFICATION_TEXTS, CSNetHomeCoordinator, notification_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "api_responses"
 BASE = "https://www.csnetmanager.com"
@@ -328,13 +329,31 @@ async def test_coordinator_describes_alarms_with_the_unit_model(hass, french):
     messages = {call.args[2]["notification_id"]: call.args[2]["message"] for call in hass.services.async_call.call_args_list}
     zone_message = messages["csnet_home_alarm_1709-394-1"]
     assert zone_message.startswith("**Code alarme 19**\n(Unité intérieure) " + french["WaterModuleAlarm.19.s80"].split("\n")[0])
-    assert "Device: Hitachi PAC | Room: Étage" in zone_message
+    assert "Appareil : Hitachi PAC | Pièce : Étage" in zone_message
     installation_message = messages["csnet_home_inst_alarm_905203"]
     assert installation_message.splitlines()[:5] == [
         "**Code alarme 18**",
         "(Unité intérieure) Anomalie de la sonde auxiliaire 1",
-        "Unit: Hitachi PAC (6996)",
-        "Since: 2026-11-29 18:26:33",
-        "Installation Alarm ID: 905203",
+        "Unité : Hitachi PAC (6996)",
+        "Depuis : 2026-11-29 18:26:33",
+        "ID de l'alarme d'installation : 905203",
     ]
     assert "[Dépannage](https://www.csnetmanager.com/images/troubleshooting/yutaki/FR/YUTAKI_18.jpg)" in installation_message
+    titles = {call.args[2]["notification_id"]: call.args[2]["title"] for call in hass.services.async_call.call_args_list}
+    assert titles == {"csnet_home_alarm_1709-394-1": "Alarme de l'appareil Hitachi", "csnet_home_inst_alarm_905203": "Alarme de l'installation CSNet Home"}
+
+
+@pytest.mark.parametrize("language", ["en", "fr", "es", "pl"])
+def test_notification_texts_exist_in_every_language(language):
+    """Every notification text is translated, with the same placeholders as in English."""
+    english = NOTIFICATION_TEXTS["en"]
+    texts = NOTIFICATION_TEXTS[language]
+    assert set(texts) == set(english)
+    for key, text in texts.items():
+        assert re.findall(r"{(\w+)}", text) == re.findall(r"{(\w+)}", english[key])
+
+
+def test_notification_text_falls_back_to_english():
+    """A language without texts gets the English ones."""
+    assert notification_text("de", "since", since="today") == "Since: today"
+    assert notification_text(None, "unit_id", unit_id=7) == "Unit ID: 7"

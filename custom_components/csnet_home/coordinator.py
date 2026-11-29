@@ -53,6 +53,53 @@ CONNECTION_LOST_CODE = -1
 GATEWAY_SILENT_MS = 10 * 60 * 1000
 
 
+# The texts of the alarm notifications, in the language of the entry
+NOTIFICATION_TEXTS = {
+    "en": {
+        "device_alarm": "Hitachi Device Alarm",
+        "installation_alarm": "CSNet Home Installation Alarm",
+        "device_room": "Device: {device} | Room: {room}",
+        "unit": "Unit: {device} ({unit_id})",
+        "unit_id": "Unit ID: {unit_id}",
+        "since": "Since: {since}",
+        "alarm_id": "Installation Alarm ID: {alarm_id}",
+    },
+    "fr": {
+        "device_alarm": "Alarme de l'appareil Hitachi",
+        "installation_alarm": "Alarme de l'installation CSNet Home",
+        "device_room": "Appareil : {device} | Pièce : {room}",
+        "unit": "Unité : {device} ({unit_id})",
+        "unit_id": "ID de l'unité : {unit_id}",
+        "since": "Depuis : {since}",
+        "alarm_id": "ID de l'alarme d'installation : {alarm_id}",
+    },
+    "es": {
+        "device_alarm": "Alarma del equipo Hitachi",
+        "installation_alarm": "Alarma de la instalación CSNet Home",
+        "device_room": "Equipo: {device} | Estancia: {room}",
+        "unit": "Unidad: {device} ({unit_id})",
+        "unit_id": "ID de unidad: {unit_id}",
+        "since": "Desde: {since}",
+        "alarm_id": "ID de alarma de la instalación: {alarm_id}",
+    },
+    "pl": {
+        "device_alarm": "Alarm urządzenia Hitachi",
+        "installation_alarm": "Alarm instalacji CSNet Home",
+        "device_room": "Urządzenie: {device} | Pomieszczenie: {room}",
+        "unit": "Jednostka: {device} ({unit_id})",
+        "unit_id": "ID jednostki: {unit_id}",
+        "since": "Od: {since}",
+        "alarm_id": "ID alarmu instalacji: {alarm_id}",
+    },
+}
+
+
+def notification_text(language: str | None, key: str, **values) -> str:
+    """Return a text of the alarm notifications in a language, in English when there is none."""
+    texts = NOTIFICATION_TEXTS.get(language or "", NOTIFICATION_TEXTS["en"])
+    return texts.get(key, NOTIFICATION_TEXTS["en"][key]).format(**values)
+
+
 def installation_alarm_list(answer) -> list | None:
     """Return the alarms of an answer from CSNet, or None when it carries no alarm list."""
     if not isinstance(answer, dict):
@@ -682,8 +729,8 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                         continue
                     if self._dismissed_zone_alarm_codes.get(key) == alarm_code:
                         continue
-                    title = "Hitachi Device Alarm"
-                    context = [f"Device: {sensor.get('device_name')} | Room: {sensor.get('room_name')}"]
+                    title = self._text("device_alarm")
+                    context = [self._text("device_room", device=sensor.get("device_name"), room=sensor.get("room_name"))]
                     details = sensor.get("alarm_details") or {
                         "code": alarm_code,
                         "code_display": sensor.get("alarm_code_formatted") or str(alarm_code),
@@ -705,6 +752,10 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                     )
         except Exception as exc:  # pragma: no cover - do not fail updates on notify
             _LOGGER.debug("Alarm notification handling error: %s", exc)
+
+    def _text(self, key: str, **values) -> str:
+        """Return a text of the alarm notifications in the language of the entry."""
+        return notification_text(getattr(self.api, "preferred_language", None), key, **values)
 
     def _alarm_message(self, details: dict | None, code, context: list[str]) -> str:
         """Return the text of an alarm notification: what the alarm means, then where it comes from."""
@@ -762,17 +813,17 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
             unit_id = alarm.get("unitId")
             details = self.describe_installation_alarm(alarm)
             device = self.installation_alarm_unit_name(alarm)
-            context = [f"Unit: {device} ({unit_id})" if device else f"Unit ID: {unit_id}"]
+            context = [self._text("unit", device=device, unit_id=unit_id) if device else self._text("unit_id", unit_id=unit_id)]
             if alarm.get("createdAtString"):
-                context.append(f"Since: {alarm.get('createdAtString')}")
-            context.append(f"Installation Alarm ID: {alarm_id}")
+                context.append(self._text("since", since=alarm.get("createdAtString")))
+            context.append(self._text("alarm_id", alarm_id=alarm_id))
             message = self._alarm_message(details.as_dict() if details else None, code, context)
 
             await self.hass.services.async_call(
                 "persistent_notification",
                 "create",
                 {
-                    "title": "CSNet Home Installation Alarm",
+                    "title": self._text("installation_alarm"),
                     "message": message,
                     "notification_id": f"{INSTALLATION_ALARM_NOTIFICATION_PREFIX}{alarm_id}",
                 },
