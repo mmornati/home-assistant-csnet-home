@@ -229,7 +229,7 @@
         },
         "start_sample_recording": {
             "name": "Démarrer l'enregistrement d'un échantillon",
-            "description": "Enregistre ce qu'envoie CSNet Manager, masqué comme le téléchargement des diagnostics, dans un fichier du dossier csnet_home_samples du répertoire de configuration. Les échantillons partagés permettent de tester les modifications de l'intégration sur votre unité : voir https://github.com/mmornati/csnet-home-samples. Un redémarrage de Home Assistant arrête l'enregistrement ; le fichier garde ce qui a été enregistré.",
+            "description": "Enregistre ce qu'envoie CSNet Manager, masqué comme le téléchargement des diagnostics, dans un fichier du dossier csnet_home_samples du répertoire de configuration. Les échantillons partagés permettent de tester les modifications de l'intégration sur votre unité : voir Sample Data dans la documentation de l'intégration. Un redémarrage de Home Assistant arrête l'enregistrement ; le fichier garde ce qui a été enregistré.",
             "fields": {
                 "duration_hours": {
                     "name": "Durée",

@@ -229,7 +229,7 @@
         },
         "start_sample_recording": {
             "name": "Rozpocznij nagrywanie próbki",
-            "description": "Zapisuje dane wysyłane przez CSNet Manager, zanonimizowane jak w pobieranej diagnostyce, do pliku w folderze csnet_home_samples katalogu konfiguracji. Udostępnione próbki pozwalają testować zmiany integracji na Twojej jednostce: zobacz https://github.com/mmornati/csnet-home-samples. Ponowne uruchomienie Home Assistant kończy nagrywanie; plik zachowuje to, co zostało nagrane.",
+            "description": "Zapisuje dane wysyłane przez CSNet Manager, zanonimizowane jak w pobieranej diagnostyce, do pliku w folderze csnet_home_samples katalogu konfiguracji. Udostępnione próbki pozwalają testować zmiany integracji na Twojej jednostce: zobacz Sample Data w dokumentacji integracji. Ponowne uruchomienie Home Assistant kończy nagrywanie; plik zachowuje to, co zostało nagrane.",
             "fields": {
                 "duration_hours": {
                     "name": "Czas trwania",

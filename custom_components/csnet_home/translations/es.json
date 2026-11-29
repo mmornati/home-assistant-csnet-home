@@ -229,7 +229,7 @@
         },
         "start_sample_recording": {
             "name": "Iniciar grabación de muestra",
-            "description": "Graba lo que envía CSNet Manager, ocultado como la descarga de diagnóstico, en un archivo de la carpeta csnet_home_samples del directorio de configuración. Las muestras compartidas permiten probar los cambios de la integración con su unidad: vea https://github.com/mmornati/csnet-home-samples. Un reinicio de Home Assistant termina la grabación; el archivo guarda lo grabado.",
+            "description": "Graba lo que envía CSNet Manager, ocultado como la descarga de diagnóstico, en un archivo de la carpeta csnet_home_samples del directorio de configuración. Las muestras compartidas permiten probar los cambios de la integración con su unidad: vea Sample Data en la documentación de la integración. Un reinicio de Home Assistant termina la grabación; el archivo guarda lo grabado.",
             "fields": {
                 "duration_hours": {
                     "name": "Duración",
