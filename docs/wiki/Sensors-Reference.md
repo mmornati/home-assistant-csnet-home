@@ -753,7 +753,7 @@ total_alarms: 5
 last_updated: "<timestamp from CSNet>"
 ```
 
-`active` is true while the alarm is not recovered (CSNet then gives `1980-01-01 00:00:00` as `recovered`). Code `-1` means the IoT module lost the CSNet server. See [Alarm Codes](Alarm-Codes.md).
+CSNet never fills in when an alarm ended: `recovered` stays `1980-01-01 00:00:00`. So `active` follows what the installation reports now: an alarm of the unit is active while one of its zones still reports the code (the zone's **Alarm Code** sensor), a lost connection (`-1`) while a gateway has not talked to CSNet for more than 10 minutes. When CSNet cannot be reached, an alarm CSNet keeps open counts as active. Short alarms often end before the next poll, so they show as not active right away. Code `-1` means the IoT module lost the CSNet server. See [Alarm Codes](Alarm-Codes.md).
 
 **Usage**:
 ```yaml

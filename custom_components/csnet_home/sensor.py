@@ -46,7 +46,7 @@ from .const import (
     POWER_SUPPLY_SINGLE_PHASE,
     POWER_SUPPLY_THREE_PHASE,
 )
-from .coordinator import CSNetHomeCoordinator
+from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
 from .heat_calibration import HeatCalibration
 from .helpers import find_indoor_unit, poll_brought_readings, zone_device_identifier, zone_key
 from .power_calibration import CrankcaseHeaterTracker, PowerCalibration
@@ -2795,10 +2795,15 @@ class CSNetHomeAlarmHistorySensor(CoordinatorEntity, SensorEntity):
         # Format alarm history for display
         alarm_list = []
         describe = getattr(self._coordinator, "describe_installation_alarm", None)
+        still_active = getattr(self._coordinator, "installation_alarm_active", None)
 
         for alarm in recent_alarms:
             details = describe(alarm) if callable(describe) else None
             details = details if isinstance(details, AlarmDetails) else None
+            # CSNet never fills in the end date: whether the unit still reports it tells
+            active = still_active(alarm) if callable(still_active) else None
+            if not isinstance(active, bool):
+                active = alarm.get("recoveredAtString") == ALARM_NOT_RECOVERED
             alarm_entry = {
                 "id": alarm.get("id"),
                 "code": alarm.get("code"),
@@ -2808,7 +2813,7 @@ class CSNetHomeAlarmHistorySensor(CoordinatorEntity, SensorEntity):
                 "troubleshooting_urls": list(details.troubleshooting_urls) if details else [],
                 "timestamp": alarm.get("createdAtString"),
                 "recovered": alarm.get("recoveredAtString"),
-                "active": alarm.get("recoveredAtString") == "1980-01-01 00:00:00",
+                "active": active,
                 "device": alarm.get("unitId"),
             }
             alarm_list.append(alarm_entry)

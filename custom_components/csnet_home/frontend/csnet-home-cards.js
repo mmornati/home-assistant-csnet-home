@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.3.2";
+const CARD_VERSION = "1.4.0";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -173,6 +173,27 @@ const TEXTS = {
     problem_login_rejected: "credentials refused",
     problem_login_waiting: "waiting to sign in again",
     problem_no_data: "no readings",
+    alarm_history: "Alarms",
+    alarms_total: "{n} in total",
+    filter_all: "All",
+    filter_unit: "Heat pump",
+    filter_connection: "Connection",
+    no_recent_alarm: "No recent alarm",
+    alarms_shown: "last {n}, grouped",
+    updated_at: "updated {v}",
+    alarm_origin: "Origin",
+    first_time: "First",
+    last_time: "last",
+    occurrences: "Occurrences",
+    on_devices: "on {n} devices",
+    troubleshooting_sheet: "Troubleshooting sheet {code}",
+    open_sheet: "Open",
+    no_sheet: "No troubleshooting sheet for this code.",
+    ongoing: "ongoing",
+    alarm_code_n: "Alarm {code}",
+    no_alarm_history: "The Alarm History sensor is missing or disabled.",
+    max_items: "Alarms shown",
+    group_minutes: "Group repeats within (minutes)",
   },
   fr: {
     heat_pump: "Pompe à chaleur",
@@ -328,6 +349,27 @@ const TEXTS = {
     problem_login_rejected: "identifiants refusés",
     problem_login_waiting: "attente avant de se reconnecter",
     problem_no_data: "aucun relevé",
+    alarm_history: "Alarmes",
+    alarms_total: "{n} au total",
+    filter_all: "Toutes",
+    filter_unit: "Pompe à chaleur",
+    filter_connection: "Connexion",
+    no_recent_alarm: "Aucune alarme récente",
+    alarms_shown: "{n} dernières, groupées",
+    updated_at: "mis à jour {v}",
+    alarm_origin: "Origine",
+    first_time: "Première",
+    last_time: "dernière",
+    occurrences: "Occurrences",
+    on_devices: "sur {n} appareils",
+    troubleshooting_sheet: "Fiche de dépannage {code}",
+    open_sheet: "Ouvrir",
+    no_sheet: "Pas de fiche de dépannage pour ce code.",
+    ongoing: "en cours",
+    alarm_code_n: "Alarme {code}",
+    no_alarm_history: "Le capteur Historique des alarmes manque ou est désactivé.",
+    max_items: "Alarmes affichées",
+    group_minutes: "Regrouper les répétitions à moins de (minutes)",
   },
   es: {
     heat_pump: "Bomba de calor",
@@ -483,6 +525,27 @@ const TEXTS = {
     problem_login_rejected: "credenciales rechazadas",
     problem_login_waiting: "esperando para volver a iniciar sesión",
     problem_no_data: "sin lecturas",
+    alarm_history: "Alarmas",
+    alarms_total: "{n} en total",
+    filter_all: "Todas",
+    filter_unit: "Bomba de calor",
+    filter_connection: "Conexión",
+    no_recent_alarm: "Ninguna alarma reciente",
+    alarms_shown: "últimas {n}, agrupadas",
+    updated_at: "actualizado {v}",
+    alarm_origin: "Origen",
+    first_time: "Primera",
+    last_time: "última",
+    occurrences: "Repeticiones",
+    on_devices: "en {n} equipos",
+    troubleshooting_sheet: "Ficha de diagnóstico {code}",
+    open_sheet: "Abrir",
+    no_sheet: "No hay ficha de diagnóstico para este código.",
+    ongoing: "en curso",
+    alarm_code_n: "Alarma {code}",
+    no_alarm_history: "Falta el sensor Historial de alarmas o está desactivado.",
+    max_items: "Alarmas mostradas",
+    group_minutes: "Agrupar repeticiones en menos de (minutos)",
   },
   pl: {
     heat_pump: "Pompa ciepła",
@@ -638,6 +701,27 @@ const TEXTS = {
     problem_login_rejected: "dane logowania odrzucone",
     problem_login_waiting: "oczekiwanie na ponowne logowanie",
     problem_no_data: "brak odczytów",
+    alarm_history: "Alarmy",
+    alarms_total: "łącznie {n}",
+    filter_all: "Wszystkie",
+    filter_unit: "Pompa ciepła",
+    filter_connection: "Połączenie",
+    no_recent_alarm: "Brak ostatnich alarmów",
+    alarms_shown: "ostatnie {n}, zgrupowane",
+    updated_at: "zaktualizowano {v}",
+    alarm_origin: "Źródło",
+    first_time: "Pierwszy",
+    last_time: "ostatni",
+    occurrences: "Wystąpienia",
+    on_devices: "na {n} urządzeniach",
+    troubleshooting_sheet: "Karta diagnostyczna {code}",
+    open_sheet: "Otwórz",
+    no_sheet: "Brak karty diagnostycznej dla tego kodu.",
+    ongoing: "trwa",
+    alarm_code_n: "Alarm {code}",
+    no_alarm_history: "Brak czujnika Historia alarmów lub jest wyłączony.",
+    max_items: "Liczba alarmów",
+    group_minutes: "Grupuj powtórzenia w ciągu (minut)",
   },
 };
 
@@ -2827,6 +2911,214 @@ class CsnetConnectionCard extends CsnetBaseCard {
 }
 
 // ---------------------------------------------------------------------------
+// Alarm history
+// ---------------------------------------------------------------------------
+
+// The code of "the gateway stopped talking to the server"
+const CONNECTION_LOST_CODE = -1;
+
+/** A CSNet date ("2026-11-29 18:26:33", the installation's local time) in ms, or null. */
+function csnetDate(value) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(String(value ?? ""));
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0)).getTime();
+}
+
+/** "today 18:23", "yesterday 09:02" or "17 Nov 09:02", in the card's language. */
+function alarmTime(hass, ms, seconds = false) {
+  const locale = textLocale(hass);
+  const date = new Date(ms);
+  const time = date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) });
+  const days = Math.round((startOfDay(ms) - startOfDay()) / 86400000);
+  if (days === 0 || days === -1) return `${new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")} ${time}`;
+  const options = { day: "numeric", month: "short" };
+  if (date.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return `${date.toLocaleDateString(locale, options)} ${time}`;
+}
+
+/**
+ * The alarms of the history sensor, newest first, grouped: the same code again
+ * within `gapMs` of the previous one is one line. CSNet lists a lost connection
+ * once per device, at the same second: these count as one occurrence.
+ */
+function groupAlarms(alarms, gapMs) {
+  const dated = (Array.isArray(alarms) ? alarms : [])
+    .filter((alarm) => alarm && typeof alarm === "object")
+    .map((alarm) => ({ alarm, at: csnetDate(alarm.timestamp) }))
+    .filter(({ at }) => at !== null)
+    .sort((a, b) => b.at - a.at);
+  const groups = [];
+  const openGroup = new Map();
+  for (const { alarm, at } of dated) {
+    let group = openGroup.get(alarm.code);
+    if (!group || group.first - at > gapMs) {
+      group = { code: alarm.code, last: at, first: at, times: new Set(), devices: new Set(), active: false, alarm, urls: [], origin: null };
+      groups.push(group);
+      openGroup.set(alarm.code, group);
+    }
+    group.first = at;
+    group.times.add(at);
+    if (alarm.device !== null && alarm.device !== undefined) group.devices.add(alarm.device);
+    group.active = group.active || alarm.active === true;
+    group.origin = group.origin || alarm.origin || null;
+    for (const url of Array.isArray(alarm.troubleshooting_urls) ? alarm.troubleshooting_urls : []) if (url && !group.urls.includes(url)) group.urls.push(url);
+  }
+  return groups.map((group) => ({ ...group, count: group.times.size, kind: group.code === CONNECTION_LOST_CODE ? "connection" : "unit", key: `${group.code}@${group.last}` }));
+}
+
+class CsnetAlarmHistoryCard extends CsnetBaseCard {
+  constructor() {
+    super();
+    this._open = null;
+    this._filter = null;
+    this.shadowRoot.addEventListener("click", (event) => {
+      const path = event.composedPath();
+      if (path.some((el) => el.tagName === "A")) return;
+      const filter = path.find((el) => el.dataset && el.dataset.filter);
+      if (filter) {
+        this._filter = filter.dataset.filter;
+        this._open = null;
+        this._render();
+        return;
+      }
+      const row = path.find((el) => el.dataset && el.dataset.group);
+      if (row) {
+        this._open = this._open === row.dataset.group ? null : row.dataset.group;
+        this._render();
+      }
+    });
+  }
+
+  static editorSchema() {
+    return [
+      { name: "title", selector: { text: {} } },
+      { name: "max_items", selector: { number: { min: 1, max: 10, step: 1, mode: "box" } } },
+      { name: "group_minutes", selector: { number: { min: 0, max: 1440, step: 5, mode: "box" } } },
+    ];
+  }
+
+  get maxItems() {
+    const value = Number(this._config.max_items ?? 10);
+    return Number.isFinite(value) && value > 0 ? Math.round(value) : 10;
+  }
+
+  get groupMs() {
+    const value = Number(this._config.group_minutes ?? 30);
+    return (Number.isFinite(value) && value >= 0 ? value : 30) * 60000;
+  }
+
+  extraSignature() {
+    return [this._open, this._filter];
+  }
+
+  css() {
+    return `
+      .top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+      .top .total { margin-left: auto; font-size: 12px; color: var(--csnet-muted); cursor: pointer; }
+      .filter { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--csnet-line);
+        background: transparent; color: var(--csnet-muted); cursor: pointer; }
+      .filter.on { color: var(--primary-text-color); background: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+        border-color: color-mix(in srgb, var(--primary-text-color) 30%, transparent); }
+      .row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-top: 1px solid var(--csnet-line); cursor: pointer; }
+      .row:hover { background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
+      .code { min-width: 34px; text-align: center; font-size: 12px; padding: 2px 6px; border-radius: 6px; flex: none;
+        font-family: var(--code-font-family, monospace); font-variant-numeric: tabular-nums; }
+      .code.unit { background: color-mix(in srgb, var(--csnet-bad) 16%, transparent); color: var(--csnet-bad); }
+      .code.connection { background: var(--csnet-line); color: var(--csnet-muted); }
+      .what { flex: 1; min-width: 0; }
+      .what .name { font-size: 14px; }
+      .what .times { color: var(--csnet-muted); font-size: 12px; }
+      .what .when { font-size: 12px; color: var(--csnet-muted); }
+      .ongoing { font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-left: 4px; white-space: nowrap;
+        background: color-mix(in srgb, var(--csnet-bad) 16%, transparent); color: var(--csnet-bad); }
+      .chevron { color: var(--csnet-muted); font-size: 16px; transition: transform .15s; flex: none; }
+      .row.open .chevron { transform: rotate(180deg); }
+      .detail { padding: 2px 4px 12px 48px; font-size: 13px; color: var(--csnet-muted); line-height: 1.5; }
+      .detail .text { color: var(--primary-text-color); margin-bottom: 4px; }
+      .sheet { margin-top: 8px; border: 1px solid var(--csnet-line); border-radius: 10px; padding: 8px; display: flex; gap: 10px;
+        align-items: center; color: inherit; text-decoration: none; }
+      .sheet img { width: 64px; height: 44px; object-fit: cover; object-position: top; border-radius: 6px; background: var(--csnet-line); flex: none; }
+      .sheet .label { flex: 1; color: var(--primary-text-color); }
+      .sheet .open { color: var(--primary-color); white-space: nowrap; }
+      .empty { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px;
+        background: color-mix(in srgb, var(--csnet-ok) 10%, transparent); }
+      .empty .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--csnet-ok); flex: none; }
+      .foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--csnet-muted);
+        border-top: 1px solid var(--csnet-line); padding-top: 10px; }
+    `;
+  }
+
+  /** The first sentence of a description: the rest goes in the detail. */
+  static headline(text) {
+    const value = String(text ?? "").trim();
+    const end = value.search(/\.\s/);
+    return end > 0 ? value.slice(0, end) : value.replace(/\.$/, "");
+  }
+
+  content(hass) {
+    const id = this.unit.alarm_history;
+    const entity = stateOf(hass, id);
+    if (!entity) return `${this.title(hass, "alarm_history")}<div class="message">${escapeHtml(t(hass, "no_alarm_history"))}</div>`;
+    const attrs = entity.attributes || {};
+    const recent = Array.isArray(attrs.recent_alarms) ? attrs.recent_alarms : [];
+    const total = maybeNumber(attrs.total_alarms) ?? maybeNumber(entity.state);
+    const all = groupAlarms(recent, this.groupMs);
+    const filter = ["unit", "connection"].includes(this._filter) ? this._filter : "all";
+    const groups = all.filter((group) => filter === "all" || group.kind === filter).slice(0, this.maxItems);
+
+    const filters = all.length
+      ? ["all", "unit", "connection"]
+          .map((key) => `<button class="filter ${key === filter ? "on" : ""}" data-filter="${key}">${escapeHtml(t(hass, `filter_${key}`))}</button>`)
+          .join("")
+      : "";
+    const top = `<div class="top">${filters}${total !== null ? `<span class="total" data-entity="${escapeHtml(id)}">${escapeHtml(t(hass, "alarms_total", { n: fmt(hass, total, 0) }))}</span>` : ""}</div>`;
+
+    const rows = groups
+      .map((group) => {
+        const alarm = group.alarm;
+        const open = this._open === group.key;
+        const description = alarm.description || t(hass, "alarm_code_n", { code: alarm.code_display ?? group.code });
+        const headline = CsnetAlarmHistoryCard.headline(description);
+        const code = group.kind === "connection" ? "—" : alarm.code_display ?? group.code;
+        const sameDay = startOfDay(group.first) === startOfDay(group.last);
+        const end = sameDay ? new Date(group.last).toLocaleTimeString(textLocale(hass), { hour: "2-digit", minute: "2-digit" }) : alarmTime(hass, group.last);
+        const when = group.first === group.last ? alarmTime(hass, group.last) : `${alarmTime(hass, group.first)} → ${end}`;
+        const row = `<div class="row ${open ? "open" : ""}" data-group="${escapeHtml(group.key)}" role="button" aria-expanded="${open}">
+          <span class="code ${group.kind}">${escapeHtml(code)}</span>
+          <div class="what"><div class="name">${escapeHtml(headline)}${group.count > 1 ? ` <span class="times">×${group.count}</span>` : ""}${group.active ? `<span class="ongoing">${escapeHtml(t(hass, "ongoing"))}</span>` : ""}</div>
+          <div class="when">${escapeHtml(when)}</div></div><span class="chevron" aria-hidden="true">▾</span></div>`;
+        if (!open) return row;
+        const lines = [];
+        if (headline !== String(description).trim().replace(/\.$/, "")) lines.push(`<div class="text">${escapeHtml(description)}</div>`);
+        const origin = [group.origin, group.devices.size > 1 ? t(hass, "on_devices", { n: group.devices.size }) : ""].filter(Boolean).join(" · ");
+        // French puts a space before the colon
+        const colon = lang(hass) === "fr" ? " : " : ": ";
+        if (origin) lines.push(`<div>${escapeHtml(t(hass, "alarm_origin"))}${colon}${escapeHtml(origin)}</div>`);
+        lines.push(
+          `<div>${escapeHtml(t(hass, "first_time"))} ${escapeHtml(alarmTime(hass, group.first, true))}${group.first !== group.last ? ` · ${escapeHtml(t(hass, "last_time"))} ${escapeHtml(alarmTime(hass, group.last, true))}` : ""}</div>`,
+        );
+        lines.push(`<div>${escapeHtml(t(hass, "occurrences"))}${colon}${group.count}</div>`);
+        const url = group.urls[0];
+        lines.push(
+          url
+            ? `<a class="sheet" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(url)}" alt="" loading="lazy">
+                <span class="label">${escapeHtml(t(hass, "troubleshooting_sheet", { code: alarm.code_display ?? group.code }))}</span><span class="open">${escapeHtml(t(hass, "open_sheet"))} ↗</span></a>`
+            : `<div>${escapeHtml(t(hass, "no_sheet"))}</div>`,
+        );
+        return `${row}<div class="detail">${lines.join("")}</div>`;
+      })
+      .join("");
+
+    const empty = `<div class="empty"><span class="dot"></span><div>${escapeHtml(t(hass, "no_recent_alarm"))}</div></div>`;
+    const updated = maybeNumber(attrs.last_updated);
+    const foot = recent.length
+      ? `<div class="foot"><span>${escapeHtml(t(hass, "alarms_shown", { n: recent.length }))}</span>${updated !== null ? `<span>${escapeHtml(t(hass, "updated_at", { v: relativeTime(hass, new Date(updated).toISOString()) }))}</span>` : ""}</div>`
+      : "";
+    return `${this.title(hass, "alarm_history")}${top}${rows || empty}${foot}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------------------
 
@@ -2843,6 +3135,7 @@ const CARDS = [
   ["csnet-energy-signature-card", CsnetEnergySignatureCard, "CSNet · Energy signature", "Today's and tomorrow's electricity from the weather forecast, kWh per degree, 7-day average and base load."],
   ["csnet-refrigerant-card", CsnetRefrigerantCard, "CSNet · Refrigerant circuit", "Compressor, temperatures, pressures and expansion valve of the outdoor unit."],
   ["csnet-connection-card", CsnetConnectionCard, "CSNet · Connection", "Whether Home Assistant and the unit reach CSNet Manager: last hours, failed polls, answer time, what went wrong."],
+  ["csnet-alarm-history-card", CsnetAlarmHistoryCard, "CSNet · Alarms", "The last alarms, grouped and in plain words: when, how often, where from, and the troubleshooting sheet."],
 ];
 
 if (!customElements.get("csnet-home-card-editor")) customElements.define("csnet-home-card-editor", CsnetCardEditor);

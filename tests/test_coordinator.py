@@ -9,7 +9,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.csnet_home.const import MIN_SCAN_INTERVAL
-from custom_components.csnet_home.coordinator import CSNetHomeCoordinator
+from custom_components.csnet_home.coordinator import CSNetHomeCoordinator, installation_alarm_still_reported
 
 
 @pytest.fixture(autouse=True)
@@ -672,3 +672,54 @@ async def test_installations_are_read_once_and_several_are_reported(hass, hass_s
     assert caplog.text.count("default one only") == (1 if warns else 0)
     assert coordinator.get_installations() == installations
     assert ("installations" in caplog.text and "default one only" in caplog.text) is warns
+
+
+# --- whether an alarm of the installation alarm list is still going on ---
+
+NOT_RECOVERED = "1980-01-01 00:00:00"
+NOW_MS = 1_795_983_772_316
+
+
+def _zone(parent_id=6996, alarm_code=0):
+    return {"parent_id": parent_id, "alarm_code": alarm_code, "alarm_unit": {"yutaki": True, "model_code": None, "iu_address": None}}
+
+
+def _gateway(silent_minutes):
+    return {"lastComm": NOW_MS - silent_minutes * 60_000, "currentTimeMillis": NOW_MS}
+
+
+@pytest.mark.parametrize(
+    ("alarm", "zones", "gateways", "active"),
+    [
+        # CSNet never fills in the end date: the unit's zones say whether it goes on
+        ({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone(alarm_code=18)], {}, True),
+        ({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone(alarm_code=0)], {}, False),
+        # another code on the unit does not keep this one going
+        ({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone(alarm_code=70)], {}, False),
+        # the zone of another unit does not count when the alarm's unit is known
+        ({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone(alarm_code=0), _zone(parent_id=1, alarm_code=18)], {}, False),
+        # an alarm of a unit without zones: any zone reporting the code
+        ({"code": 18, "unitId": 1706, "recoveredAtString": NOT_RECOVERED}, [_zone(alarm_code=18)], {}, True),
+        # a real end date ends it
+        ({"code": 18, "unitId": 6996, "recoveredAtString": "2025-10-31 13:00:00"}, [_zone(alarm_code=18)], {}, False),
+        # without readings, as CSNet lists it
+        ({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [], {}, True),
+        # a lost connection lasts while a gateway stays silent
+        ({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone()], {7: _gateway(1)}, False),
+        ({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone()], {7: _gateway(1), 8: _gateway(30)}, True),
+        ({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone()], {7: {"lastComm": None}}, True),
+        ({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}, [_zone()], {}, True),
+    ],
+)
+def test_installation_alarm_still_reported(alarm, zones, gateways, active):
+    """An alarm goes on while the installation still reports it."""
+    assert installation_alarm_still_reported(alarm, zones, gateways) is active
+
+
+def test_coordinator_installation_alarm_active_reads_its_data():
+    """The coordinator answers with its last readings."""
+    coordinator = CSNetHomeCoordinator.__new__(CSNetHomeCoordinator)
+    coordinator._device_data = {"sensors": [_zone(alarm_code=18)], "common_data": {"device_status": {7: _gateway(1)}}}
+    assert coordinator.installation_alarm_active({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}) is True
+    assert coordinator.installation_alarm_active({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}) is False
+    assert coordinator.installation_alarm_active(None) is False

@@ -1626,6 +1626,24 @@ def test_alarm_history_sensor():
     assert attrs["recent_alarms"][1]["active"] is False
 
 
+def test_alarm_history_sensor_active_follows_the_unit():
+    """An alarm CSNet keeps open is active only while the coordinator says the unit still reports it."""
+    common_data = {"name": "Test Installation"}
+    alarms = [
+        {"id": 1, "code": 18, "createdAt": 2, "recoveredAtString": "1980-01-01 00:00:00", "unitId": 6996},
+        {"id": 2, "code": -1, "createdAt": 1, "recoveredAtString": "1980-01-01 00:00:00", "unitId": 6996},
+    ]
+    coordinator = SimpleNamespace(
+        get_common_data=lambda: common_data,
+        get_installation_alarms_data=lambda: {"data": alarms},
+        installation_alarm_active=lambda alarm: alarm["code"] == 18,
+    )
+    attrs = CSNetHomeAlarmHistorySensor(coordinator, common_data).extra_state_attributes
+    assert [(a["id"], a["active"]) for a in attrs["recent_alarms"]] == [(1, True), (2, False)]
+    # the end date CSNet sent stays as it is
+    assert attrs["recent_alarms"][1]["recovered"] == "1980-01-01 00:00:00"
+
+
 def test_alarm_history_sensor_empty():
     """Test alarm history sensor with no alarms."""
     common_data = {
