@@ -1,0 +1,18 @@
+[
+  {
+    "id": "style",
+    "cmd": "python3 -m pip install -q black==25.12.0 isort==5.13.2 && black --check --diff . && isort --check-only --diff ."
+  },
+  {
+    "id": "lint",
+    "cmd": "python3 -m pip install -q --upgrade pip && python3 -m pip install -q -r custom_components/csnet_home/requirements-dev.txt && (pylint custom_components/csnet_home || true)"
+  },
+  {
+    "id": "tests",
+    "cmd": "python -m pip install -q --upgrade pip && python -m pip install -q pytest-homeassistant-custom-component pytest-asyncio pytest-cov && pytest tests/ -q --cov=custom_components/csnet_home --cov-report=term-missing"
+  },
+  {
+    "id": "security",
+    "cmd": "python3 -m pip install -q --upgrade pip && python3 -m pip install -q -r custom_components/csnet_home/requirements-dev.txt && python3 -m pip install -q bandit safety && (bandit -r custom_components/csnet_home -c tests/bandit.yaml || true) && (safety check --json || true)"
+  }
+]

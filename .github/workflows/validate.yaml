@@ -13,6 +13,22 @@ permissions:
   pull-requests: read
 
 jobs:
+  # Ichnos: says which of the jobs below read nothing that has changed since they last passed.
+  plan:
+    name: Plan (Ichnos)
+    runs-on: "ubuntu-latest"
+    outputs:
+      skip: ${{ steps.ichnos.outputs.skip }}
+    steps:
+      - name: Checkout
+        uses: "actions/checkout@v7"
+
+      - name: Which jobs have nothing to do
+        id: ichnos
+        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          plan: .github/ichnos.json
+
   validate:
     name: Validate with Hassfest
     runs-on: "ubuntu-latest"
@@ -38,10 +54,14 @@ jobs:
 
   style:
     name: Check Code Style
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).style != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
+        with:
+          persist-credentials: false
 
       - name: Setup Python
         uses: "actions/setup-python@v7"
@@ -49,21 +69,22 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
-      - name: Install formatter tools
-        run: python3 -m pip install black==25.12.0 isort==5.13.2
-
-      - name: Check formatting with Black
-        run: black --check --diff .
-
-      - name: Check imports with isort
-        run: isort --check-only --diff .
+      - name: Check Code Style, traced
+        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          publish: artifact
+          run: ichnos run --units .github/ichnos.json --id style
 
   lint:
     name: Lint with Pylint
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).lint != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
+        with:
+          persist-credentials: false
 
       - name: Setup Python
         uses: "actions/setup-python@v7"
@@ -71,48 +92,45 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
-
-      - name: Run Pylint
-        run: pylint custom_components/csnet_home
-        continue-on-error: true
+      - name: Lint with Pylint, traced
+        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          publish: artifact
+          run: ichnos run --units .github/ichnos.json --id lint
 
   tests:
     name: Unit Tests (latest HA)
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).tests != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
-
-      - name: Resolve latest Home Assistant
-        id: ha
-        run: python3 scripts/ci/ha_versions.py --months 1
+        with:
+          persist-credentials: false
 
       - name: Setup Python
         uses: "actions/setup-python@v7"
         with:
-          python-version: ${{ steps.ha.outputs.latest_python }}
+          python-version: "3.14"
           cache: 'pip'
 
-      # Pinning HA and letting pip pick the matching test harness avoids the
-      # dependency conflicts that made pytest unreliable here before.
-      - name: Install Home Assistant ${{ steps.ha.outputs.latest }}
-        id: install
-        run: scripts/ci/install_ha.sh "${{ steps.ha.outputs.latest }}" tests
-
-      - name: Run pytest
-        if: steps.install.outputs.harness == 'ready'
-        run: pytest tests/ -q --cov=custom_components/csnet_home --cov-report=term-missing
+      - name: Unit Tests (latest HA), traced
+        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          publish: artifact
+          run: ichnos run --units .github/ichnos.json --id tests
 
   security:
     name: Security Scan
+    needs: plan
+    if: fromJSON(needs.plan.outputs.skip).security != true
     runs-on: "ubuntu-latest"
     steps:
       - name: Checkout
         uses: "actions/checkout@v7"
+        with:
+          persist-credentials: false
 
       - name: Setup Python
         uses: "actions/setup-python@v7"
@@ -120,16 +138,33 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
-          python3 -m pip install bandit safety
+      - name: Security Scan, traced
+        uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          publish: artifact
+          run: ichnos run --units .github/ichnos.json --id security
 
-      - name: Run Bandit security scan
-        run: bandit -r custom_components/csnet_home -c tests/bandit.yaml
-        continue-on-error: true
+  # The only job that writes the shared memory (refs/ichnos/memo); it runs none of the code.
+  memory:
+    name: Remember (Ichnos)
+    if: always()
+    needs: [style, lint, tests, security]
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: "actions/checkout@v7"
+      - uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          collect: true
 
-      - name: Check dependencies for vulnerabilities
-        run: safety check --json || true
-        continue-on-error: true
+  validate-ok:
+    name: Validate OK
+    if: always()
+    needs: [plan, validate, hacs_validation, style, lint, tests, security]
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: mmornati/ichnos@ff2b3c90597053197eaa18f47588c5260c947aa7
+        with:
+          needs: ${{ toJSON(needs) }}
