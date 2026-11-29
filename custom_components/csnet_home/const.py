@@ -190,3 +190,5 @@ OTC_COOLING_TYPE_NAMES = {
     OTC_COOLING_TYPE_POINTS: "Points",
     OTC_COOLING_TYPE_FIX: "Fixed",
 }
+
+# Ichnos trial: a change to one source file
