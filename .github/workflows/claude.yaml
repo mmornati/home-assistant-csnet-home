@@ -8,7 +8,8 @@
 # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB strips the Anthropic and GitHub credentials from every
 # subprocess Claude starts (it reduces the risk of an injected instruction, it does not remove it).
 #
-# Requires the ANTHROPIC_API_KEY repository secret (already used by ha-release-review.yaml)
+# Requires the CLAUDE_CODE_OAUTH_TOKEN repository secret (`claude setup-token`) or, without it,
+# the ANTHROPIC_API_KEY one (already used by ha-release-review.yaml)
 # and the Claude GitHub App. Model: the CLAUDE_MODEL repository variable (e.g. claude-sonnet-5-5),
 # else HA_REVIEW_MODEL (shared with the HA release reviews), else claude-opus-5-5.
 name: Claude Code
@@ -65,7 +66,9 @@ jobs:
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # the subscription token when there is one, else the API key (as in claude-review.yaml)
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_args: --model ${{ vars.CLAUDE_MODEL || vars.HA_REVIEW_MODEL || 'claude-opus-5-5' }}
           additional_permissions: |
             actions: read
