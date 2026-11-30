@@ -180,169 +180,169 @@ DEVICE_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
 INSTALLATION_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="pump_speed",
-        name="Pump Speed",
+        translation_key="pump_speed",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="water_flow",
-        name="Water Flow",
+        translation_key="water_flow",
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="in_water_temperature",
-        name="In Water Temperature",
+        translation_key="in_water_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="out_water_temperature",
-        name="Out Water Temperature",
+        translation_key="out_water_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="out_water_temperature_3",
-        name="External Tank Temperature",
+        translation_key="out_water_temperature_3",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="c2_water_temperature",
-        name="Circuit 2 Water Temperature",
+        translation_key="c2_water_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="heat_exchanger_water_outlet_temperature",
-        name="Heat Exchanger Water Outlet Temperature",
+        translation_key="heat_exchanger_water_outlet_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="set_water_temperature",
-        name="Set Water Temperature",
+        translation_key="set_water_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="water_pressure",
-        name="Water Pressure",
+        translation_key="water_pressure",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="gas_temperature",
-        name="Gas Temperature",
+        translation_key="gas_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="liquid_temperature",
-        name="Liquid Temperature",
+        translation_key="liquid_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="mix_valve_position",
-        name="Mix Valve Position",
+        translation_key="mix_valve_position",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="external_temperature",
-        name="Outdoor Temperature",
+        translation_key="external_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="mean_external_temperature",
-        name="Outdoor Average Temperature",
+        translation_key="mean_external_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="weather_temperature",
-        name="Weather Temperature",
+        translation_key="weather_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="central_config",
-        name="Central Config",
+        translation_key="central_config",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="lcd_software_version",
-        name="LCD Software Version",
+        translation_key="lcd_software_version",
     ),
     SensorEntityDescription(
         key="unit_model",
-        name="Unit Model",
+        translation_key="unit_model",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="central_control_enabled",
-        name="Central Control Enabled",
+        translation_key="central_control_enabled",
         device_class=SensorDeviceClass.ENUM,
         options=[STATE_OFF, STATE_ON],
     ),
     SensorEntityDescription(
         key="cascade_slave_mode",
-        name="Cascade Slave Mode",
+        translation_key="cascade_slave_mode",
         device_class=SensorDeviceClass.ENUM,
         options=[STATE_OFF, STATE_ON],
     ),
     SensorEntityDescription(
         key="fan_coil_compatible",
-        name="Fan Coil Compatible",
+        translation_key="fan_coil_compatible",
         device_class=SensorDeviceClass.ENUM,
         options=[STATE_OFF, STATE_ON],
     ),
     SensorEntityDescription(
         key="c1_thermostat_present",
-        name="C1 Thermostat Present",
+        translation_key="c1_thermostat_present",
         device_class=SensorDeviceClass.ENUM,
         options=[STATE_OFF, STATE_ON],
     ),
     SensorEntityDescription(
         key="c2_thermostat_present",
-        name="C2 Thermostat Present",
+        translation_key="c2_thermostat_present",
         device_class=SensorDeviceClass.ENUM,
         options=[STATE_OFF, STATE_ON],
     ),
     SensorEntityDescription(
         key="otc_heating_type_c1",
-        name="OTC Heating Type C1",
+        translation_key="otc_heating_type_c1",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="otc_cooling_type_c1",
-        name="OTC Cooling Type C1",
+        translation_key="otc_cooling_type_c1",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="otc_heating_type_c2",
-        name="OTC Heating Type C2",
+        translation_key="otc_heating_type_c2",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="otc_cooling_type_c2",
-        name="OTC Cooling Type C2",
+        translation_key="otc_cooling_type_c2",
         device_class=SensorDeviceClass.ENUM,
     ),
 )
@@ -351,165 +351,165 @@ INSTALLATION_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
 COMPRESSOR_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="compressor_frequency",
-        name="Compressor Frequency",
+        translation_key="compressor_frequency",
         device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="compressor_current",
-        name="Compressor Current",
+        translation_key="compressor_current",
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="compressor_capacity",
-        name="Compressor Capacity",
+        translation_key="compressor_capacity",
     ),
     SensorEntityDescription(
         key="discharge_temperature",
-        name="Discharge Temperature",
+        translation_key="discharge_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="evaporator_temperature",
-        name="Evaporator Temperature",
+        translation_key="evaporator_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="outdoor_ambient_temperature",
-        name="Outdoor Ambient Temperature",
+        translation_key="outdoor_ambient_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="discharge_pressure",
-        name="Discharge Pressure",
+        translation_key="discharge_pressure",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="suction_pressure",
-        name="Suction Pressure",
+        translation_key="suction_pressure",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="suction_pressure_correction",
-        name="Suction Pressure Correction",
+        translation_key="suction_pressure_correction",
     ),
     SensorEntityDescription(
         key="expansion_valve_opening",
-        name="Expansion Valve Opening (EVI)",
+        translation_key="expansion_valve_opening",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="ou_evo_1",
-        name="Expansion Valve Opening (EVO)",
+        translation_key="ou_evo_1",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="outdoor_fan_rpm",
-        name="Outdoor Fan RPM",
+        translation_key="outdoor_fan_rpm",
         native_unit_of_measurement="RPM",
     ),
     SensorEntityDescription(
         key="operation_status",
-        name="Operation Status",
+        translation_key="operation_status",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="system_status_flags",
-        name="System Status Flags",
+        translation_key="system_status_flags",
     ),
     SensorEntityDescription(
         key="ou_code",
-        name="Outdoor Unit Code",
+        translation_key="ou_code",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="ou_capacity_code",
-        name="Outdoor Unit Capacity Code",
+        translation_key="ou_capacity_code",
     ),
     SensorEntityDescription(
         key="ou_pcb_software",
-        name="Outdoor Unit PCB Software",
+        translation_key="ou_pcb_software",
     ),
     SensorEntityDescription(
         key="secondary_discharge_temp",
-        name="Secondary Discharge Temperature",
+        translation_key="secondary_discharge_temp",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_suction_temp",
-        name="Secondary Suction Temperature",
+        translation_key="secondary_suction_temp",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_discharge_pressure",
-        name="Secondary Discharge Pressure",
+        translation_key="secondary_discharge_pressure",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_suction_pressure",
-        name="Secondary Suction Pressure",
+        translation_key="secondary_suction_pressure",
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_compressor_frequency",
-        name="Secondary Compressor Frequency",
+        translation_key="secondary_compressor_frequency",
         device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_expansion_valve",
-        name="Secondary Expansion Valve",
+        translation_key="secondary_expansion_valve",
     ),
     SensorEntityDescription(
         key="secondary_compressor_current",
-        name="Secondary Compressor Current",
+        translation_key="secondary_compressor_current",
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_current",
-        name="Secondary Current",
+        translation_key="secondary_current",
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="secondary_superheat",
-        name="Secondary Superheat",
+        translation_key="secondary_superheat",
     ),
     SensorEntityDescription(
         key="secondary_stop_code",
-        name="Secondary Stop Code",
+        translation_key="secondary_stop_code",
         device_class=SensorDeviceClass.ENUM,
     ),
     SensorEntityDescription(
         key="secondary_retry_code",
-        name="Secondary Retry Code",
+        translation_key="secondary_retry_code",
         device_class=SensorDeviceClass.ENUM,
     ),
 )
@@ -518,21 +518,21 @@ COMPRESSOR_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
 CALCULATED_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     "instant_consumption": SensorEntityDescription(
         key="instant_consumption",
-        name="Electricity power",
+        translation_key="instant_consumption",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     "heating_power": SensorEntityDescription(
         key="heating_power",
-        name="Heat power (calculated)",
+        translation_key="heating_power",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     "instant_cop": SensorEntityDescription(
         key="instant_cop",
-        name="COP instant",
+        translation_key="instant_cop",
         state_class=SensorStateClass.MEASUREMENT,
     ),
 }
@@ -541,19 +541,19 @@ CALCULATED_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
 DAILY_SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     "daily_consumption": SensorEntityDescription(
         key="daily_consumption",
-        name="Electricity today",
+        translation_key="daily_consumption",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     "daily_cop_hvac": SensorEntityDescription(
         key="daily_cop_hvac",
-        name="COP today heating/cooling",
+        translation_key="daily_cop_hvac",
         state_class=SensorStateClass.MEASUREMENT,
     ),
     "daily_cop_dhw": SensorEntityDescription(
         key="daily_cop_dhw",
-        name="COP today hot water",
+        translation_key="daily_cop_dhw",
         state_class=SensorStateClass.MEASUREMENT,
     ),
 }
@@ -942,7 +942,7 @@ def _named_for_its_electricity(description: SensorEntityDescription, energy_mete
     """Return the description with its electricity in the name: "(metered)" or "(estimated)"."""
     if description.key not in KEYS_NAMED_BY_ELECTRICITY:
         return description
-    return dataclasses.replace(description, name=f"{description.name} ({'metered' if energy_meter else 'estimated'})")
+    return dataclasses.replace(description, translation_key=f"{description.translation_key}_{'metered' if energy_meter else 'estimated'}")
 
 
 def _power_reading_follower(coordinator, observer):
@@ -1561,6 +1561,8 @@ class CSNetHomeSensor(CoordinatorEntity, SensorEntity):
 class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
     """Representation of an installation-level sensor from the CSNet Home integration."""
 
+    _attr_has_entity_name = True
+
     def __init__(
         self,
         coordinator: CSNetHomeCoordinator,
@@ -1584,11 +1586,7 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
         self._device_data = device_data
         self._common_data = common_data
         self._key = description.key
-        self._name = _name_for(
-            f"{device_data['device_name']} {device_data['room_name']}",
-            description.name or description.key,
-        )
-        _LOGGER.debug("Configuring Installation Sensor %s", self._name)
+        _LOGGER.debug("Configuring Installation Sensor %s", self._key)
 
     def _get_heating_status(self):
         """Get heatingStatus from installation devices data."""
@@ -1806,11 +1804,6 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
                 )
             },
         )
-
-    @property
-    def name(self) -> str:
-        """Return the name of the sensor."""
-        return self._name
 
     @property
     def unique_id(self) -> str:
@@ -2966,6 +2959,8 @@ class CSNetHomeAlarmStatisticsSensor(CoordinatorEntity, SensorEntity):
 class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
     """Representation of a compressor/outdoor unit sensor from CSNet Home."""
 
+    _attr_has_entity_name = True
+
     _SENSOR_MAPPING = {
         # Primary Compressor Sensors
         "compressor_frequency": {"key": "ouHz"},
@@ -3091,11 +3086,7 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
         self._device_data = device_data
         self._common_data = common_data
         self._key = description.key
-        self._name = _name_for(
-            f"{device_data['device_name']} {device_data['room_name']}",
-            description.name or description.key,
-        )
-        _LOGGER.debug("Configuring Compressor Sensor %s", self._name)
+        _LOGGER.debug("Configuring Compressor Sensor %s", self._key)
 
     def _get_heating_status(self):
         """Get heatingStatus from installation devices data."""
@@ -3253,11 +3244,6 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
                 )
             },
         )
-
-    @property
-    def name(self) -> str:
-        """Return the name of the sensor."""
-        return self._name
 
     @property
     def unique_id(self) -> str:

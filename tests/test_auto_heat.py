@@ -13,6 +13,7 @@ from custom_components.csnet_home.server_energy import (
     energy_in_hour,
     server_energy_descriptions,
 )
+from tests.entity_names import english_name
 
 ZERO = {"spaceHeating": 0, "spaceCooling": 0, "dhw": 0, "swp": 0}
 
@@ -148,7 +149,7 @@ async def test_the_hours_survive_a_restart(hass, hass_storage):
 
 async def test_heat_sensor_names_and_hours(hass, hass_storage):
     """The heat sensors say "auto", and today's tells how many hours came from where."""
-    names = [d.name for d in server_energy_descriptions(None, ["spaceHeating"], heat_label="auto")]
+    names = [english_name(d) for d in server_energy_descriptions(None, ["spaceHeating"], heat_label="auto")]
     assert names == ["Heat today (auto)", "Heat yesterday (auto)", "Heat this month (auto)"]
     unit = Unit()
     now = dt_util.now().replace(minute=30, second=0, microsecond=0)

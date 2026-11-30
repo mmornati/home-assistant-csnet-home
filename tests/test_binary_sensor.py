@@ -142,6 +142,8 @@ async def test_entities_follow_the_polls_and_share_the_units_device(hass):
     entry.add_to_hass(hass)
     platform = MockEntityPlatform(hass, domain="binary_sensor", platform_name=DOMAIN)
     platform.config_entry = entry
+    # as a real setup does: the names, and the entity ids built from them, come from the translations
+    await platform.platform_data.async_load_translations()
     entities = [CSNetHomeBinarySensor(coordinator, description) for description in BINARY_SENSOR_DESCRIPTIONS]
     await platform.async_add_entities(entities)
     await hass.async_block_till_done()

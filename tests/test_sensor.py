@@ -34,6 +34,7 @@ from custom_components.csnet_home.sensor import (
     CSNetHomeSensor,
     _convert_unsigned_to_signed_byte,
 )
+from tests.entity_names import english_name
 
 
 def build_context():
@@ -279,7 +280,7 @@ def test_installation_sensor():
     )
     assert s.state == 100  # 100%
     assert s.unit_of_measurement == "m/s"
-    assert s.name == "System Controller Pump Speed"
+    assert english_name(s) == "Pump Speed"
 
     # Test water flow sensor
     s = CSNetHomeInstallationSensor(
@@ -598,7 +599,7 @@ def test_installation_sensor_metadata():
     assert s.unique_id == "csnet_home-installation-pump_speed"
 
     # Test name
-    assert s.name == "System Controller Pump Speed"
+    assert english_name(s) == "Pump Speed"
 
     # Test device class and unit
     assert s.device_class == "water_speed"
@@ -929,7 +930,7 @@ def test_central_control_sensors_metadata():
         None,
         "Central Config",
     )
-    assert s.name == "System Controller Central Config"
+    assert english_name(s) == "Central Config"
     assert s.unique_id == "csnet_home-installation-central_config"
     assert s.device_class == "enum"
 
@@ -943,7 +944,7 @@ def test_central_control_sensors_metadata():
         None,
         "LCD Software Version",
     )
-    assert s.name == "System Controller LCD Software Version"
+    assert english_name(s) == "LCD Software Version"
     assert s.unique_id == "csnet_home-installation-lcd_software_version"
 
     # Test unit model sensor metadata
@@ -956,7 +957,7 @@ def test_central_control_sensors_metadata():
         None,
         "Unit Model",
     )
-    assert s.name == "System Controller Unit Model"
+    assert english_name(s) == "Unit Model"
     assert s.unique_id == "csnet_home-installation-unit_model"
     assert s.device_class == "enum"
 
@@ -970,7 +971,7 @@ def test_central_control_sensors_metadata():
         None,
         "Central Control Enabled",
     )
-    assert s.name == "System Controller Central Control Enabled"
+    assert english_name(s) == "Central Control Enabled"
     assert s.unique_id == "csnet_home-installation-central_control_enabled"
     assert s.device_class == "binary"
 
@@ -1836,7 +1837,7 @@ def test_system_config_sensors():
         "Cascade Slave Mode",
     )
     assert s.state == STATE_ON
-    assert s.name == "System Controller Cascade Slave Mode"
+    assert english_name(s) == "Cascade Slave Mode"
 
     # Test fan coil compatible sensor (bit 0x2000)
     s = CSNetHomeInstallationSensor(
@@ -2112,7 +2113,7 @@ def test_outdoor_temperature_sensors():
     assert s.state == 14
     assert s.unit_of_measurement == UnitOfTemperature.CELSIUS
     assert s.device_class == "temperature"
-    assert s.name == "System Controller Outdoor Temperature"
+    assert english_name(s) == "Outdoor Temperature"
     assert s.unique_id == "csnet_home-installation-external_temperature"
 
     # Test outdoor average temperature sensor (mean external temperature)
@@ -2128,7 +2129,7 @@ def test_outdoor_temperature_sensors():
     assert s.state == 15
     assert s.unit_of_measurement == UnitOfTemperature.CELSIUS
     assert s.device_class == "temperature"
-    assert s.name == "System Controller Outdoor Average Temperature"
+    assert english_name(s) == "Outdoor Average Temperature"
     assert s.unique_id == "csnet_home-installation-mean_external_temperature"
 
 
@@ -2998,7 +2999,7 @@ def test_issue_199_daily_consumption_state_class_for_energy_tab():
     # MUST expose ``total_increasing`` (regression test for #199).
     assert s.state_class == SensorStateClass.TOTAL_INCREASING
     assert s.device_class == SensorDeviceClass.ENERGY
-    assert s.unit_of_measurement == UnitOfEnergy.KILO_WATT_HOUR
+    assert s.native_unit_of_measurement == UnitOfEnergy.KILO_WATT_HOUR
     assert s.entity_description is description
 
 
@@ -3010,7 +3011,7 @@ def test_issue_199_instant_consumption_state_class_for_energy_tab():
 
     assert s.state_class == SensorStateClass.MEASUREMENT
     assert s.device_class == SensorDeviceClass.POWER
-    assert s.unit_of_measurement == UnitOfPower.WATT
+    assert s.native_unit_of_measurement == UnitOfPower.WATT
 
 
 def test_issue_199_heating_power_state_class_for_energy_tab():
@@ -3021,7 +3022,7 @@ def test_issue_199_heating_power_state_class_for_energy_tab():
 
     assert s.state_class == SensorStateClass.MEASUREMENT
     assert s.device_class == SensorDeviceClass.POWER
-    assert s.unit_of_measurement == UnitOfPower.WATT
+    assert s.native_unit_of_measurement == UnitOfPower.WATT
 
 
 def test_issue_199_daily_cop_sensors_use_measurement_state_class():
@@ -3032,7 +3033,7 @@ def test_issue_199_daily_cop_sensors_use_measurement_state_class():
         s = CSNetHomeDailySensor(coordinator, _global_device_data(), {}, description)
         assert s.state_class == SensorStateClass.MEASUREMENT
         # COP has no native unit (forces graphing only)
-        assert s.unit_of_measurement in (None, "")
+        assert s.native_unit_of_measurement in (None, "")
 
 
 def test_calculated_sensor_instant_consumption_is_the_standby_when_compressor_off():
@@ -3051,7 +3052,7 @@ def test_calculated_sensor_instant_consumption_is_the_standby_when_compressor_of
     )
     description = CALCULATED_SENSOR_DESCRIPTIONS["instant_consumption"]
     s = CSNetHomeCalculatedSensor(coordinator, _global_device_data(), {}, description)
-    assert s.state == 45
+    assert s.native_value == 45
 
 
 def test_calculated_sensor_instant_consumption_uses_amps_guardrail():
@@ -3071,7 +3072,7 @@ def test_calculated_sensor_instant_consumption_uses_amps_guardrail():
     )
     description = CALCULATED_SENSOR_DESCRIPTIONS["instant_consumption"]
     s = CSNetHomeCalculatedSensor(coordinator, _global_device_data(), {}, description)
-    result = s.state
+    result = s.native_value
     assert isinstance(result, int)
     # plus the controllers and the pump, which that current does not feed
     assert 1320 <= result <= 1538 + 62
@@ -3117,7 +3118,7 @@ def test_issue_229_instant_consumption_power_supply(capacity_code, power_supply,
     s = CSNetHomeCalculatedSensor(coordinator, _global_device_data(), {}, description)
     s.power_supply = power_supply
     # plus the controllers and the pump, which that current does not feed
-    assert round(6 * watts_per_amp) <= s.state <= round(6.99 * watts_per_amp) + 62
+    assert round(6 * watts_per_amp) <= s.native_value <= round(6.99 * watts_per_amp) + 62
 
 
 def test_issue_229_default_power_supply_is_auto():
@@ -3125,7 +3126,7 @@ def test_issue_229_default_power_supply_is_auto():
     coordinator = _build_installation_coordinator(_issue_229_status(64))
     description = CALCULATED_SENSOR_DESCRIPTIONS["instant_consumption"]
     s = CSNetHomeCalculatedSensor(coordinator, _global_device_data(), {}, description)
-    assert s.state >= round(6 * THREE_PHASE_W_PER_A)
+    assert s.native_value >= round(6 * THREE_PHASE_W_PER_A)
 
 
 def test_calculated_sensor_heating_power_during_dhw():
@@ -3151,7 +3152,7 @@ def test_calculated_sensor_heating_power_during_dhw():
     # 3.0 m^3/h == 0.003 m^3/s, 1 m^3 = 1000 L, 1 L of water ≈ 1 kg
     # So 0.003 m^3/s * 1000 kg/m^3 * 4180 J/(kg·K) * 20 K = 250800 W
     # ... rounded: 3.0 * 1160 * 20 = 69,600
-    assert s.state == round(3.0 * 1160 * 20, 2)
+    assert s.native_value == round(3.0 * 1160 * 20, 2)
 
 
 def test_calculated_sensor_instant_cop_zero_when_consumption_low():
@@ -3170,7 +3171,7 @@ def test_calculated_sensor_instant_cop_zero_when_consumption_low():
     )
     description = CALCULATED_SENSOR_DESCRIPTIONS["instant_cop"]
     s = CSNetHomeCalculatedSensor(coordinator, _global_device_data(), {}, description)
-    assert s.state == 0.0
+    assert s.native_value == 0.0
 
 
 def test_daily_sensor_state_starts_at_zero():
@@ -3191,7 +3192,7 @@ def test_daily_sensor_state_starts_at_zero():
     )
     description = DAILY_SENSOR_DESCRIPTIONS["daily_consumption"]
     s = CSNetHomeDailySensor(coordinator, _global_device_data(), {}, description)
-    assert s.state == 0.0
+    assert s.native_value == 0.0
 
 
 def test_daily_sensor_accumulates_energy_on_coordinator_update():
@@ -3217,7 +3218,7 @@ def test_daily_sensor_accumulates_energy_on_coordinator_update():
     s._handle_coordinator_update()
 
     # The accumulated value should be > 0 (energy_in over 1 hour)
-    assert s.state > 0.0
+    assert s.native_value > 0.0
 
 
 def test_daily_sensor_resets_at_midnight():
@@ -3292,7 +3293,7 @@ def test_daily_sensor_daily_cop_hvac_accumulates_only_during_heating():
 
     # COP is energy_out / energy_in. With no accumulation, both stay 0,
     # and the state should remain 0.0
-    assert s.state == 0.0
+    assert s.native_value == 0.0
 
 
 def test_daily_sensor_daily_cop_hvac_accumulates_during_heating():
@@ -3317,7 +3318,7 @@ def test_daily_sensor_daily_cop_hvac_accumulates_during_heating():
     s._handle_coordinator_update()
 
     # COP should be > 0 because there's accumulated energy
-    assert s.state > 0.0
+    assert s.native_value > 0.0
 
 
 def test_daily_sensor_daily_cop_dhw_accumulates_only_during_dhw():
@@ -3342,7 +3343,7 @@ def test_daily_sensor_daily_cop_dhw_accumulates_only_during_dhw():
     s._handle_coordinator_update()
 
     # No accumulation, state remains 0
-    assert s.state == 0.0
+    assert s.native_value == 0.0
 
 
 def test_daily_sensor_inherits_sensor_entity_for_energy_tab():

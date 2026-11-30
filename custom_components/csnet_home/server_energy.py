@@ -244,25 +244,39 @@ def server_energy_descriptions(
     if heat_uses is not None or has_energy(energy, HEAT):
         heat = heat_label if heat_uses is not None else "csnet"
         descriptions += [
-            ServerEnergyDescription(key="server_heat_today", name=f"Heat today ({heat})", **increasing),
-            ServerEnergyDescription(key="server_heat_yesterday", name=f"Heat yesterday ({heat})", span="yesterday", **common),
-            ServerEnergyDescription(key="server_heat_month", name=f"Heat this month ({heat})", span="month", **increasing),
+            ServerEnergyDescription(key="server_heat_today", translation_key=f"heat_today_{heat}", **increasing),
+            ServerEnergyDescription(key="server_heat_yesterday", translation_key=f"heat_yesterday_{heat}", span="yesterday", **common),
+            ServerEnergyDescription(key="server_heat_month", translation_key=f"heat_month_{heat}", span="month", **increasing),
         ]
         used = heat_uses if heat_uses is not None else [use for use in USES if has_energy(energy, HEAT, use)]
         if len(used) > 1:
             # with a single use the split would repeat the total
             descriptions += [
-                ServerEnergyDescription(key=f"server_heat_today_{use.lower()}", name=f"Heat today {USES[use]} ({heat})", use=use, **increasing) for use in used
+                ServerEnergyDescription(
+                    key=f"server_heat_today_{use.lower()}",
+                    translation_key=f"heat_today_{use.lower()}_{heat}",
+                    use=use,
+                    **increasing,
+                )
+                for use in used
             ]
     if electricity is None and has_pulse_meter(energy):
         electricity = "csnet"
     if electricity is not None:
         descriptions += [
             ServerEnergyDescription(
-                key="server_electricity_yesterday", name=f"Electricity yesterday ({electricity})", kind=ELECTRICITY, span="yesterday", **common
+                key="server_electricity_yesterday",
+                translation_key=f"electricity_yesterday_{electricity}",
+                kind=ELECTRICITY,
+                span="yesterday",
+                **common,
             ),
             ServerEnergyDescription(
-                key="server_electricity_month", name=f"Electricity this month ({electricity})", kind=ELECTRICITY, span="month", **increasing
+                key="server_electricity_month",
+                translation_key=f"electricity_month_{electricity}",
+                kind=ELECTRICITY,
+                span="month",
+                **increasing,
             ),
         ]
     return descriptions
@@ -1047,9 +1061,9 @@ def unit_heat_descriptions() -> list[ServerEnergyDescription]:
     }
     increasing = {**common, "state_class": SensorStateClass.TOTAL}
     return [
-        ServerEnergyDescription(key="unit_heat_today", name="Heat today (unit counter)", **increasing),
-        ServerEnergyDescription(key="unit_heat_yesterday", name="Heat yesterday (unit counter)", span="yesterday", **common),
-        ServerEnergyDescription(key="unit_heat_month", name="Heat this month (unit counter)", span="month", **increasing),
+        ServerEnergyDescription(key="unit_heat_today", translation_key="unit_heat_today", **increasing),
+        ServerEnergyDescription(key="unit_heat_yesterday", translation_key="unit_heat_yesterday", span="yesterday", **common),
+        ServerEnergyDescription(key="unit_heat_month", translation_key="unit_heat_month", span="month", **increasing),
     ]
 
 
@@ -1061,31 +1075,26 @@ class MeteredCopDescription(SensorEntityDescription):
 
 
 METERED_COP_DESCRIPTIONS = (
-    MeteredCopDescription(key="metered_cop_today", name="COP today (metered)"),
-    MeteredCopDescription(key="metered_cop_yesterday", name="COP yesterday (metered)", span="yesterday"),
-    MeteredCopDescription(key="metered_cop_month", name="COP this month (metered)", span="month"),
-    MeteredCopDescription(key="metered_cop_last_month", name="COP last month (metered)", span="last_month"),
+    MeteredCopDescription(key="metered_cop_today", translation_key="cop_today_metered"),
+    MeteredCopDescription(key="metered_cop_yesterday", translation_key="cop_yesterday_metered", span="yesterday"),
+    MeteredCopDescription(key="metered_cop_month", translation_key="cop_month_metered", span="month"),
+    MeteredCopDescription(key="metered_cop_last_month", translation_key="cop_last_month_metered", span="last_month"),
 )
 
 # The same COPs with the estimated electricity, for an installation without a meter
 ESTIMATED_COP_DESCRIPTIONS = (
-    MeteredCopDescription(key="estimated_cop_today", name="COP today (estimated)"),
-    MeteredCopDescription(key="estimated_cop_yesterday", name="COP yesterday (estimated)", span="yesterday"),
-    MeteredCopDescription(key="estimated_cop_month", name="COP this month (estimated)", span="month"),
-    MeteredCopDescription(key="estimated_cop_last_month", name="COP last month (estimated)", span="last_month"),
+    MeteredCopDescription(key="estimated_cop_today", translation_key="cop_today_estimated"),
+    MeteredCopDescription(key="estimated_cop_yesterday", translation_key="cop_yesterday_estimated", span="yesterday"),
+    MeteredCopDescription(key="estimated_cop_month", translation_key="cop_month_estimated", span="month"),
+    MeteredCopDescription(key="estimated_cop_last_month", translation_key="cop_last_month_estimated", span="last_month"),
 )
 
 
 def unit_cop_descriptions(electricity: str) -> list[MeteredCopDescription]:
     """Return the COPs with the heat of the unit's own counter, the electricity "metered" or "estimated"."""
     return [
-        MeteredCopDescription(key=f"unit_cop_{key}", name=f"COP {label} (unit counter, {electricity})", span=span)
-        for key, label, span in (
-            ("today", "today", "today"),
-            ("yesterday", "yesterday", "yesterday"),
-            ("month", "this month", "month"),
-            ("last_month", "last month", "last_month"),
-        )
+        MeteredCopDescription(key=f"unit_cop_{span}", translation_key=f"unit_cop_{span}_{electricity}", span=span)
+        for span in ("today", "yesterday", "month", "last_month")
     ]
 
 

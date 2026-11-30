@@ -32,6 +32,7 @@ from custom_components.csnet_home.server_energy import (
     produced_energy_storage_key,
     server_energy_descriptions,
 )
+from tests.entity_names import english_name
 
 ZERO = {"spaceHeating": 0, "spaceCooling": 0, "dhw": 0, "swp": 0}
 
@@ -114,7 +115,7 @@ def test_unit_with_a_meter_and_hot_water_gets_the_split_and_the_electricity():
         "server_electricity_yesterday",
         "server_electricity_month",
     ]
-    names = [d.name for d in server_energy_descriptions(energy)]
+    names = [english_name(d) for d in server_energy_descriptions(energy)]
     assert names == [
         "Heat today (csnet)",
         "Heat yesterday (csnet)",
@@ -877,13 +878,13 @@ def test_a_meter_or_the_estimate_gives_electricity_sensors_without_csnet_records
     """The meter's or the estimate's electricity sensors exist even when CSNet records no electricity of a meter."""
     descriptions = server_energy_descriptions(ENERGY, electricity=electricity)
     assert [d.key for d in descriptions][-2:] == ["server_electricity_yesterday", "server_electricity_month"]
-    assert [d.name for d in descriptions][-2:] == [f"Electricity yesterday ({electricity})", f"Electricity this month ({electricity})"]
+    assert [english_name(d) for d in descriptions][-2:] == [f"Electricity yesterday ({electricity})", f"Electricity this month ({electricity})"]
     assert not [d for d in server_energy_descriptions(ENERGY) if d.kind == ELECTRICITY]
 
 
 def test_calculated_heat_is_named_so():
     """The heat names say where the heat comes from."""
-    names = [d.name for d in server_energy_descriptions(None, ["spaceHeating", "dhw"])]
+    names = [english_name(d) for d in server_energy_descriptions(None, ["spaceHeating", "dhw"])]
     assert names == [
         "Heat today (calculated)",
         "Heat yesterday (calculated)",
@@ -929,7 +930,7 @@ async def test_without_a_meter_the_electricity_is_the_estimate(hass, hass_storag
     entry = SimpleNamespace(entry_id="entry", data={"energy_meter": None})
     sensors = _server_energy_sensors(hass, entry, coordinator)
     electricity = [s for s in sensors if s.entity_description.key.startswith("server_electricity")]
-    assert [s.entity_description.name for s in electricity] == ["Electricity yesterday (estimated)", "Electricity this month (estimated)"]
+    assert [english_name(s) for s in electricity] == ["Electricity yesterday (estimated)", "Electricity this month (estimated)"]
     assert all(s.extra_state_attributes == {"electricity_source": "estimate"} for s in electricity)
     cops = [s for s in sensors if s.entity_description.key.startswith("estimated_cop")]
     assert {id(s._tracker) for s in electricity + cops} == {id(electricity[0]._tracker)}
