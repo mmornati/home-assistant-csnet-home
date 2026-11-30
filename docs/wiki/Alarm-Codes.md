@@ -12,7 +12,7 @@ When your heat pump raises an alarm, the integration tells you what it means, no
 | `sensor.alarm_history` | The 10 most recent alarms of the installation, newest first, each with its meaning, origin and service manual pages |
 | The alarm notifications | Everything above in one message (see below) |
 
-The texts come from CSNet Manager's own translation files, read in the **Language** of the integration ([Configuration Guide](Configuration-Guide.md#field-details)): English, French, Spanish, Polish, German, Italian or Dutch.
+The texts come from CSNet Manager's own translation files, read in the **Language** of the integration ([Configuration Guide](Configuration-Guide.md#field-details)): English, French, Spanish, Polish, German, Italian, Dutch or Portuguese.
 
 ## What a notification looks like
 
@@ -34,7 +34,7 @@ When CSNet Manager has check points for the code, they come before the link.
 For most Yutaki alarm codes, and a few Yutampo ones, CSNet Manager has the pages of the Hitachi service manual that explain the alarm: what triggers it, and a step-by-step diagnosis (wiring, sensor resistance, boards to check). Some codes have two or three pages; the notification then links each one.
 
 - The pages are images served by CSNet Manager; they open without signing in. A page CSNet Manager does not have sends you to its login page instead.
-- They exist in English, French, Spanish, German and Italian. The integration links the pages in its language, and the English ones for Polish.
+- They exist in English, French, Spanish, German and Italian. The integration links the pages in its language, and the English ones for Polish, Dutch and Portuguese.
 - A few pages are missing on CSNet Manager itself (for example code 2 in French, codes 36, 53, 60 and 92 in every language). The integration then links the English pages, or none when they are missing in English too.
 - In CSNet Manager the same pages are under the alarm, in **Troubleshooting**.
 

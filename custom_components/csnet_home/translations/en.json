@@ -611,7 +611,8 @@
                 "pl": "Polish",
                 "de": "German",
                 "it": "Italian",
-                "nl": "Dutch"
+                "nl": "Dutch",
+                "pt": "Portuguese"
             }
         },
         "heat_source": {
