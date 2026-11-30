@@ -7,6 +7,22 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.25.0
+
+*30 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.25.0)
+
+The integration now speaks German, Italian, Dutch and Portuguese, and the entity names follow your Home Assistant language. Nothing new is sent to the unit, and no entity id changes.
+
+#### New
+
+- **Entity names in your language.** 113 entities that always showed English names now follow the language of Home Assistant, in English, French, Spanish, Polish and the four new languages. This includes the unit, compressor, energy and COP sensors and the binary sensors. "(metered)", "(estimated)" and the other sources are translated too. A few names stay in English because translating them would change their entity id: the fixed water temperature numbers, the zone sensors, WiFi Signal, Connectivity, Last Communication, and the alarm history and statistics sensors. ([#299](https://github.com/mmornati/home-assistant-csnet-home/pull/299))
+- **German, Italian, Dutch and Portuguese** cover the configuration, options, actions, entity names, alarm notifications and dashboard cards. They are also choices for the integration's **Language** and **Card language**. German and Italian link CSNet's service manual pages in their language; Dutch and Portuguese link the English ones, as CSNet has none. ([#300](https://github.com/mmornati/home-assistant-csnet-home/pull/300), [#301](https://github.com/mmornati/home-assistant-csnet-home/pull/301), [#302](https://github.com/mmornati/home-assistant-csnet-home/pull/302), [#303](https://github.com/mmornati/home-assistant-csnet-home/pull/303))
+
+#### Changed
+
+- The converted sensors on the System-Controller device are now shown as "System-Controller …" instead of "System Controller …", like the binary sensors already on that device. A name you set yourself is kept, and so are all entity ids.
+- The integration fetches only English and your chosen language from CSNet's translation files, instead of every language at startup.
+
 ## 2.24.0
 
 *29 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.24.0)
