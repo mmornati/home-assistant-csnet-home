@@ -107,6 +107,7 @@
     "entity": {
         "sensor": {
             "dhw_mode": {
+                "name": "Mode ECS",
                 "state": {
                     "economic": "Économique",
                     "standard": "Standard",
@@ -114,12 +115,414 @@
                 }
             },
             "fan_speed_actual": {
+                "name": "Circuit {circuit} vitesse du ventilateur (réelle)",
                 "state": {
                     "off": "Arrêt",
                     "low": "Basse",
                     "medium": "Moyenne",
                     "high": "Haute"
                 }
+            },
+            "pump_speed": {
+                "name": "Vitesse de la pompe"
+            },
+            "water_flow": {
+                "name": "Débit d'eau"
+            },
+            "in_water_temperature": {
+                "name": "Température de retour d'eau"
+            },
+            "out_water_temperature": {
+                "name": "Température de départ d'eau"
+            },
+            "out_water_temperature_3": {
+                "name": "Température du ballon externe"
+            },
+            "c2_water_temperature": {
+                "name": "Température d'eau circuit 2"
+            },
+            "heat_exchanger_water_outlet_temperature": {
+                "name": "Température d'eau en sortie d'échangeur"
+            },
+            "set_water_temperature": {
+                "name": "Consigne d'eau"
+            },
+            "water_pressure": {
+                "name": "Pression d'eau"
+            },
+            "gas_temperature": {
+                "name": "Température gaz"
+            },
+            "liquid_temperature": {
+                "name": "Température liquide"
+            },
+            "mix_valve_position": {
+                "name": "Position de la vanne mélangeuse"
+            },
+            "external_temperature": {
+                "name": "Température extérieure"
+            },
+            "mean_external_temperature": {
+                "name": "Température extérieure moyenne"
+            },
+            "weather_temperature": {
+                "name": "Température météo"
+            },
+            "central_config": {
+                "name": "Configuration du contrôle central"
+            },
+            "lcd_software_version": {
+                "name": "Version du logiciel LCD"
+            },
+            "unit_model": {
+                "name": "Modèle de l'unité"
+            },
+            "central_control_enabled": {
+                "name": "Contrôle central activé"
+            },
+            "cascade_slave_mode": {
+                "name": "Mode esclave en cascade"
+            },
+            "fan_coil_compatible": {
+                "name": "Compatible ventilo-convecteurs"
+            },
+            "c1_thermostat_present": {
+                "name": "Thermostat C1 présent"
+            },
+            "c2_thermostat_present": {
+                "name": "Thermostat C2 présent"
+            },
+            "otc_heating_type_c1": {
+                "name": "Type de loi d'eau chauffage C1"
+            },
+            "otc_cooling_type_c1": {
+                "name": "Type de loi d'eau rafraîchissement C1"
+            },
+            "otc_heating_type_c2": {
+                "name": "Type de loi d'eau chauffage C2"
+            },
+            "otc_cooling_type_c2": {
+                "name": "Type de loi d'eau rafraîchissement C2"
+            },
+            "compressor_frequency": {
+                "name": "Fréquence du compresseur"
+            },
+            "compressor_current": {
+                "name": "Courant du compresseur"
+            },
+            "compressor_capacity": {
+                "name": "Capacité du compresseur"
+            },
+            "discharge_temperature": {
+                "name": "Température de refoulement"
+            },
+            "evaporator_temperature": {
+                "name": "Température de l'évaporateur"
+            },
+            "outdoor_ambient_temperature": {
+                "name": "Température ambiante extérieure"
+            },
+            "discharge_pressure": {
+                "name": "Pression de refoulement"
+            },
+            "suction_pressure": {
+                "name": "Pression d'aspiration"
+            },
+            "suction_pressure_correction": {
+                "name": "Correction de la pression d'aspiration"
+            },
+            "expansion_valve_opening": {
+                "name": "Ouverture du détendeur (EVI)"
+            },
+            "ou_evo_1": {
+                "name": "Ouverture du détendeur (EVO)"
+            },
+            "outdoor_fan_rpm": {
+                "name": "Vitesse du ventilateur extérieur"
+            },
+            "operation_status": {
+                "name": "État de fonctionnement"
+            },
+            "system_status_flags": {
+                "name": "Indicateurs d'état du système"
+            },
+            "ou_code": {
+                "name": "Code de l'unité extérieure"
+            },
+            "ou_capacity_code": {
+                "name": "Code de capacité de l'unité extérieure"
+            },
+            "ou_pcb_software": {
+                "name": "Logiciel de la carte de l'unité extérieure"
+            },
+            "secondary_discharge_temp": {
+                "name": "Température de refoulement secondaire"
+            },
+            "secondary_suction_temp": {
+                "name": "Température d'aspiration secondaire"
+            },
+            "secondary_discharge_pressure": {
+                "name": "Pression de refoulement secondaire"
+            },
+            "secondary_suction_pressure": {
+                "name": "Pression d'aspiration secondaire"
+            },
+            "secondary_compressor_frequency": {
+                "name": "Fréquence du compresseur secondaire"
+            },
+            "secondary_expansion_valve": {
+                "name": "Détendeur secondaire"
+            },
+            "secondary_compressor_current": {
+                "name": "Courant du compresseur secondaire"
+            },
+            "secondary_current": {
+                "name": "Courant secondaire"
+            },
+            "secondary_superheat": {
+                "name": "Surchauffe secondaire"
+            },
+            "secondary_stop_code": {
+                "name": "Code d'arrêt secondaire"
+            },
+            "secondary_retry_code": {
+                "name": "Code de relance secondaire"
+            },
+            "heating_power": {
+                "name": "Puissance thermique (calculée)"
+            },
+            "eco_offset_heating": {
+                "name": "Circuit {circuit} décalage éco (chauffage)"
+            },
+            "indoor_board_software": {
+                "name": "Logiciel de la carte intérieure"
+            },
+            "dhw_anti_legionella_temperature": {
+                "name": "Température anti-légionelle ECS"
+            },
+            "primary_water_flow": {
+                "name": "Débit d'eau primaire"
+            },
+            "cascade_units_enabled": {
+                "name": "Unités en cascade activées"
+            },
+            "cascade_units_working": {
+                "name": "Unités en cascade en marche"
+            },
+            "cascade_units_required": {
+                "name": "Unités en cascade demandées"
+            },
+            "heating_curve_water_temperature": {
+                "name": "Circuit {circuit} température d'eau de la loi d'eau"
+            },
+            "unit_heat_today": {
+                "name": "Chaleur aujourd'hui (compteur PAC)"
+            },
+            "unit_heat_yesterday": {
+                "name": "Chaleur hier (compteur PAC)"
+            },
+            "unit_heat_month": {
+                "name": "Chaleur ce mois (compteur PAC)"
+            },
+            "instant_consumption_metered": {
+                "name": "Puissance électrique (mesurée)"
+            },
+            "instant_consumption_estimated": {
+                "name": "Puissance électrique (estimée)"
+            },
+            "instant_cop_metered": {
+                "name": "COP instantané (mesuré)"
+            },
+            "instant_cop_estimated": {
+                "name": "COP instantané (estimé)"
+            },
+            "daily_consumption_metered": {
+                "name": "Électricité aujourd'hui (mesurée)"
+            },
+            "daily_consumption_estimated": {
+                "name": "Électricité aujourd'hui (estimée)"
+            },
+            "daily_cop_hvac_metered": {
+                "name": "COP aujourd'hui chauffage/rafraîchissement (mesuré)"
+            },
+            "daily_cop_hvac_estimated": {
+                "name": "COP aujourd'hui chauffage/rafraîchissement (estimé)"
+            },
+            "daily_cop_dhw_metered": {
+                "name": "COP aujourd'hui eau chaude (mesuré)"
+            },
+            "daily_cop_dhw_estimated": {
+                "name": "COP aujourd'hui eau chaude (estimé)"
+            },
+            "heat_today_csnet": {
+                "name": "Chaleur aujourd'hui (CSNet)"
+            },
+            "heat_today_calculated": {
+                "name": "Chaleur aujourd'hui (calculée)"
+            },
+            "heat_today_auto": {
+                "name": "Chaleur aujourd'hui (auto)"
+            },
+            "heat_yesterday_csnet": {
+                "name": "Chaleur hier (CSNet)"
+            },
+            "heat_yesterday_calculated": {
+                "name": "Chaleur hier (calculée)"
+            },
+            "heat_yesterday_auto": {
+                "name": "Chaleur hier (auto)"
+            },
+            "heat_month_csnet": {
+                "name": "Chaleur ce mois (CSNet)"
+            },
+            "heat_month_calculated": {
+                "name": "Chaleur ce mois (calculée)"
+            },
+            "heat_month_auto": {
+                "name": "Chaleur ce mois (auto)"
+            },
+            "heat_today_spaceheating_csnet": {
+                "name": "Chaleur aujourd'hui chauffage (CSNet)"
+            },
+            "heat_today_spaceheating_calculated": {
+                "name": "Chaleur aujourd'hui chauffage (calculée)"
+            },
+            "heat_today_spaceheating_auto": {
+                "name": "Chaleur aujourd'hui chauffage (auto)"
+            },
+            "heat_today_spacecooling_csnet": {
+                "name": "Chaleur aujourd'hui rafraîchissement (CSNet)"
+            },
+            "heat_today_spacecooling_calculated": {
+                "name": "Chaleur aujourd'hui rafraîchissement (calculée)"
+            },
+            "heat_today_spacecooling_auto": {
+                "name": "Chaleur aujourd'hui rafraîchissement (auto)"
+            },
+            "heat_today_dhw_csnet": {
+                "name": "Chaleur aujourd'hui eau chaude (CSNet)"
+            },
+            "heat_today_dhw_calculated": {
+                "name": "Chaleur aujourd'hui eau chaude (calculée)"
+            },
+            "heat_today_dhw_auto": {
+                "name": "Chaleur aujourd'hui eau chaude (auto)"
+            },
+            "heat_today_swp_csnet": {
+                "name": "Chaleur aujourd'hui piscine (CSNet)"
+            },
+            "heat_today_swp_calculated": {
+                "name": "Chaleur aujourd'hui piscine (calculée)"
+            },
+            "heat_today_swp_auto": {
+                "name": "Chaleur aujourd'hui piscine (auto)"
+            },
+            "electricity_yesterday_csnet": {
+                "name": "Électricité hier (CSNet)"
+            },
+            "electricity_yesterday_metered": {
+                "name": "Électricité hier (mesurée)"
+            },
+            "electricity_yesterday_estimated": {
+                "name": "Électricité hier (estimée)"
+            },
+            "electricity_month_csnet": {
+                "name": "Électricité ce mois (CSNet)"
+            },
+            "electricity_month_metered": {
+                "name": "Électricité ce mois (mesurée)"
+            },
+            "electricity_month_estimated": {
+                "name": "Électricité ce mois (estimée)"
+            },
+            "cop_today_metered": {
+                "name": "COP aujourd'hui (mesuré)"
+            },
+            "cop_today_estimated": {
+                "name": "COP aujourd'hui (estimé)"
+            },
+            "cop_yesterday_metered": {
+                "name": "COP hier (mesuré)"
+            },
+            "cop_yesterday_estimated": {
+                "name": "COP hier (estimé)"
+            },
+            "cop_month_metered": {
+                "name": "COP ce mois (mesuré)"
+            },
+            "cop_month_estimated": {
+                "name": "COP ce mois (estimé)"
+            },
+            "cop_last_month_metered": {
+                "name": "COP mois dernier (mesuré)"
+            },
+            "cop_last_month_estimated": {
+                "name": "COP mois dernier (estimé)"
+            },
+            "unit_cop_today_metered": {
+                "name": "COP aujourd'hui (compteur PAC, mesuré)"
+            },
+            "unit_cop_today_estimated": {
+                "name": "COP aujourd'hui (compteur PAC, estimé)"
+            },
+            "unit_cop_yesterday_metered": {
+                "name": "COP hier (compteur PAC, mesuré)"
+            },
+            "unit_cop_yesterday_estimated": {
+                "name": "COP hier (compteur PAC, estimé)"
+            },
+            "unit_cop_month_metered": {
+                "name": "COP ce mois (compteur PAC, mesuré)"
+            },
+            "unit_cop_month_estimated": {
+                "name": "COP ce mois (compteur PAC, estimé)"
+            },
+            "unit_cop_last_month_metered": {
+                "name": "COP mois dernier (compteur PAC, mesuré)"
+            },
+            "unit_cop_last_month_estimated": {
+                "name": "COP mois dernier (compteur PAC, estimé)"
+            }
+        },
+        "binary_sensor": {
+            "compressor": {
+                "name": "Compresseur"
+            },
+            "defrost": {
+                "name": "Dégivrage"
+            },
+            "water_pump": {
+                "name": "Pompe à eau {number}"
+            },
+            "circuit_demand": {
+                "name": "Demande circuit {circuit}"
+            },
+            "dhw_production": {
+                "name": "Production ECS"
+            },
+            "dhw_heater": {
+                "name": "Résistance électrique ECS"
+            },
+            "dhw_recirculation": {
+                "name": "Bouclage ECS"
+            },
+            "dhw_anti_legionella": {
+                "name": "Anti-légionelle ECS"
+            },
+            "backup_heater": {
+                "name": "Appoint électrique"
+            },
+            "boiler": {
+                "name": "Chaudière"
+            },
+            "smart_function_input": {
+                "name": "Entrée fonction smart"
+            },
+            "forced_off": {
+                "name": "Arrêt forcé"
+            },
+            "cloud_connection": {
+                "name": "Connexion CSNet Manager"
             }
         }
     },

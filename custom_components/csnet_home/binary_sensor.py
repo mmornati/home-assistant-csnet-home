@@ -44,18 +44,40 @@ class CSNetHomeBinarySensorDescription(BinarySensorEntityDescription):
 
 
 BINARY_SENSOR_DESCRIPTIONS: tuple[CSNetHomeBinarySensorDescription, ...] = (
-    CSNetHomeBinarySensorDescription(key="compressor", name="Compressor", device_class=BinarySensorDeviceClass.RUNNING, flag="compressor_on"),
-    CSNetHomeBinarySensorDescription(key="defrost", name="Defrost", device_class=BinarySensorDeviceClass.RUNNING, status_key="defrosting"),
-    CSNetHomeBinarySensorDescription(key="water_pump_1", name="Water pump 1", device_class=BinarySensorDeviceClass.RUNNING, flag="water_pump_1"),
-    CSNetHomeBinarySensorDescription(key="water_pump_2", name="Water pump 2", device_class=BinarySensorDeviceClass.RUNNING, flag="water_pump_2"),
-    CSNetHomeBinarySensorDescription(key="water_pump_3", name="Water pump 3", device_class=BinarySensorDeviceClass.RUNNING, flag="water_pump_3"),
-    CSNetHomeBinarySensorDescription(key="circuit_1_demand", name="Circuit 1 demand", flag="c1_demand", needs_zone=CIRCUIT_1_ZONES),
-    CSNetHomeBinarySensorDescription(key="circuit_2_demand", name="Circuit 2 demand", flag="c2_demand", needs_zone=CIRCUIT_2_ZONES),
+    CSNetHomeBinarySensorDescription(key="compressor", translation_key="compressor", device_class=BinarySensorDeviceClass.RUNNING, flag="compressor_on"),
+    CSNetHomeBinarySensorDescription(key="defrost", translation_key="defrost", device_class=BinarySensorDeviceClass.RUNNING, status_key="defrosting"),
+    CSNetHomeBinarySensorDescription(
+        key="water_pump_1",
+        translation_key="water_pump",
+        translation_placeholders={"number": "1"},
+        device_class=BinarySensorDeviceClass.RUNNING,
+        flag="water_pump_1",
+    ),
+    CSNetHomeBinarySensorDescription(
+        key="water_pump_2",
+        translation_key="water_pump",
+        translation_placeholders={"number": "2"},
+        device_class=BinarySensorDeviceClass.RUNNING,
+        flag="water_pump_2",
+    ),
+    CSNetHomeBinarySensorDescription(
+        key="water_pump_3",
+        translation_key="water_pump",
+        translation_placeholders={"number": "3"},
+        device_class=BinarySensorDeviceClass.RUNNING,
+        flag="water_pump_3",
+    ),
+    CSNetHomeBinarySensorDescription(
+        key="circuit_1_demand", translation_key="circuit_demand", translation_placeholders={"circuit": "1"}, flag="c1_demand", needs_zone=CIRCUIT_1_ZONES
+    ),
+    CSNetHomeBinarySensorDescription(
+        key="circuit_2_demand", translation_key="circuit_demand", translation_placeholders={"circuit": "2"}, flag="c2_demand", needs_zone=CIRCUIT_2_ZONES
+    ),
     # The heat pump heating the tank: the unit's operation status, which the
     # web app shows as "DHW on". The electric heater below is another thing.
     CSNetHomeBinarySensorDescription(
         key="dhw_production",
-        name="DHW production",
+        translation_key="dhw_production",
         device_class=BinarySensorDeviceClass.RUNNING,
         status_key="operationStatus",
         on_values=frozenset({OPST_DHW_ON}),
@@ -63,21 +85,21 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[CSNetHomeBinarySensorDescription, ...] = (
     ),
     CSNetHomeBinarySensorDescription(
         key="dhw_heater",
-        name="DHW electric heater",
+        translation_key="dhw_heater",
         device_class=BinarySensorDeviceClass.RUNNING,
         flag="dhw_heater_on",
         needs_zone=DHW_ZONES,
     ),
     CSNetHomeBinarySensorDescription(
         key="dhw_recirculation",
-        name="DHW recirculation",
+        translation_key="dhw_recirculation",
         device_class=BinarySensorDeviceClass.RUNNING,
         flag="dhw_recirculation",
         needs_zone=DHW_ZONES,
     ),
     CSNetHomeBinarySensorDescription(
         key="dhw_anti_legionella",
-        name="DHW anti-legionella",
+        translation_key="dhw_anti_legionella",
         device_class=BinarySensorDeviceClass.RUNNING,
         status_key="antiLegionellaStatusDHW",
         needs_zone=DHW_ZONES,
@@ -86,31 +108,31 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[CSNetHomeBinarySensorDescription, ...] = (
     # not announce: there for who has it, not shown to everyone
     CSNetHomeBinarySensorDescription(
         key="backup_heater",
-        name="Backup heater",
+        translation_key="backup_heater",
         device_class=BinarySensorDeviceClass.RUNNING,
         flag="space_heater_on",
         entity_registry_enabled_default=False,
     ),
     CSNetHomeBinarySensorDescription(
         key="boiler",
-        name="Boiler",
+        translation_key="boiler",
         device_class=BinarySensorDeviceClass.RUNNING,
         flag="boiler_on",
         entity_registry_enabled_default=False,
     ),
     CSNetHomeBinarySensorDescription(
         key="smart_function_input",
-        name="Smart function input",
+        translation_key="smart_function_input",
         flag="smart_function_input",
         entity_registry_enabled_default=False,
     ),
-    CSNetHomeBinarySensorDescription(key="forced_off", name="Forced off", flag="forced_off", entity_registry_enabled_default=False),
+    CSNetHomeBinarySensorDescription(key="forced_off", translation_key="forced_off", flag="forced_off", entity_registry_enabled_default=False),
 )
 
 
 CLOUD_CONNECTION_DESCRIPTION = BinarySensorEntityDescription(
     key="cloud_connection",
-    name="CSNet Manager connection",
+    translation_key="cloud_connection",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
     entity_category=EntityCategory.DIAGNOSTIC,
 )

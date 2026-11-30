@@ -38,6 +38,7 @@ from custom_components.csnet_home.sensor import (
     _named_for_its_electricity,
     _power_reading_follower,
 )
+from tests.entity_names import english_name
 
 DEVICE_DATA = {"device_name": "System", "device_id": "global", "room_name": "Controller", "parent_id": "global", "room_id": "global"}
 
@@ -1265,7 +1266,7 @@ async def test_pool_without_probe_keeps_the_element_value(hass):
 )
 def test_cops_are_named_like_the_period_cops(descriptions, key, meter, name):
     """COP, then the period, then where the electricity comes from."""
-    assert _named_for_its_electricity(descriptions[key], meter).name == name
+    assert english_name(_named_for_its_electricity(descriptions[key], meter)) == name
 
 
 @pytest.mark.parametrize(
@@ -1277,14 +1278,14 @@ def test_cops_are_named_like_the_period_cops(descriptions, key, meter, name):
 )
 def test_electricity_is_named_by_where_it_comes_from(descriptions, key, meter, name):
     """Electricity, the period, then where it comes from."""
-    assert _named_for_its_electricity(descriptions[key], meter).name == name
+    assert english_name(_named_for_its_electricity(descriptions[key], meter)) == name
 
 
 def test_heat_power_keeps_its_name():
     """The heat power is always calculated: its name says so already."""
     description = CALCULATED_SENSOR_DESCRIPTIONS["heating_power"]
     assert _named_for_its_electricity(description, "sensor.meter") is description
-    assert description.name == "Heat power (calculated)"
+    assert english_name(description) == "Heat power (calculated)"
 
 
 def test_the_defrost_sensor_is_gone():

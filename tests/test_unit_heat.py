@@ -15,6 +15,7 @@ from custom_components.csnet_home.server_energy import (
     unit_heat_descriptions,
     unit_heat_storage_key,
 )
+from tests.entity_names import english_name
 
 
 def local(day, hour, minute=0):
@@ -210,7 +211,7 @@ async def test_heat_and_cop_sensors_once_the_counter_rose(hass, hass_storage, me
         "unit_cop_month",
         "unit_cop_last_month",
     ]
-    assert sensors[3].entity_description.name == f"COP today (unit counter, {electricity})"
+    assert english_name(sensors[3]) == f"COP today (unit counter, {electricity})"
     assert sensors[3].extra_state_attributes["heat_source"] == "unit_counter"
     # the cards find them by role
     assert {UNIT_ROLES[f"unit_{key}"] for key in ("heat_today", "cop_today", "cop_last_month")} == {

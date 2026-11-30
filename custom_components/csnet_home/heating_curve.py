@@ -198,7 +198,8 @@ class CSNetHomeHeatingCurveSensor(CoordinatorEntity, SensorEntity):
         self._circuit = circuit
         self._options = dict(options)
         self._read_status = read_status
-        self._attr_name = f"Circuit {circuit} heating curve water temperature"
+        self._attr_translation_key = "heating_curve_water_temperature"
+        self._attr_translation_placeholders = {"circuit": str(circuit)}
         self._attr_unique_id = unique_id(circuit)
         self._attr_device_info = device_info
 

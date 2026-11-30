@@ -118,7 +118,8 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     # How many degrees "eco" takes off the setpoint
     UnitSensorDescription(
         key="c1_eco_offset_heating",
-        name="Circuit 1 eco offset (heating)",
+        translation_key="eco_offset_heating",
+        translation_placeholders={"circuit": "1"},
         status_key="ecoOffsetTempHeatC1",
         convert=_degrees,
         needs_zone=CIRCUIT_1_ZONES,
@@ -126,7 +127,8 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="c2_eco_offset_heating",
-        name="Circuit 2 eco offset (heating)",
+        translation_key="eco_offset_heating",
+        translation_placeholders={"circuit": "2"},
         status_key="ecoOffsetTempHeatC2",
         convert=_degrees,
         needs_zone=CIRCUIT_2_ZONES,
@@ -134,7 +136,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="indoor_board_software",
-        name="Indoor board software",
+        translation_key="indoor_board_software",
         status_key="pcbSoft",
         convert=_hex_version,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -142,7 +144,6 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     # Hot water tank / Yutampo
     UnitSensorDescription(
         key="dhw_mode",
-        name="DHW mode",
         status_key="controlTypeDHW",
         convert=_dhw_mode,
         needs_zone=DHW_ZONES,
@@ -152,7 +153,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="dhw_anti_legionella_temperature",
-        name="DHW anti-legionella temperature",
+        translation_key="dhw_anti_legionella_temperature",
         status_key="antiLegionellaSettingDHW",
         convert=_degrees_above_zero,
         needs_zone=DHW_ZONES,
@@ -163,7 +164,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     # Fan coils: the speed the fan runs at, next to the one asked for on the climate entity
     UnitSensorDescription(
         key="c1_fan_speed_actual",
-        name="Circuit 1 fan speed (actual)",
+        translation_placeholders={"circuit": "1"},
         status_key="realFan1Speed",
         convert=_fan_speed,
         needs_zone=CIRCUIT_1_ZONES,
@@ -174,7 +175,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="c2_fan_speed_actual",
-        name="Circuit 2 fan speed (actual)",
+        translation_placeholders={"circuit": "2"},
         status_key="realFan2Speed",
         convert=_fan_speed,
         needs_zone=CIRCUIT_2_ZONES,
@@ -186,7 +187,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     # R290 units report the flow of the primary water circuit
     UnitSensorDescription(
         key="primary_water_flow",
-        name="Primary water flow",
+        translation_key="primary_water_flow",
         status_key="primaryFlowR290",
         convert=_hundredths,
         applies=_is_r290,
@@ -197,7 +198,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     # Cascade: several units working as one
     UnitSensorDescription(
         key="cascade_units_enabled",
-        name="Cascade units enabled",
+        translation_key="cascade_units_enabled",
         status_key="cascadeEnabledUnits",
         convert=_count,
         source="cascade",
@@ -206,7 +207,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="cascade_units_working",
-        name="Cascade units working",
+        translation_key="cascade_units_working",
         status_key="cascadeWorkingUnits",
         convert=_count,
         source="cascade",
@@ -215,7 +216,7 @@ UNIT_SENSOR_DESCRIPTIONS: tuple[UnitSensorDescription, ...] = (
     ),
     UnitSensorDescription(
         key="cascade_units_required",
-        name="Cascade units required",
+        translation_key="cascade_units_required",
         status_key="cascadeRequiredUnits",
         convert=_count,
         source="cascade",
