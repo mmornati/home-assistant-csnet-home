@@ -1364,9 +1364,10 @@ class CSNetHomeAPI:
         # an entry saved without a language uses the form's default, English
         preferred = getattr(self, "preferred_language", None) or DEFAULT_LANGUAGE
         preferred_file = LANGUAGE_FILES.get(preferred)
-        # fallbacks first, preferred language last: the last file loaded wins
-        endpoints = [file for file in LANGUAGE_FILES.values() if file != preferred_file]
-        if preferred_file:
+        # English first for the texts the language misses, the chosen language
+        # last: the last file loaded wins
+        endpoints = [LANGUAGE_FILES[DEFAULT_LANGUAGE]]
+        if preferred_file and preferred_file not in endpoints:
             endpoints.append(preferred_file)
 
         headers = self._common_headers | {

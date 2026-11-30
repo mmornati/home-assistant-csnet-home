@@ -14,6 +14,7 @@ import pytest
 from homeassistant.util import slugify
 
 from custom_components.csnet_home.binary_sensor import BINARY_SENSOR_DESCRIPTIONS, CLOUD_CONNECTION_DESCRIPTION
+from custom_components.csnet_home.const import CARD_LANGUAGES
 from custom_components.csnet_home.heating_curve import CSNetHomeHeatingCurveSensor
 from custom_components.csnet_home.sensor import (
     CALCULATED_SENSOR_DESCRIPTIONS,
@@ -35,7 +36,7 @@ from custom_components.csnet_home.unit_sensors import UNIT_SENSOR_DESCRIPTIONS
 from tests.entity_names import english_name
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "csnet_home"
-LANGUAGES = ("en", "fr", "es", "pl")
+LANGUAGES = tuple([language for language in CARD_LANGUAGES if language != "auto"])
 
 # The names before the translations: the English translation must give them back
 INSTALLATION_NAMES = {
