@@ -610,7 +610,8 @@
                 "es": "Spanish",
                 "pl": "Polish",
                 "de": "German",
-                "it": "Italian"
+                "it": "Italian",
+                "nl": "Dutch"
             }
         },
         "heat_source": {
