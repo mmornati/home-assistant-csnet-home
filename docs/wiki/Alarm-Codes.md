@@ -12,7 +12,7 @@ When your heat pump raises an alarm, the integration tells you what it means, no
 | `sensor.alarm_history` | The 10 most recent alarms of the installation, newest first, each with its meaning, origin and service manual pages |
 | The alarm notifications | Everything above in one message (see below) |
 
-The texts come from CSNet Manager's own translation files, read in the **Language** of the integration ([Configuration Guide](Configuration-Guide.md#field-details)): English, French, Spanish, Polish or German.
+The texts come from CSNet Manager's own translation files, read in the **Language** of the integration ([Configuration Guide](Configuration-Guide.md#field-details)): English, French, Spanish, Polish, German or Italian.
 
 ## What a notification looks like
 

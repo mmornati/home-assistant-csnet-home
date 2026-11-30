@@ -1348,9 +1348,9 @@ class CSNetHomeAPI:
     async def load_translations(self):
         """Load translations dictionaries for alarm messages (lazy).
 
-        Every language file is loaded so that a key missing in one can be
-        found in another, and the preferred language is applied last so that
-        it wins for the keys they share. If nothing could be loaded, the next
+        English is loaded first so that it fills the keys the chosen language
+        misses, and the chosen language is applied last so that it wins for
+        the keys they share. If nothing could be loaded, the next
         attempt waits TRANSLATIONS_RETRY_SECONDS instead of repeating the
         requests on every poll.
         """
