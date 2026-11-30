@@ -157,7 +157,7 @@ DEFAULT_LANGUAGE = "en"
 # Language of the dashboard cards: "auto" follows each user's Home Assistant profile
 CONF_CARD_LANGUAGE = "card_language"
 DEFAULT_CARD_LANGUAGE = "auto"
-CARD_LANGUAGES = ["auto", "en", "fr", "es", "pl", "de", "it"]
+CARD_LANGUAGES = ["auto", "en", "fr", "es", "pl", "de", "it", "nl"]
 LANGUAGE_FILES = {
     "en": "english.json",
     "fr": "french.json",
@@ -165,6 +165,7 @@ LANGUAGE_FILES = {
     "pl": "polish.json",
     "de": "german.json",
     "it": "italian.json",
+    "nl": "dutch.json",
 }
 
 # OTC (Outdoor Temperature Compensation) Constants

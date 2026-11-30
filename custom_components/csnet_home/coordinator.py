@@ -109,6 +109,15 @@ NOTIFICATION_TEXTS = {
         "since": "Dal: {since}",
         "alarm_id": "ID allarme installazione: {alarm_id}",
     },
+    "nl": {
+        "device_alarm": "Alarm Hitachi-apparaat",
+        "installation_alarm": "Installatiealarm CSNet Home",
+        "device_room": "Apparaat: {device} | Ruimte: {room}",
+        "unit": "Unit: {device} ({unit_id})",
+        "unit_id": "Unit-ID: {unit_id}",
+        "since": "Sinds: {since}",
+        "alarm_id": "ID installatiealarm: {alarm_id}",
+    },
 }
 
 
