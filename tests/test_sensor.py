@@ -3424,3 +3424,33 @@ def test_c2_water_temperature_reads_water_outlet_2():
 def test_c2_water_temperature_hides_missing_sensor_sentinel():
     """Units without a second-circuit sensor report -127; show no value instead."""
     assert _c2_water_sensor(-127).native_value is None
+
+
+@pytest.mark.parametrize(
+    ("ou_pcb_soft", "expected"),
+    [(0x0123, "0x0123"), (-1, "Unknown"), (None, "Unknown"), ("abc", "Unknown")],
+)
+def test_compressor_device_info_outdoor_software(ou_pcb_soft, expected):
+    """The outdoor unit software version tolerates null or odd ouPcbSoft values."""
+    device_data = {
+        "device_name": "Compressor",
+        "device_id": "compressor",
+        "room_name": "Outdoor Unit",
+        "parent_id": "outdoor",
+        "room_id": "outdoor",
+    }
+    installation_data = {"data": [{"indoors": [{"heatingStatus": {"ouCode": 3, "ouPcbSoft": ou_pcb_soft}}]}]}
+    coordinator = SimpleNamespace(get_installation_devices_data=lambda: installation_data)
+    s = CSNetHomeCompressorSensor(
+        coordinator,
+        device_data,
+        {"name": "Hitachi Installation", "firmware": "1.0.0"},
+        "evaporator_temperature",
+        "temperature",
+        "°C",
+        "Evaporator Temperature",
+    )
+
+    info = s.device_info
+    assert info["sw_version"] == expected
+    assert info["model"] == "Yutaki Outdoor Unit"

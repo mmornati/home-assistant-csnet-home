@@ -3229,7 +3229,8 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
             ou_model = ou_code_map.get(ou_code, f"Code {ou_code}")
 
             ou_pcb = heating_status.get("ouPcbSoft", -1)
-            if ou_pcb != -1:
+            # CSNet may send null (or a non-number) here: only format a real version
+            if isinstance(ou_pcb, int) and not isinstance(ou_pcb, bool) and ou_pcb != -1:
                 ou_software = f"0x{ou_pcb:04X}"
 
         return DeviceInfo(
