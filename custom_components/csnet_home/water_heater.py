@@ -21,7 +21,7 @@ from .const import (
     WATER_HEATER_MAX_TEMPERATURE,
     WATER_HEATER_MIN_TEMPERATURE,
 )
-from .helpers import zone_device_identifier, zone_key
+from .helpers import firmware_version, zone_device_identifier, zone_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -116,7 +116,7 @@ class CSNetHomeWaterHeater(CoordinatorEntity, WaterHeaterEntity):
             name=f"{sensor_data.get('device_name', 'Unknown')}-{sensor_data.get('room_name', 'Unknown')}",
             manufacturer="Hitachi",
             model=f"{common_data.get('name', 'Unknown')} Remote Controller",
-            sw_version=common_data.get("firmware"),
+            sw_version=firmware_version(common_data.get("firmware")),
             identifiers={(DOMAIN, zone_device_identifier(sensor_data))},
         )
 

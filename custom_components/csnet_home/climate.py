@@ -31,7 +31,7 @@ from .const import (
     WATER_CIRCUIT_MIN_COOL,
     WATER_CIRCUIT_MIN_HEAT,
 )
-from .helpers import extract_heating_status, zone_device_identifier, zone_key
+from .helpers import extract_heating_status, firmware_version, zone_device_identifier, zone_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -310,7 +310,7 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
             name=f"{device_name}-{room_name}",
             manufacturer="Hitachi",
             model=f"{device_name_from_status} Remote Controller",
-            sw_version=firmware,  # None is acceptable for DeviceInfo
+            sw_version=firmware_version(firmware),
             identifiers={(DOMAIN, zone_device_identifier(self._sensor_data))},
         )
 
