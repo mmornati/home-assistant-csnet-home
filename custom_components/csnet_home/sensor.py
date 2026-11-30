@@ -48,7 +48,7 @@ from .const import (
 )
 from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
 from .heat_calibration import HeatCalibration
-from .helpers import find_indoor_unit, poll_brought_readings, zone_device_identifier, zone_key
+from .helpers import find_indoor_unit, firmware_version, poll_brought_readings, zone_device_identifier, zone_key
 from .power_calibration import CrankcaseHeaterTracker, PowerCalibration
 
 _LOGGER = logging.getLogger(__name__)
@@ -873,7 +873,7 @@ def unit_device_info(coordinator) -> DeviceInfo:
         name="System-Controller",
         manufacturer="Hitachi",
         model=UNIT_MODEL_NAMES.get(unit_model, "HVAC System") if known else "HVAC System",
-        sw_version=(coordinator.get_common_data() or {}).get("firmware"),
+        sw_version=firmware_version((coordinator.get_common_data() or {}).get("firmware")),
         identifiers={(DOMAIN, "System-Controller")},
     )
 
@@ -1542,7 +1542,7 @@ class CSNetHomeSensor(CoordinatorEntity, SensorEntity):
             name=f"{device_name}-{room_name}",
             manufacturer="Hitachi",
             model=f"{device_name_from_status} Remote Controller",
-            sw_version=firmware,  # None is acceptable for DeviceInfo
+            sw_version=firmware_version(firmware),
             identifiers={(DOMAIN, zone_device_identifier(self._sensor_data))},
         )
 
@@ -1796,7 +1796,7 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
             manufacturer="Hitachi",
             # the unit's commercial name when the unit reports a known model
             model=self._unit_model_name(),
-            sw_version=self._common_data.get("firmware"),
+            sw_version=firmware_version(self._common_data.get("firmware")),
             identifiers={
                 (
                     DOMAIN,
@@ -2722,7 +2722,7 @@ class CSNetHomeDeviceSensor(CoordinatorEntity, SensorEntity):
             name=f"{device_name}-{room_name}",
             manufacturer="Hitachi",
             model=f"{controller_name} Remote Controller",
-            sw_version=device_status.get("firmware"),
+            sw_version=firmware_version(device_status.get("firmware")),
             identifiers={(DOMAIN, zone_device_identifier(self._sensor_data))},
         )
 
@@ -3229,7 +3229,8 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
             ou_model = ou_code_map.get(ou_code, f"Code {ou_code}")
 
             ou_pcb = heating_status.get("ouPcbSoft", -1)
-            if ou_pcb != -1:
+            # CSNet may send null (or a non-number) here: only format a real version
+            if isinstance(ou_pcb, int) and not isinstance(ou_pcb, bool) and ou_pcb != -1:
                 ou_software = f"0x{ou_pcb:04X}"
 
         return DeviceInfo(

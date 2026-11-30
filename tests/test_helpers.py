@@ -1,6 +1,6 @@
 """Tests for helper functions."""
 
-from custom_components.csnet_home.helpers import extract_heating_status
+from custom_components.csnet_home.helpers import extract_heating_status, firmware_version
 
 
 def test_extract_heating_status_none():
@@ -65,3 +65,20 @@ def test_extract_heating_status_not_dict_data():
     """Test extract_heating_status with data[0] not being a dict."""
     data = {"data": ["not_a_dict"]}
     assert extract_heating_status(data) is None
+
+
+def test_firmware_version_keeps_strings():
+    """A firmware string reaches the device registry unchanged."""
+    assert firmware_version("H-0302 0101000065574967") == "H-0302 0101000065574967"
+
+
+def test_firmware_version_converts_numbers():
+    """A numeric firmware becomes a string (HA 2026.12 raises TypeError otherwise)."""
+    assert firmware_version(1234) == "1234"
+    assert firmware_version(1.5) == "1.5"
+
+
+def test_firmware_version_missing():
+    """A missing or empty firmware gives no sw_version."""
+    assert firmware_version(None) is None
+    assert firmware_version("") is None

@@ -18,7 +18,7 @@ from .const import (
     WATER_CIRCUIT_MIN_HEAT,
 )
 from .coordinator import CSNetHomeCoordinator
-from .helpers import extract_indoor_data, zone_device_identifier
+from .helpers import extract_indoor_data, firmware_version, zone_device_identifier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -309,7 +309,7 @@ class CSNetHomeFixedWaterTemperatureNumber(CoordinatorEntity, NumberEntity):
             name=f"{self._sensor_data['device_name']}-{self._sensor_data['room_name']}",
             manufacturer="Hitachi",
             model=f"{self._common_data.get('name', 'Unknown')} Remote Controller",
-            sw_version=self._common_data.get("firmware"),
+            sw_version=firmware_version(self._common_data.get("firmware")),
             identifiers={(DOMAIN, zone_device_identifier(self._sensor_data))},
         )
 

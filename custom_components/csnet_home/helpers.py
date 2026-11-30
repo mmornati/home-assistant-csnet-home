@@ -5,6 +5,17 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 
+def firmware_version(value):
+    """Return a firmware value as the string the device registry needs, or None.
+
+    Home Assistant 2026.12 raises TypeError for a non-string sw_version
+    instead of converting it, so a number from CSNet must not reach it.
+    """
+    if value is None or value == "":
+        return None
+    return value if isinstance(value, str) else str(value)
+
+
 def poll_brought_readings(coordinator) -> bool:
     """Return whether the coordinator's last poll brought new readings.
 
