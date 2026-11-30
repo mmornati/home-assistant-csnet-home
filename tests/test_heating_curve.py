@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.csnet_home.const import DOMAIN, OTC_HEATING_TYPE_FIX, OTC_HEATING_TYPE_GRADIENT, OTC_HEATING_TYPE_POINTS
+from custom_components.csnet_home.const import CARD_LANGUAGES, DOMAIN, OTC_HEATING_TYPE_FIX, OTC_HEATING_TYPE_GRADIENT, OTC_HEATING_TYPE_POINTS
 from custom_components.csnet_home.heating_curve import CSNetHomeHeatingCurveSensor, HeatingCurve, curve_circuits, curve_from_options, unique_id
 from custom_components.csnet_home.sensor import _heating_curve_sensors
 
@@ -316,6 +316,6 @@ def test_every_options_field_has_a_text_in_each_language():
             return {path for key, value in node.items() for path in keys(value, f"{prefix}{key}.")}
         return {prefix}
 
-    for language in ("en", "fr", "es", "pl"):
+    for language in [language for language in CARD_LANGUAGES if language != "auto"]:
         translated = json.loads((base / "translations" / f"{language}.json").read_text(encoding="utf-8"))["options"]
         assert keys(translated) == keys(reference), language

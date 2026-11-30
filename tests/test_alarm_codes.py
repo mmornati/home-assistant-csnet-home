@@ -22,6 +22,7 @@ from custom_components.csnet_home.alarm_codes import (
     unit_alarm_code,
 )
 from custom_components.csnet_home.api import CSNetHomeAPI, translation_texts
+from custom_components.csnet_home.const import CARD_LANGUAGES
 from custom_components.csnet_home.coordinator import NOTIFICATION_TEXTS, CSNetHomeCoordinator, notification_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "api_responses"
@@ -343,7 +344,7 @@ async def test_coordinator_describes_alarms_with_the_unit_model(hass, french):
     assert titles == {"csnet_home_alarm_1709-394-1": "Alarme de l'appareil Hitachi", "csnet_home_inst_alarm_905203": "Alarme de l'installation CSNet Home"}
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "pl"])
+@pytest.mark.parametrize("language", [language for language in CARD_LANGUAGES if language != "auto"])
 def test_notification_texts_exist_in_every_language(language):
     """Every notification text is translated, with the same placeholders as in English."""
     english = NOTIFICATION_TEXTS["en"]
@@ -355,5 +356,5 @@ def test_notification_texts_exist_in_every_language(language):
 
 def test_notification_text_falls_back_to_english():
     """A language without texts gets the English ones."""
-    assert notification_text("de", "since", since="today") == "Since: today"
+    assert notification_text("xx", "since", since="today") == "Since: today"
     assert notification_text(None, "unit_id", unit_id=7) == "Unit ID: 7"

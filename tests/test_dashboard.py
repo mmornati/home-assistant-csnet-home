@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.csnet_home.const import CONF_CARD_LANGUAGE, CONF_ENERGY_METER, CONF_ENERGY_METER_POWER, DOMAIN
+from custom_components.csnet_home.const import CARD_LANGUAGES, CONF_CARD_LANGUAGE, CONF_ENERGY_METER, CONF_ENERGY_METER_POWER, DOMAIN
 from custom_components.csnet_home.dashboard import (
     CARDS_FILE,
     FRONTEND_DIR,
@@ -125,11 +125,11 @@ def test_card_file_ships_every_card_and_language():
         assert f'"{tag}"' in source
     texts = source[source.index("const TEXTS = {") : source.index("function lang(")]
     blocks = {}
-    for language in ("en", "fr", "es", "pl"):
+    for language in [language for language in CARD_LANGUAGES if language != "auto"]:
         start = texts.index(f"  {language}: {{")
         end = texts.index("\n  },", start)
         blocks[language] = {line.strip().split(":", 1)[0] for line in texts[start:end].splitlines()[1:] if ":" in line}
-    assert blocks["en"] == blocks["fr"] == blocks["es"] == blocks["pl"]
+    assert all(block == blocks["en"] for block in blocks.values())
 
 
 def test_manifest_loads_after_the_frontend():

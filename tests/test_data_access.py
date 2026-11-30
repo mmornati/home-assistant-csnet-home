@@ -463,18 +463,18 @@ async def test_preferred_language_wins_for_alarm_text(hass, language, expected):
 
 
 async def test_failed_translation_load_is_not_repeated_on_every_poll(hass):
-    """After a failure the four requests wait before being sent again."""
+    """After a failure the requests wait before being sent again."""
     api = CSNetHomeAPI(hass, "user", "pass")
     api.session, requested = _translation_session({})
 
     with patch("custom_components.csnet_home.api.time.monotonic", return_value=1000.0):
         await api.load_translations()
         await api.load_translations()
-    assert len(requested) == 4
+    assert requested == ["english.json"]
 
     with patch("custom_components.csnet_home.api.time.monotonic", return_value=1000.0 + TRANSLATIONS_RETRY_SECONDS + 1):
         await api.load_translations()
-    assert len(requested) == 8
+    assert requested == ["english.json", "english.json"]
 
 
 async def test_loaded_translations_are_not_requested_again(hass):
@@ -485,7 +485,19 @@ async def test_loaded_translations_are_not_requested_again(hass):
     await api.load_translations()
     await api.load_translations()
 
-    assert len(requested) == 4
+    assert requested == ["english.json"]
+
+
+async def test_only_english_and_the_chosen_language_are_loaded(hass):
+    """English fills the texts the chosen language misses; the other languages are not fetched."""
+    api = CSNetHomeAPI(hass, "user", "pass")
+    api.session, requested = _translation_session({"english.json": {"a": "b"}, "german.json": {"a": "c"}})
+    api.preferred_language = "de"
+
+    await api.load_translations()
+
+    assert requested == ["english.json", "german.json"]
+    assert api.translations["a"] == "c"
 
 
 # --------------------------------------------------------------------------

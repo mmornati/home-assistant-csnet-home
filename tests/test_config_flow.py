@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.csnet_home.const import (
+    CARD_LANGUAGES,
     CONF_ENABLE_ALARM_NOTIFICATIONS,
     CONF_FAN_COIL_MODEL,
     CONF_FILTERED_ALARM_CODES,
@@ -595,7 +596,7 @@ def test_every_form_field_and_error_has_a_text_in_each_language():
             return {path for key, value in node.items() for path in keys(value, f"{prefix}{key}.")}
         return {prefix}
 
-    for language in ("en", "fr", "es", "pl"):
+    for language in [language for language in CARD_LANGUAGES if language != "auto"]:
         translated = json.loads((base / "translations" / f"{language}.json").read_text(encoding="utf-8"))["config"]
         assert keys(translated) == keys(reference), language
 
