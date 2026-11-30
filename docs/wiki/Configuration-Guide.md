@@ -71,14 +71,14 @@ You'll see a configuration dialog with the following fields:
     CSNet Manager is a service Hitachi provides for its own app, without any official API, and every Home Assistant instance polling it adds load. Faster polling makes no difference to a heating system that changes over minutes. When sign-in fails, the integration also waits longer and longer between attempts (see [Known limitations](How-It-Works.md#known-limitations)).
 
 **Language** (Optional)
-- Language of the CSNet Manager translations used for alarm messages, origins and check points, and of the service manual pages linked for an alarm (English pages for Polish)
-- **Options**: `en` (English), `fr` (French), `es` (Spanish), `pl` (Polish), `de` (German), `it` (Italian), `nl` (Dutch)
+- Language of the CSNet Manager translations used for alarm messages, origins and check points, and of the service manual pages linked for an alarm (English pages for Polish, Dutch and Portuguese)
+- **Options**: `en` (English), `fr` (French), `es` (Spanish), `pl` (Polish), `de` (German), `it` (Italian), `nl` (Dutch), `pt` (Portuguese)
 - **Default**: `en`
 - The reconfigure form currently offers only `en` and `fr`
 
 **Card language** (Optional)
 - Language of the [dashboard cards](Dashboard-Cards.md)
-- **Options**: Automatic (each user's Home Assistant profile language), English, French, Spanish, Polish, German, Italian, Dutch
+- **Options**: Automatic (each user's Home Assistant profile language), English, French, Spanish, Polish, German, Italian, Dutch, Portuguese
 - **Default**: Automatic
 - A card can still choose its own language with its `language` option. After changing this setting, reload the dashboard page
 
