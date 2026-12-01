@@ -92,6 +92,8 @@ The last alarms of the **Alarm History** sensor, newest first. The same code aga
 
 With a few days of history only, as here, the chart has few bars; it fills up as Home Assistant keeps statistics.
 
+Each bar shows its kWh over it when there is room for the number: with the default 14 days it usually is, with 30 days or more the numbers are left out. On a computer, hover over a day to see all its values: electricity, heat, COP and the average outdoor temperature.
+
 ### Power today
 
 ![Power today card](../images/cards/card-power-profile-light.jpg#only-light){ loading=lazy width="560" }
