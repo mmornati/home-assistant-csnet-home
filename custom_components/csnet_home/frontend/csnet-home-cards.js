@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.4.0";
+const CARD_VERSION = "1.4.1";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -3139,6 +3139,11 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
     const n = Math.max(days.length, 1);
     const slot = (W - pad.l - pad.r) / n;
     const bar = Math.min(16, slot / (both ? 3.6 : 2.6));
+    // the kWh of each bar is written over it when every label fits its bar (about 5 px a character at 8 px)
+    const widest = Math.max(0, ...energies.map((v) => fmt(hass, v, 0).length));
+    const showValues = energies.length > 0 && widest * 5 <= bar + 1;
+    // room above the tallest bar for its kWh and the COP
+    if (showValues) pad.t = 30;
     // with both sources, CSNet's heat is the lighter bar
     const csnetHeat = both ? "color-mix(in srgb, var(--csnet-heat) 45%, transparent)" : "var(--csnet-heat)";
     const sy = (v) => H - pad.b - (v / emax) * (H - pad.t - pad.b);
@@ -3149,32 +3154,59 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
         <text x="${pad.l - 5}" y="${sy(v) + 3}" text-anchor="end" font-size="10" fill="var(--secondary-text-color)">${fmt(hass, v, 0)}</text>`;
     }
     for (let v = tmin; v <= tmax + 1e-9; v += 5) svg += `<text x="${W - pad.r + 5}" y="${st(v) + 3}" font-size="10" fill="var(--csnet-cool)">${fmt(hass, v, 0)}°</text>`;
+    const label = (x, y, text, fill, size = 8, opacity = 1) =>
+      `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}" opacity="${opacity}" stroke="var(--ha-card-background, var(--card-background-color, #fff))" stroke-width="3" paint-order="stroke">${text}</text>`;
+    const heatNames = both
+      ? { heat: `${t(hass, "heat")} · ${t(hass, "from_csnet")}`, heat2: `${t(hass, "heat")} · ${t(hass, "from_unit_counter")}` }
+      : { heat: t(hass, "heat") };
     const outdoorPts = [];
+    // labels and hover areas go over the outdoor line, so they are drawn last
+    let labels = "";
+    let hovers = "";
     days.forEach((d, i) => {
       const cx = pad.l + slot * (i + 0.5);
       const x0 = both ? cx - bar * 1.5 - 1 : cx - bar - 1;
-      if (Number.isFinite(d.electricity)) svg += `<rect x="${x0}" y="${sy(d.electricity)}" width="${bar}" height="${Math.max(0, sy(0) - sy(d.electricity))}" rx="2" fill="var(--csnet-elec)"/>`;
+      const elecTop = Number.isFinite(d.electricity) ? sy(d.electricity) : sy(0);
+      if (Number.isFinite(d.electricity)) {
+        svg += `<rect x="${x0}" y="${elecTop}" width="${bar}" height="${Math.max(0, sy(0) - elecTop)}" rx="2" fill="var(--csnet-elec)"/>`;
+        if (showValues) labels += label(x0 + bar / 2, elecTop - 3, fmt(hass, d.electricity, 0), "var(--csnet-elec)");
+      }
       const heatBars = both ? [["heat", x0 + bar + 1, csnetHeat], ["heat2", x0 + 2 * bar + 2, "var(--csnet-heat)"]] : [["heat", cx + 1, csnetHeat]];
       for (const [key, x, fill] of heatBars) {
-        if (Number.isFinite(d[key])) svg += `<rect x="${x}" y="${sy(d[key])}" width="${bar}" height="${Math.max(0, sy(0) - sy(d[key]))}" rx="2" fill="${fill}" opacity=".85"/>`;
+        if (!Number.isFinite(d[key])) continue;
+        svg += `<rect x="${x}" y="${sy(d[key])}" width="${bar}" height="${Math.max(0, sy(0) - sy(d[key]))}" rx="2" fill="${fill}" opacity=".85"/>`;
+        if (showValues) labels += label(x + bar / 2, sy(d[key]) - 3, fmt(hass, d[key], 0), "var(--csnet-heat)", 8, both && key === "heat" ? 0.6 : 1);
       }
+      // the COP sits over the kWh labels when they are shown
+      const lift = showValues ? 13 : 4;
       if (both) {
         // each COP over its own heat bar
         for (const [key, x] of heatBars) {
           if (d[key] > 0 && d.electricity > 0) {
-            svg += `<text x="${x + bar / 2}" y="${Math.min(sy(d[key]), sy(d.electricity)) - 4}" text-anchor="middle" font-size="8" fill="var(--csnet-ok)" opacity="${key === "heat" ? 0.6 : 1}">${fmt(hass, d[key] / d.electricity, 1)}</text>`;
+            labels += label(x + bar / 2, Math.min(sy(d[key]), elecTop) - lift, fmt(hass, d[key] / d.electricity, 1), "var(--csnet-ok)", 8, key === "heat" ? 0.6 : 1);
           }
         }
       } else if (d.heat > 0 && d.electricity > 0) {
-        svg += `<text x="${cx}" y="${Math.min(sy(d.heat), sy(d.electricity)) - 4}" text-anchor="middle" font-size="9" fill="var(--csnet-ok)">${fmt(hass, d.heat / d.electricity, 1)}</text>`;
+        labels += label(cx, Math.min(sy(d.heat), elecTop) - lift, fmt(hass, d.heat / d.electricity, 1), "var(--csnet-ok)", 9);
       }
       if (Number.isFinite(d.outdoor)) outdoorPts.push([cx, st(d.outdoor)]);
       if (n <= 16 || i % Math.ceil(n / 12) === 0) svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--secondary-text-color)">${escapeHtml(dayLabel(hass, d.at))}</text>`;
+      // the whole day on hover, whatever the number of days shown
+      const lines = [dayLabel(hass, d.at)];
+      if (Number.isFinite(d.electricity)) lines.push(`${t(hass, "electricity")}: ${fmt(hass, d.electricity, 1)} kWh`);
+      for (const [key] of heatBars) {
+        if (!Number.isFinite(d[key])) continue;
+        lines.push(`${heatNames[key]}: ${fmt(hass, d[key], 1)} kWh`);
+        if (d[key] > 0 && d.electricity > 0) lines.push(`${t(hass, "cop")}${both ? ` · ${key === "heat" ? t(hass, "from_csnet") : t(hass, "from_unit_counter")}` : ""}: ${fmt(hass, d[key] / d.electricity, 1)}`);
+      }
+      if (Number.isFinite(d.outdoor)) lines.push(`${t(hass, "outdoor_mean")}: ${fmt(hass, d.outdoor, 1)} °C`);
+      hovers += `<rect x="${cx - slot / 2}" y="${pad.t}" width="${slot}" height="${H - pad.t - pad.b}" fill="transparent"><title>${escapeHtml(lines.join("\n"))}</title></rect>`;
     });
     if (outdoorPts.length) {
       svg += `<path d="${outdoorPts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}" fill="none" stroke="var(--csnet-cool)" stroke-width="2"/>`;
       svg += outdoorPts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="var(--csnet-cool)"/>`).join("");
     }
+    svg += labels + hovers;
     const unit = this.unit;
     const source = this.heatSource;
     const heatItems = source === "both"
