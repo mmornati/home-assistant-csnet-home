@@ -1,6 +1,8 @@
 """Tests for helper functions."""
 
-from custom_components.csnet_home.helpers import extract_heating_status, firmware_version
+import pytest
+
+from custom_components.csnet_home.helpers import extract_heating_status, firmware_version, is_central_control_enabled
 
 
 def test_extract_heating_status_none():
@@ -82,3 +84,30 @@ def test_firmware_version_missing():
     """A missing or empty firmware gives no sw_version."""
     assert firmware_version(None) is None
     assert firmware_version("") is None
+
+
+@pytest.mark.parametrize(
+    ("heating_status", "expected"),
+    [
+        (None, None),
+        ({}, None),
+        ({"centralConfig": None}, None),
+        ({"centralConfig": True}, None),
+        ({"centralConfig": 3, "unitModel": 2, "lcdSoft": 0x0100}, True),
+        ({"centralConfig": 4}, True),
+        # other than the S80: a recent LCD software is enough
+        ({"centralConfig": 2, "unitModel": 0, "lcdSoft": 0x0222}, True),
+        ({"centralConfig": 2, "unitModel": 0, "lcdSoft": 0x0221}, False),
+        # 0: not known yet (wizard, restart, or a single poll on a running unit)
+        ({"centralConfig": 0, "unitModel": 1, "lcdSoft": 0}, None),
+        ({"centralConfig": 3, "unitModel": 0, "lcdSoft": 0}, True),
+        # no lcdSoft: like the web app, not enough
+        ({"centralConfig": 2, "unitModel": 0}, False),
+        # the S80 always needs Total
+        ({"centralConfig": 2, "unitModel": 2, "lcdSoft": 0x0300}, False),
+        ({"centralConfig": 2, "unitModel": 2, "lcdSoft": 0}, False),
+    ],
+)
+def test_is_central_control_enabled(heating_status, expected):
+    """Same rule as isCentralWellConfigured() of the CSNet web app."""
+    assert is_central_control_enabled(heating_status) is expected
