@@ -660,5 +660,11 @@
             "name": "Datenaufzeichnung beenden",
             "description": "Beendet die Datenaufzeichnung sofort und speichert die Datei."
         }
+    },
+    "issues": {
+        "central_control_not_total": {
+            "title": "{units} ignoriert CSNet Home-Befehle eventuell",
+            "description": "CSNet meldet, dass die zentrale Steuerung von {units} nicht auf **Total** steht. In diesem Fall warnt die CSNet-Web-App, dass ihre Befehle nicht ausgeführt werden, und auch Änderungen aus Home Assistant können vom Gerät ignoriert werden.\n\nWenn Temperatur- und Modusänderungen aus Home Assistant weiterhin funktionieren, können Sie diese Meldung ignorieren. Andernfalls stellen Sie den Steuermodus am Regler des Geräts auf **Total**: Nutzer finden ihn in den Installateureinstellungen unter der Option für externe Steuerung (die Menünamen unterscheiden sich je nach Regler). Diese Meldung verschwindet von selbst, sobald CSNet Total meldet."
+        }
     }
 }
