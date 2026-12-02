@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.4.1";
+const CARD_VERSION = "1.4.2";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -3139,7 +3139,8 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
     const n = Math.max(days.length, 1);
     const slot = (W - pad.l - pad.r) / n;
     const bar = Math.min(16, slot / (both ? 3.6 : 2.6));
-    // the kWh of each bar is written over it when every label fits its bar (about 5 px a character at 8 px)
+    // the kWh of each bar is written over it when every label fits its bar (about 5 px a character at 8 px);
+    // otherwise up the bar, inside it, when the bar is wide and tall enough
     const widest = Math.max(0, ...energies.map((v) => fmt(hass, v, 0).length));
     const showValues = energies.length > 0 && widest * 5 <= bar + 1;
     // room above the tallest bar for its kWh and the COP
@@ -3156,6 +3157,12 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
     for (let v = tmin; v <= tmax + 1e-9; v += 5) svg += `<text x="${W - pad.r + 5}" y="${st(v) + 3}" font-size="10" fill="var(--csnet-cool)">${fmt(hass, v, 0)}°</text>`;
     const label = (x, y, text, fill, size = 8, opacity = 1) =>
       `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${fill}" opacity="${opacity}" stroke="var(--ha-card-background, var(--card-background-color, #fff))" stroke-width="3" paint-order="stroke">${text}</text>`;
+    const inBar = (x, top, value, fill) => {
+      const text = fmt(hass, value, 0);
+      if (bar < 8 || sy(0) - top < text.length * 5 + 6) return "";
+      const y = top + 3;
+      return `<text x="${x}" y="${y}" transform="rotate(-90 ${x} ${y})" text-anchor="end" dominant-baseline="central" font-size="8" fill="${fill}">${text}</text>`;
+    };
     const heatNames = both
       ? { heat: `${t(hass, "heat")} · ${t(hass, "from_csnet")}`, heat2: `${t(hass, "heat")} · ${t(hass, "from_unit_counter")}` }
       : { heat: t(hass, "heat") };
@@ -3170,12 +3177,15 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
       if (Number.isFinite(d.electricity)) {
         svg += `<rect x="${x0}" y="${elecTop}" width="${bar}" height="${Math.max(0, sy(0) - elecTop)}" rx="2" fill="var(--csnet-elec)"/>`;
         if (showValues) labels += label(x0 + bar / 2, elecTop - 3, fmt(hass, d.electricity, 0), "var(--csnet-elec)");
+        else labels += inBar(x0 + bar / 2, elecTop, d.electricity, "#fff");
       }
       const heatBars = both ? [["heat", x0 + bar + 1, csnetHeat], ["heat2", x0 + 2 * bar + 2, "var(--csnet-heat)"]] : [["heat", cx + 1, csnetHeat]];
       for (const [key, x, fill] of heatBars) {
         if (!Number.isFinite(d[key])) continue;
         svg += `<rect x="${x}" y="${sy(d[key])}" width="${bar}" height="${Math.max(0, sy(0) - sy(d[key]))}" rx="2" fill="${fill}" opacity=".85"/>`;
         if (showValues) labels += label(x + bar / 2, sy(d[key]) - 3, fmt(hass, d[key], 0), "var(--csnet-heat)", 8, both && key === "heat" ? 0.6 : 1);
+        // CSNet's lighter bar (both sources) takes the text colour, the solid bars white
+        else labels += inBar(x + bar / 2, sy(d[key]), d[key], both && key === "heat" ? "var(--primary-text-color)" : "#fff");
       }
       // the COP sits over the kWh labels when they are shown
       const lift = showValues ? 13 : 4;
