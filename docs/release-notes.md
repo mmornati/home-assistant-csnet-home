@@ -7,6 +7,20 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.26.0
+
+*2 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.0)
+
+The Energy per day card shows its numbers, and the integration is ready for Home Assistant 2026.12. Nothing new is sent to the unit, and no entity id changes.
+
+#### New
+
+- **Energy per day card shows the numbers.** Each bar now shows its kWh above it when there is room: with the default 14 days it usually does, and with 30 days or more the numbers are left out instead of overlapping. On a computer, hover over a day to see all its values: electricity, heat (both sources when you show both), COP and the average outdoor temperature. Cards 1.4.1: reload the dashboard page after updating. Thanks [TomEkk33](https://github.com/TomEkk33) for the idea and the first version ([#305](https://github.com/mmornati/home-assistant-csnet-home/issues/305)). ([#306](https://github.com/mmornati/home-assistant-csnet-home/pull/306))
+
+#### Fixed
+
+- **Home Assistant 2026.12:** the firmware version is sent to the device registry as text. Home Assistant 2026.12 refuses a number there, which would have kept the zone, hot water and sensor devices from registering. The outdoor unit device also no longer breaks when CSNet sends no outdoor board software version. ([#304](https://github.com/mmornati/home-assistant-csnet-home/pull/304))
+
 ## 2.25.0
 
 *30 November 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.25.0)
