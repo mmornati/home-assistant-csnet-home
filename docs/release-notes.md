@@ -7,6 +7,16 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.26.1
+
+*2 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.1)
+
+The Energy per day card shows its numbers on more setups. Nothing new is sent to the unit, and no entity id changes.
+
+#### Fixed
+
+- **Energy per day card:** with both heat sources, or with 3-digit values, the bars were too narrow for the kWh written over them, so 2.26.0 left the numbers out. They are now written up inside the bars instead. Bars too short or too thin for a number still show none; hovering a day still shows every value. Cards 1.4.2: reload the dashboard page after updating. ([#308](https://github.com/mmornati/home-assistant-csnet-home/pull/308))
+
 ## 2.26.0
 
 *2 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.0)
