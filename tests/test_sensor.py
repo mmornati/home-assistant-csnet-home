@@ -809,17 +809,28 @@ def test_central_control_enabled_sensor():
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 546  # >= 0x0222
     assert s.state == STATE_ON
 
-    # centralConfig < 3, non-S80, lcdSoft = 0: not known yet (CSNet sends 0 for a poll or two)
+    # centralConfig < 3, non-S80, lcdSoft = 0: not known (CSNet sends 0 for a poll or two), the last state stays
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["centralConfig"] = 2
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["unitModel"] = 0
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 0
-    assert s.native_value is None
+    assert s.state == STATE_ON
 
     # Test with centralConfig < 3, non-S80, old firmware (should be OFF)
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["centralConfig"] = 2
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["unitModel"] = 0
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 500  # < 0x0222
     assert s.state == STATE_OFF
+
+    # an lcdSoft 0 poll keeps off too: a unit not set to Total does not come and go
+    installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 0
+    assert s.state == STATE_OFF
+    installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 500
+
+    # a sensor that never had an answer is unknown
+    fresh = CSNetHomeInstallationSensor(coordinator, device_data, common_data, "central_control_enabled", "binary", None, "Central Control Enabled")
+    installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 0
+    assert fresh.native_value is None
+    installation_data["data"][0]["indoors"][0]["heatingStatus"]["lcdSoft"] = 500
 
     # Test with centralConfig < 3 and S80 model (should be OFF)
     installation_data["data"][0]["indoors"][0]["heatingStatus"]["centralConfig"] = 2
@@ -3460,6 +3471,8 @@ def test_compressor_device_info_outdoor_software(ou_pcb_soft, expected):
     info = s.device_info
     assert info["sw_version"] == expected
     assert info["model"] == "Yutaki Outdoor Unit"
+
+
 def test_central_control_enabled_null_central_config():
     """A null centralConfig gives unknown, not an error and not off."""
     device_data = {

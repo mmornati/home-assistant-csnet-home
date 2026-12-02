@@ -48,7 +48,16 @@ from .const import (
 )
 from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
 from .heat_calibration import HeatCalibration
-from .helpers import CENTRAL_CONFIG_TOTAL, YUTAKI_S80_UNIT_MODEL, find_indoor_unit, firmware_version, is_central_control_enabled, poll_brought_readings, zone_device_identifier, zone_key
+from .helpers import (
+    CENTRAL_CONFIG_TOTAL,
+    YUTAKI_S80_UNIT_MODEL,
+    find_indoor_unit,
+    firmware_version,
+    is_central_control_enabled,
+    poll_brought_readings,
+    zone_device_identifier,
+    zone_key,
+)
 from .power_calibration import CrankcaseHeaterTracker, PowerCalibration
 
 _LOGGER = logging.getLogger(__name__)
@@ -1586,6 +1595,8 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
         self._device_data = device_data
         self._common_data = common_data
         self._key = description.key
+        # the last on/off of central_control_enabled, kept while CSNet does not say
+        self._last_central_control = None
         _LOGGER.debug("Configuring Installation Sensor %s", self._key)
 
     def _get_heating_status(self):
@@ -1658,11 +1669,16 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
         return value
 
     def _handle_central_control_enabled(self):
-        """Return whether the unit applies CSNet commands, or None (unknown) without data."""
+        """Return whether the unit applies CSNet commands, or None (unknown) before CSNet says.
+
+        CSNet sends lcdSoft 0 for a poll or two on running units: the last
+        answer is kept then, so the state does not go unknown and back.
+        """
         enabled = is_central_control_enabled(self._get_heating_status())
         if enabled is None:
-            return None
-        return STATE_ON if enabled else STATE_OFF
+            return self._last_central_control
+        self._last_central_control = STATE_ON if enabled else STATE_OFF
+        return self._last_central_control
 
     def _handle_diagnostic_sensors(self):
         """Handle System Configuration Diagnostic sensors (Issue #78)."""

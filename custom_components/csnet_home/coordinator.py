@@ -136,6 +136,8 @@ def notification_text(language: str | None, key: str, **values) -> str:
     """Return a text of the alarm notifications in a language, in English when there is none."""
     texts = NOTIFICATION_TEXTS.get(language or "", NOTIFICATION_TEXTS["en"])
     return texts.get(key, NOTIFICATION_TEXTS["en"][key]).format(**values)
+
+
 CENTRAL_CONTROL_ISSUE_PREFIX = "central_control_"
 CENTRAL_CONTROL_LEARN_MORE_URL = (
     "https://mmornati.github.io/home-assistant-csnet-home/wiki/Troubleshooting/#commands-are-ignored-central-control-not-set-to-total"

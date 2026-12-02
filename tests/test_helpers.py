@@ -84,6 +84,8 @@ def test_firmware_version_missing():
     """A missing or empty firmware gives no sw_version."""
     assert firmware_version(None) is None
     assert firmware_version("") is None
+
+
 @pytest.mark.parametrize(
     ("heating_status", "expected"),
     [

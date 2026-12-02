@@ -723,6 +723,8 @@ def test_coordinator_installation_alarm_active_reads_its_data():
     assert coordinator.installation_alarm_active({"code": 18, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}) is True
     assert coordinator.installation_alarm_active({"code": -1, "unitId": 6996, "recoveredAtString": NOT_RECOVERED}) is False
     assert coordinator.installation_alarm_active(None) is False
+
+
 def _central_control_api(heating_status_by_indoor):
     """Return a mock API whose installation devices data has these indoor units."""
     mock_api = MagicMock()
