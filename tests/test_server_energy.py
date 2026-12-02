@@ -541,8 +541,10 @@ async def test_energy_request_never_signs_in_again(hass):
     assert api.logged_in is True
 
 
-async def test_energy_sensors_through_home_assistant_and_added_when_data_arrives_late(hass, hass_storage):
+async def test_energy_sensors_through_home_assistant_and_added_when_data_arrives_late(hass, hass_storage, freezer):
     """Real setup: no records at start, records on a later poll; the sensors appear and validate."""
+    # ENERGY holds November 2026 records: the sensors must read them on a day of that month
+    freezer.move_to(NOW)
     from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
