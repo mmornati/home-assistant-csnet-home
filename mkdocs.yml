@@ -67,9 +67,6 @@ extra:
       link: https://github.com/mmornati/home-assistant-csnet-home/issues
     - icon: fontawesome/solid/comments
       link: https://github.com/mmornati/home-assistant-csnet-home/discussions
-  analytics:
-    provider: google
-    property: !ENV GOOGLE_ANALYTICS_KEY
 
 extra_css:
   - stylesheets/extra.css
@@ -149,3 +146,7 @@ nav:
           - Sample Data: wiki/Sample-Data.md
   - Supported Devices: SUPPORTED_DEVICES.md
   - Release notes: release-notes.md
+
+# Page views, counted without cookies on the author's server (see assets/hit.js).
+extra_javascript:
+  - assets/hit.js
