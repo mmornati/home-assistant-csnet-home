@@ -660,5 +660,11 @@
             "name": "Interrompi registrazione campioni",
             "description": "Termina subito la registrazione dei campioni e salva il file."
         }
+    },
+    "issues": {
+        "central_control_not_total": {
+            "title": "{units} potrebbe ignorare i comandi di CSNet Home",
+            "description": "CSNet indica che il controllo centrale di {units} non è impostato su **Total**. In questo caso l'app web CSNet avvisa che i comandi inviati non verranno applicati, e anche le modifiche fatte da Home Assistant potrebbero essere ignorate dall'unità.\n\nSe le modifiche di temperatura e modalità da Home Assistant funzionano ancora, puoi ignorare questo messaggio. Altrimenti imposta la modalità di controllo su **Total** sul comando dell'unità: gli utenti la trovano nelle impostazioni installatore, sotto l'opzione di controllo esterno (i nomi dei menu variano secondo il comando). Questo messaggio scompare da solo quando CSNet indica Total."
+        }
     }
 }

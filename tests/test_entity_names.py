@@ -217,7 +217,7 @@ def _used_keys() -> set[tuple[str, str]]:
     # the literal keys of the code too, for entities this test does not build
     platform_of = {"binary_sensor.py": "binary_sensor"}
     for path in COMPONENT.glob("*.py"):
-        if path.name in ("config_flow.py",):  # selector translations, not entities
+        if path.name in ("config_flow.py", "coordinator.py"):  # selector and repair issue translations, not entities
             continue
         for key in re.findall(r'translation_key\s*=\s*"([a-z0-9_]+)"', path.read_text(encoding="utf-8")):
             # these get "_metered" or "_estimated" before Home Assistant sees them (the cases above check both)

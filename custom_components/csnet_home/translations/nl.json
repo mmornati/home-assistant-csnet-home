@@ -660,5 +660,11 @@
             "name": "Opname van voorbeelddata stoppen",
             "description": "Beëindigt de opname van voorbeelddata nu en slaat het bestand op."
         }
+    },
+    "issues": {
+        "central_control_not_total": {
+            "title": "{units} negeert CSNet Home-opdrachten mogelijk",
+            "description": "CSNet meldt dat de centrale besturing van {units} niet op **Total** staat. In dat geval waarschuwt de CSNet-webapp dat de opdrachten die ze stuurt niet worden uitgevoerd, en kan het toestel ook wijzigingen vanuit Home Assistant negeren.\n\nAls temperatuur- en standwijzigingen vanuit Home Assistant nog werken, kunt u dit bericht negeren. Zet anders de besturingsmodus op **Total** op de bediening van het toestel: gebruikers vinden die in de installateursinstellingen, onder de optie voor externe besturing (menunamen verschillen per bediening). Dit bericht verdwijnt vanzelf zodra CSNet Total meldt."
+        }
     }
 }

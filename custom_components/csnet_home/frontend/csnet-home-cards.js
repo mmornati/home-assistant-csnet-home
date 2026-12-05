@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.4.2";
+const CARD_VERSION = "1.4.3";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -81,6 +81,8 @@ const TEXTS = {
     gateway: "Gateway",
     last_seen: "last contact {v}",
     central_control: "Central control",
+    central_total: "Set to Total",
+    central_not_total: "Not set to Total: commands may be ignored",
     water_pressure: "Water pressure",
     expected_range: "expected {a} to {b} bar",
     running: "running",
@@ -257,6 +259,8 @@ const TEXTS = {
     gateway: "Passerelle",
     last_seen: "dernier échange {v}",
     central_control: "Contrôle central",
+    central_total: "Réglé sur Total",
+    central_not_total: "Pas sur Total : les commandes peuvent être ignorées",
     water_pressure: "Pression d'eau",
     expected_range: "attendu {a} à {b} bar",
     running: "en marche",
@@ -433,6 +437,8 @@ const TEXTS = {
     gateway: "Pasarela",
     last_seen: "última vez {v}",
     central_control: "Control central",
+    central_total: "Ajustado en Total",
+    central_not_total: "No está en Total: las órdenes pueden ignorarse",
     water_pressure: "Presión del agua",
     expected_range: "esperada de {a} a {b} bar",
     running: "en marcha",
@@ -609,6 +615,8 @@ const TEXTS = {
     gateway: "Bramka",
     last_seen: "ostatni kontakt {v}",
     central_control: "Sterowanie centralne",
+    central_total: "Ustawione na Total",
+    central_not_total: "Nie ustawione na Total: polecenia mogą być ignorowane",
     water_pressure: "Ciśnienie wody",
     expected_range: "oczekiwane {a} do {b} bar",
     running: "pracuje",
@@ -785,6 +793,8 @@ const TEXTS = {
     gateway: "Gateway",
     last_seen: "letzter Kontakt {v}",
     central_control: "Zentralsteuerung",
+    central_total: "Auf Total gestellt",
+    central_not_total: "Nicht auf Total: Befehle werden eventuell ignoriert",
     water_pressure: "Wasserdruck",
     expected_range: "erwartet {a} bis {b} bar",
     running: "in Betrieb",
@@ -961,6 +971,8 @@ const TEXTS = {
     gateway: "Gateway",
     last_seen: "ultimo contatto {v}",
     central_control: "Controllo centralizzato",
+    central_total: "Impostato su Total",
+    central_not_total: "Non su Total: i comandi potrebbero essere ignorati",
     water_pressure: "Pressione acqua",
     expected_range: "previsto da {a} a {b} bar",
     running: "in funzione",
@@ -1137,6 +1149,8 @@ const TEXTS = {
     gateway: "Gateway",
     last_seen: "laatste contact {v}",
     central_control: "Centrale besturing",
+    central_total: "Ingesteld op Total",
+    central_not_total: "Niet op Total: opdrachten worden mogelijk genegeerd",
     water_pressure: "Waterdruk",
     expected_range: "verwacht {a} tot {b} bar",
     running: "in bedrijf",
@@ -1313,6 +1327,8 @@ const TEXTS = {
     gateway: "Gateway",
     last_seen: "último contacto {v}",
     central_control: "Controlo central",
+    central_total: "Definido como Total",
+    central_not_total: "Não está em Total: os comandos podem ser ignorados",
     water_pressure: "Pressão da água",
     expected_range: "esperado de {a} a {b} bar",
     running: "em funcionamento",
@@ -2825,6 +2841,12 @@ class CsnetSystemHealthCard extends CsnetBaseCard {
       add(connection.state === "off" ? "bad" : "ok", t(hass, "cloud"), detail.filter(Boolean).join(" · "), unit.cloud_connection);
     }
     if (unit.central_control) add("ok", t(hass, "central_control"), stateOf(hass, unit.central_control)?.state, unit.central_control);
+    if (unit.central_control) {
+      // off: the unit is not set to "Total" and may ignore what CSNet Home sends it
+      const central = stateOf(hass, unit.central_control)?.state;
+      if (central === "off") add("bad", t(hass, "central_control"), t(hass, "central_not_total"), unit.central_control);
+      else if (central === "on") add("ok", t(hass, "central_control"), t(hass, "central_total"), unit.central_control);
+    }
     if (unit.defrost) add(isOn(hass, unit.defrost) ? "info" : "ok", t(hass, "defrost"), isOn(hass, unit.defrost) ? t(hass, "running") : t(hass, "idle"), unit.defrost);
     for (const [role, label] of [["backup_heater", "backup_heater"], ["boiler", "boiler"]]) {
       if (unit[role] && isOn(hass, unit[role])) add("info", t(hass, label), t(hass, "running"), unit[role]);
