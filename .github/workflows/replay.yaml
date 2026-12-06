@@ -74,8 +74,10 @@ jobs:
           cp -r tests/replay tests/samples "$RUNNER_TEMP/base/tests/"
           cp setup.cfg "$RUNNER_TEMP/base/setup.cfg"
           cd "$RUNNER_TEMP/base"
-          # the summary only compares the figures test_replay writes
-          pytest "tests/replay/test_replay.py::test_replay" -m replay -q -p no:cacheprovider -n auto || true
+          # the summary compares the figures of these two: CSNet's heat, and the
+          # calculated heat with its calibration (factor and windows of each use)
+          pytest "tests/replay/test_replay.py::test_replay" "tests/replay/test_replay.py::test_replay_calculated_heat" \
+            -m replay -q -p no:cacheprovider -n auto || true
 
       - name: Summary
         if: always()
