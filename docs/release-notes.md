@@ -7,6 +7,17 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.26.2
+
+*6 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.2)
+
+The heat calibration settles instead of wandering from day to day. Nothing new is sent to the unit, and no entity id changes.
+
+#### Fixed
+
+- **Heat calibration is steadier.** With the calculated heat, the factor learnt from the unit's heat counter moved by a tenth of the way on every new 3 kWh window. With a small water ΔT, the whole-degree temperatures make each window up to ±15 % off, so the factor kept swinging. It now moves by 2 % per window, after averaging the first 50 instead of the first 10. On the shared sample units the factor's swing is about five times smaller and the learnt value doesn't change. An install that has already learnt keeps its factor. After a probe is replaced or moved, the factor now takes one to two weeks of heating to catch up. Thanks [davigar1391](https://github.com/davigar1391) for the change and the replay of every sample unit. ([#309](https://github.com/mmornati/home-assistant-csnet-home/pull/309))
+- **Heat calibration window:** an update at the same instant as the previous one (for example when the energy records arrive) no longer restarts the window being learnt. The sample replays now check the calibration and report its factor. ([#311](https://github.com/mmornati/home-assistant-csnet-home/pull/311))
+
 ## 2.26.1
 
 *2 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.1)
