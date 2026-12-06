@@ -58,6 +58,7 @@ async def test_replay_calculated_heat(hass, freezer, path: Path):
     """With the heat calculated by the integration, the heat counters fill up while the compressor runs."""
     sample = read_sample(path)
     result = await replay_sample(hass, freezer, sample, heat_source=HEAT_SOURCE_CALCULATED)
+    _REPORT.append(summary(result))
     assert check_invariants(result) == []
     heat = [p.values.get("server_heat_today_kwh") for p in result.polls]
     assert all(isinstance(v, float) for v in heat[1:]), "heat produced today has no value"

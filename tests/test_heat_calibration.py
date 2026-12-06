@@ -95,6 +95,34 @@ def test_a_gap_in_the_readings_breaks_the_window():
     assert calibration.factors == {}
 
 
+def test_a_second_reading_at_the_same_instant_keeps_the_window():
+    """The listeners also hear of the energy records, at the same instant as the poll: the window goes on."""
+    repeated = HeatCalibration()
+    original = repeated.observe
+
+    def twice(when, *args):
+        original(when, *args)
+        original(when, *args)
+
+    repeated.observe = twice
+    run(repeated, 7, 6000, ratio=1.05)
+    once = HeatCalibration()
+    run(once, 7, 6000, ratio=1.05)
+    assert repeated.windows == once.windows == {"spaceHeating": 2}
+    assert repeated.factors == once.factors
+
+
+def test_a_counter_step_seen_at_the_same_instant_is_taken_at_the_next_reading():
+    """No time went by: the step is not lost, the next reading sees it."""
+    calibration = HeatCalibration()
+    calibration.observe(START, 100, "spaceHeating", 6000, True)
+    calibration.observe(START, 101, "spaceHeating", 6000, True)
+    calibration.observe(START + timedelta(minutes=1), 101, "spaceHeating", 6000, True)
+    # the step to 101 started a window: 3 more kWh at 6 kW finish it
+    run(calibration, 3, 6000, start=START + timedelta(minutes=1), counter=101)
+    assert calibration.windows == {"spaceHeating": 1}
+
+
 def test_a_counter_without_a_reading_breaks_the_window():
     """A reading without the counter drops the window under way."""
     calibration = HeatCalibration()

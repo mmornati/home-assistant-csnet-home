@@ -8,6 +8,7 @@ so the figures a change would show on a real unit can be compared.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -69,6 +70,8 @@ class ReplayResult:
     heat_source: str = DEFAULT_HEAT_SOURCE
     # The poll indexes before which Home Assistant was restarted
     restarts: list[int] = field(default_factory=list)
+    # What the heat calibration learnt by the end: {use: {"factor", "windows"}}
+    heat_calibration: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class _Feeder:
@@ -151,6 +154,15 @@ def _number(state) -> Any:
         return state.state
 
 
+def _stop_timer(coordinator) -> None:
+    """Stop the coordinator's own polls, also the one its set up already planned.
+
+    Left planned, it would poll at the same instant as the replay's next poll.
+    """
+    coordinator.update_interval = None
+    coordinator._unschedule_refresh()  # pylint: disable=protected-access
+
+
 class _ErrorCollector(logging.Handler):
     """Keep the errors the integration logs during the replay."""
 
@@ -210,6 +222,10 @@ async def replay_sample(
         return result
 
     async def fake_get_json(self, url, headers, description, renew_session=True, timeout=None):  # noqa: ARG001
+        # a real request waits for the network: without this, the energy
+        # records read in the background would arrive within the poll, before
+        # its readings reach the entities, instead of after them
+        await asyncio.sleep(0)
         return feeder.reply(description)
 
     async def fake_login(self):
@@ -253,7 +269,7 @@ async def replay_sample(
             await hass.async_block_till_done()
             coordinator = entry.runtime_data.coordinator
             # the replay decides when to poll, not the coordinator's timer
-            coordinator.update_interval = None
+            _stop_timer(coordinator)
 
             registry = er.async_get(hass)
             entities = {name: registry.async_get_entity_id("sensor", DOMAIN, uid) for name, uid in TRACKED.items()}
@@ -273,7 +289,7 @@ async def replay_sample(
                         assert await hass.config_entries.async_setup(entry.entry_id), "the entry did not set up again"
                         await hass.async_block_till_done()
                         coordinator = entry.runtime_data.coordinator
-                        coordinator.update_interval = None
+                        _stop_timer(coordinator)
                         result.restarts.append(index)
                     else:
                         async_fire_time_changed(hass, when)
@@ -284,6 +300,9 @@ async def replay_sample(
                 values = {name: _number(hass.states.get(entity_id)) if entity_id else None for name, entity_id in entities.items()}
                 result.polls.append(Poll(dt_util.as_local(when), values, energy, power))
 
+            calibration = getattr(coordinator, "heat_calibration", None)
+            if calibration is not None:
+                result.heat_calibration = calibration.as_attributes()
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
     finally:
