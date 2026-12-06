@@ -20,6 +20,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from custom_components.csnet_home.const import DEFAULT_HEAT_SOURCE, HEAT_SOURCE_CALCULATED
+
 from .harness import ReplayResult
 
 # A day counts as complete when the sample covers it from this close to midnight
@@ -147,6 +149,8 @@ def summary(result: ReplayResult) -> dict[str, Any]:
         "problems": check_invariants(result),
         "warnings": warnings(result),
         "days": daily_figures(result),
+        # the factor of each use and the windows of the unit's heat counter it was learnt from
+        "heat_calibration": result.heat_calibration,
     }
 
 
@@ -163,9 +167,22 @@ def _fmt(value) -> str:
     return "–" if value is None else f"{value:.2f}"
 
 
+def _run(sample: dict) -> str:
+    """Return how a run is named in the report: the sample, and its heat source when it is not CSNet's."""
+    source = sample.get("heat_source")
+    return sample["sample"] if source in (None, DEFAULT_HEAT_SOURCE) else f"{sample['sample']} ({source})"
+
+
+def _calibration(value: dict | None) -> str:
+    """Return a run's heat calibration as text: the factor and windows of each use."""
+    if not value:
+        return "nothing learnt"
+    return ", ".join(f"{use} {v['factor']:.3f} ({v['windows']} windows)" for use, v in sorted(value.items()))
+
+
 def compare(base: list[dict], head: list[dict]) -> str:
     """Return a markdown table of each complete day's figures before and after a change."""
-    base_days = {(s["sample"], d["day"]): d for s in base for d in s["days"]}
+    base_days = {(_run(s), d["day"]): d for s in base for d in s["days"]}
     lines = [
         "| Sample | Day | " + " | ".join(label for _, label in COLUMNS) + " |",
         "|---|---|" + "---|" * len(COLUMNS),
@@ -174,7 +191,7 @@ def compare(base: list[dict], head: list[dict]) -> str:
         for day in sample["days"]:
             if not day["complete"]:
                 continue
-            before = base_days.get((sample["sample"], day["day"]), {})
+            before = base_days.get((_run(sample), day["day"]), {})
             cells = []
             for key, _ in COLUMNS:
                 old, new = before.get(key), day.get(key)
@@ -182,16 +199,26 @@ def compare(base: list[dict], head: list[dict]) -> str:
                     cells.append(_fmt(new))
                 else:
                     cells.append(f"{_fmt(old)} → **{_fmt(new)}**")
-            lines.append(f"| {sample['sample']} | {day['day']} | " + " | ".join(cells) + " |")
-    problems = [f"- {s['sample']}: {p}" for s in head for p in s["problems"]]
+            lines.append(f"| {_run(sample)} | {day['day']} | " + " | ".join(cells) + " |")
+    # the heat calibration of the calculated heat: the factor of each use, the windows it comes from
+    base_calibration = {_run(s): s.get("heat_calibration") for s in base}
+    calibrations = []
+    for sample in head:
+        if sample.get("heat_source") != HEAT_SOURCE_CALCULATED or "heat_calibration" not in sample:
+            continue
+        now, before = _calibration(sample["heat_calibration"]), _calibration(base_calibration.get(_run(sample)))
+        calibrations.append(f"- {sample['sample']}: {now}" + (f" (base: {before})" if _run(sample) in base_calibration and before != now else ""))
+    if calibrations:
+        lines += ["", "**Heat calibration** (calculated heat):", *calibrations]
+    problems = [f"- {_run(s)}: {p}" for s in head for p in s["problems"]]
     if problems:
         lines += ["", "**Problems found:**", *problems]
-    base_warnings = {s["sample"]: s.get("warnings", []) for s in base}
+    base_warnings = {_run(s): s.get("warnings", []) for s in base}
     notes = []
     for sample in head:
         for warning in sample.get("warnings", []):
-            before = [w for w in base_warnings.get(sample["sample"], []) if w.split(" on ")[0] == warning.split(" on ")[0]]
-            notes.append(f"- {sample['sample']}: {warning}" + (f" (base: {before[0].split(' on ', 1)[1]})" if before and before[0] != warning else ""))
+            before = [w for w in base_warnings.get(_run(sample), []) if w.split(" on ")[0] == warning.split(" on ")[0]]
+            notes.append(f"- {_run(sample)}: {warning}" + (f" (base: {before[0].split(' on ', 1)[1]})" if before and before[0] != warning else ""))
     if notes:
         lines += ["", "**Warnings:**", *notes]
     return "\n".join(lines) + "\n"

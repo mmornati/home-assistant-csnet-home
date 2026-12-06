@@ -95,7 +95,7 @@ class HeatCalibration:
 
         ``clean`` says whether the heat of this reading was measured at the
         use's own probe, with no defrost and no other heat source. Called once
-        per update of the coordinator.
+        per update of the coordinator; a second call at the same instant is ignored.
         """
         from .server_energy import UnitHeatCounter  # pylint: disable=import-outside-toplevel
 
@@ -104,6 +104,11 @@ class HeatCalibration:
             self._reset_window()
             return
         previous, last_time = self._last_reading, self._last_time
+        if previous is not None and last_time is not None and now == last_time:
+            # no time went by (the listeners heard of something else, such as
+            # the energy records): nothing was produced, the window goes on.
+            # The reading is taken at the next call, when time went by.
+            return
         self._last_reading, self._last_time = reading, now
         if previous is None or last_time is None or not timedelta(0) < now - last_time <= MAX_READING_GAP:
             self._reset_window()
