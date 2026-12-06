@@ -48,7 +48,7 @@ MAX_SAMPLE = 2.0
 MIN_FACTOR = 0.6
 MAX_FACTOR = 1.6
 # The first windows are averaged; after that each one moves the factor by this share
-MIN_LEARNING_RATE = 0.1
+MIN_LEARNING_RATE = 0.02
 SAVE_DELAY_S = 60
 
 

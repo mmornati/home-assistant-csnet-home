@@ -119,10 +119,10 @@ def test_the_counter_starting_over_is_followed():
 
 
 def test_after_the_first_windows_each_one_moves_the_factor_a_little():
-    """Ten windows are averaged; the eleventh moves the factor by a tenth of its distance."""
+    """The first windows are averaged; once past the floor, each moves the factor by MIN_LEARNING_RATE."""
     calibration = HeatCalibration()
     calibration.factors["spaceHeating"] = 1.0
-    calibration.windows["spaceHeating"] = 20
+    calibration.windows["spaceHeating"] = 60
     calibration._learn("spaceHeating", 11, 10.0)  # pylint: disable=protected-access
     assert calibration.factor("spaceHeating") == pytest.approx(1.0 + MIN_LEARNING_RATE * 0.1)
 
