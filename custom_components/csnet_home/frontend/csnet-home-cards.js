@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.5.5";
+const CARD_VERSION = "1.6.0";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -237,6 +237,9 @@ const TEXTS = {
     kpi_outdoor_short: "Outdoor",
     period: "Default period",
     defrosts_entity: "Daily defrost count entity (optional)",
+    kpi_year: "Year",
+    kpi_cur_year: "Current year",
+    kpi_monthly_details: "Monthly details",
   },
   fr: {
     heat_pump: "Pompe à chaleur",
@@ -456,6 +459,9 @@ const TEXTS = {
     kpi_outdoor_short: "Ext.",
     period: "Période par défaut",
     defrosts_entity: "Entité de dégivrages quotidiens (optionnel)",
+    kpi_year: "Année",
+    kpi_cur_year: "Année en cours",
+    kpi_monthly_details: "Détail par mois",
   },
   es: {
     heat_pump: "Bomba de calor",
@@ -675,6 +681,9 @@ const TEXTS = {
     kpi_outdoor_short: "T. ext",
     period: "Periodo por defecto",
     defrosts_entity: "Sensor de desescarches diarios (opcional)",
+    kpi_year: "Año",
+    kpi_cur_year: "Año actual",
+    kpi_monthly_details: "Detalles mensuales",
   },
   pl: {
     heat_pump: "Pompa ciepła",
@@ -894,6 +903,9 @@ const TEXTS = {
     kpi_outdoor_short: "Zewn.",
     period: "Domyślny okres",
     defrosts_entity: "Licznik dziennych odszr. (opcjonalnie)",
+    kpi_year: "Rok",
+    kpi_cur_year: "Bieżący rok",
+    kpi_monthly_details: "Szczegóły miesięczne",
   },
   de: {
     heat_pump: "Wärmepumpe",
@@ -1113,6 +1125,9 @@ const TEXTS = {
     kpi_outdoor_short: "Außen",
     period: "Standardzeitraum",
     defrosts_entity: "Tägliche Abtauungen-Entität (optional)",
+    kpi_year: "Jahr",
+    kpi_cur_year: "Aktuelles Jahr",
+    kpi_monthly_details: "Monatsdetails",
   },
   it: {
     heat_pump: "Pompa di calore",
@@ -1332,6 +1347,9 @@ const TEXTS = {
     kpi_outdoor_short: "Est.",
     period: "Periodo predefinito",
     defrosts_entity: "Entità sbrinamenti giornalieri (opzionale)",
+    kpi_year: "Anno",
+    kpi_cur_year: "Anno corrente",
+    kpi_monthly_details: "Dettagli mensili",
   },
   nl: {
     heat_pump: "Warmtepomp",
@@ -1551,6 +1569,9 @@ const TEXTS = {
     kpi_outdoor_short: "Buiten",
     period: "Standaardperiode",
     defrosts_entity: "Dagelijkse ontdooiingen-entiteit (optioneel)",
+    kpi_year: "Jaar",
+    kpi_cur_year: "Huidig jaar",
+    kpi_monthly_details: "Maandelijkse details",
   },
   pt: {
     heat_pump: "Bomba de calor",
@@ -1770,6 +1791,9 @@ const TEXTS = {
     kpi_outdoor_short: "Ext.",
     period: "Período predefinido",
     defrosts_entity: "Entidade de descongelamentos diários (opcional)",
+    kpi_year: "Ano",
+    kpi_cur_year: "Ano atual",
+    kpi_monthly_details: "Detalhes mensais",
   },
 };
 
@@ -3415,7 +3439,7 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
     return [
       { name: "title", selector: { text: {} } },
       { name: "days", selector: { number: { min: 3, max: 90, step: 1, mode: "box" } } },
-      heatSourceField(),
+      heatSourceField(false),
     ];
   }
 
@@ -4243,11 +4267,12 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
               { value: "14d", text: "kpi_14d" },
               { value: "30d", text: "kpi_30d" },
               { value: "month", text: "kpi_month" },
+              { value: "year", text: "kpi_year" },
             ],
           },
         },
       },
-      heatSourceField(),
+      heatSourceField(false),
       { name: "price_entity", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
       { name: "price", selector: { number: { min: 0, max: 2, step: 0.001, mode: "box" } } },
       { name: "defrosts_entity", selector: { entity: { domain: ["sensor", "counter", "input_number"] } } },
@@ -4324,6 +4349,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  _monthKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
   _addDays(d, n) {
     const r = new Date(d);
     r.setDate(r.getDate() + n);
@@ -4361,6 +4390,16 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       label = fullM.format(base);
       label = label.charAt(0).toUpperCase() + label.slice(1);
       yoyLabel = fullM.format(yoyStart);
+    } else if (p === "year") {
+      const year = today.getFullYear() + off;
+      curStart = new Date(year, 0, 1);
+      curEnd = new Date(year, 11, 31);
+      prevStart = new Date(year - 1, 0, 1);
+      prevEnd = new Date(year - 1, 11, 31);
+      yoyStart = prevStart;
+      yoyEnd = prevEnd;
+      label = String(year);
+      yoyLabel = String(year - 1);
     } else {
       const days = p === "14d" ? 14 : 30;
       curEnd = this._addDays(today, off * days);
@@ -4372,23 +4411,26 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       label = off === 0 ? t(hass, "kpi_last_days", { n: days }) : `${shortM.format(curStart)} – ${shortM.format(curEnd)}`;
       yoyLabel = `${shortM.format(yoyStart)} – ${shortM.format(yoyEnd)} ${yoyStart.getFullYear()}`;
     }
-    return { curStart, curEnd, prevStart, prevEnd, yoyStart, yoyEnd, label, yoyLabel, todayKey: this._dateKey(today) };
+    return { curStart, curEnd, prevStart, prevEnd, yoyStart, yoyEnd, label, yoyLabel, todayKey: this._dateKey(today), curMonthKey: this._monthKey(today) };
   }
 
   _ids() {
     const unit = this.unit;
     const c = this._config || {};
+    const isCounter = this.heatSource === "unit_counter";
     return {
       elecTotal: electricityEntity(unit),
       elecToday: unit.energy_today,
+      elecMonth: unit.server_electricity_month || null,
+      heatMonth: unit.server_heat_month || null,
       elecHeating: c.elec_heating_entity || null,
       elecDhw: c.elec_dhw_entity || null,
       elecCooling: c.elec_cooling_entity || null,
       elecStandby: c.elec_standby_entity || null,
       heatTotal: unit.server_heat_today,
-      heatHeating: unit.server_heat_today_heating || null,
-      heatDhw: unit.server_heat_today_dhw || null,
-      heatCooling: unit.server_heat_today_cooling || null,
+      heatHeating: isCounter ? null : (unit.server_heat_today_heating || null),
+      heatDhw: isCounter ? null : (unit.server_heat_today_dhw || null),
+      heatCooling: isCounter ? null : (unit.server_heat_today_cooling || null),
       outdoor: unit.outdoor || null,
       defrosts: c.defrosts_entity || null,
       defrostBinary: unit.defrost || null,
@@ -4425,16 +4467,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       priceStatId,
     ].filter(Boolean);
 
-    const curStartMs = this._addDays(range.prevStart, -1).getTime();
-    const curEndMs = Math.min(Date.now(), this._addDays(range.curEnd, 1).getTime());
-    const [resCur, resYoy, defrostPeriods] = await Promise.all([
-      statistics(hass, statIds, curStartMs, "day", ["change", "mean", "max"], this._addDays(range.curEnd, 1).getTime()),
-      statistics(hass, statIds, this._addDays(range.yoyStart, -1).getTime(), "day", ["change", "mean", "max"], this._addDays(range.yoyEnd, 1).getTime()),
-      !ids.defrosts && ids.defrostBinary && curStartMs < curEndMs
-        ? onPeriods(hass, [ids.defrostBinary], Math.max(curStartMs, range.curStart.getTime()), curEndMs).catch(() => ({}))
-        : Promise.resolve({}),
-    ]);
-
+    const isYear = this.activePeriod === "year";
+    const keyOf = (ms) => (isYear ? this._monthKey(new Date(ms)) : this._dateKey(new Date(ms)));
     const byDay = {};
     const ensure = (dk) =>
       byDay[dk] ||
@@ -4444,10 +4478,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         temp: null, defrosts: 0, price: null, hasData: false,
       });
     const pos = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
-    const ingest = (res) => {
+    const ingest = (res, includeDefrost = true) => {
       const readSeries = (id, fn) => {
         if (!id) return;
-        for (const pt of res?.[id] || []) fn(ensure(this._dateKey(new Date(pt.start))), pt);
+        for (const pt of res?.[id] || []) fn(ensure(keyOf(pt.start)), pt);
       };
       readSeries(ids.elecTotal, (o, p) => { o.elec_all = pos(p.change); if (o.elec_all > 0) o.hasData = true; });
       readSeries(ids.elecHeating, (o, p) => { o.elec_heat = pos(p.change); });
@@ -4460,8 +4494,51 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       readSeries(ids.heatCooling, (o, p) => { o.heat_cool = pos(p.change); });
       readSeries(ids.outdoor, (o, p) => { if (Number.isFinite(p.mean)) o.temp = p.mean; });
       readSeries(priceStatId, (o, p) => { if (Number.isFinite(p.mean) && p.mean >= 0) o.price = p.mean; });
-      readSeries(ids.defrosts, (o, p) => { if (Number.isFinite(p.max) && p.max > 0 && Number.isFinite(p.mean) && p.mean >= 0.01) o.defrosts = Math.round(p.max); });
+      if (includeDefrost) {
+        readSeries(ids.defrosts, (o, p) => { if (Number.isFinite(p.max) && p.max > 0 && Number.isFinite(p.mean) && p.mean >= 0.01) o.defrosts = Math.round(p.max); });
+      }
     };
+
+    if (isYear) {
+      const yStartMs = range.yoyStart.getTime();
+      const yEndMs = new Date(range.curEnd.getFullYear() + 1, 0, 1).getTime();
+      const nonDefIds = statIds.filter((id) => id !== ids.defrosts);
+      const binStart = Math.max(range.curStart.getTime(), Date.now() - 31 * 86400000);
+      const binEnd = Math.min(Date.now(), yEndMs);
+      const [resMonths, resDefDays, defrostPeriods] = await Promise.all([
+        statistics(hass, nonDefIds, yStartMs, "month", ["change", "mean", "max"], yEndMs),
+        ids.defrosts ? statistics(hass, [ids.defrosts], yStartMs, "day", ["max", "mean"], yEndMs) : Promise.resolve({}),
+        !ids.defrosts && ids.defrostBinary && binStart < binEnd
+          ? onPeriods(hass, [ids.defrostBinary], binStart, binEnd).catch(() => ({}))
+          : Promise.resolve({}),
+      ]);
+      ingest(resMonths, false);
+      let todayDefrostStat = 0;
+      if (ids.defrosts) {
+        for (const pt of resDefDays?.[ids.defrosts] || []) {
+          if (Number.isFinite(pt.max) && pt.max > 0 && Number.isFinite(pt.mean) && pt.mean >= 0.01) {
+            const val = Math.round(pt.max);
+            ensure(this._monthKey(new Date(pt.start))).defrosts += val;
+            if (this._dateKey(new Date(pt.start)) === range.todayKey) todayDefrostStat = val;
+          }
+        }
+      } else if (ids.defrostBinary && defrostPeriods?.[ids.defrostBinary]) {
+        for (const [fromMs] of defrostPeriods[ids.defrostBinary]) {
+          ensure(this._monthKey(new Date(fromMs))).defrosts += 1;
+        }
+      }
+      return { byDay, energyPrice, todayDefrostStat };
+    }
+
+    const curStartMs = this._addDays(range.prevStart, -1).getTime();
+    const curEndMs = Math.min(Date.now(), this._addDays(range.curEnd, 1).getTime());
+    const [resCur, resYoy, defrostPeriods] = await Promise.all([
+      statistics(hass, statIds, curStartMs, "day", ["change", "mean", "max"], this._addDays(range.curEnd, 1).getTime()),
+      statistics(hass, statIds, this._addDays(range.yoyStart, -1).getTime(), "day", ["change", "mean", "max"], this._addDays(range.yoyEnd, 1).getTime()),
+      !ids.defrosts && ids.defrostBinary && curStartMs < curEndMs
+        ? onPeriods(hass, [ids.defrostBinary], Math.max(curStartMs, range.curStart.getTime()), curEndMs).catch(() => ({}))
+        : Promise.resolve({}),
+    ]);
     ingest(resYoy);
     ingest(resCur);
     if (!ids.defrosts && ids.defrostBinary && defrostPeriods?.[ids.defrostBinary]) {
@@ -4493,7 +4570,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         if (mark && v > 0) base.hasData = true;
       }
     };
-    upd("elec_all", ids.elecToday, true);
+    const elecTodayMatches = !this.unit.meter_energy || stateOf(hass, ids.elecToday)?.attributes?.electricity_source === "meter";
+    if (elecTodayMatches) upd("elec_all", ids.elecToday, true);
     upd("elec_heat", ids.elecHeating);
     upd("elec_dhw", ids.elecDhw);
     upd("elec_cool", ids.elecCooling);
@@ -4509,30 +4587,59 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     return base;
   }
 
-  _extractZone(d, zone, isToday, livePrice) {
+  _liveMonth(hass, raw, isCurMonth) {
+    const base = raw
+      ? { ...raw }
+      : { elec_all: 0, elec_heat: 0, elec_dhw: 0, elec_cool: 0, elec_stby: 0, heat_all: 0, heat_heat: 0, heat_dhw: 0, heat_cool: 0, temp: null, defrosts: 0, price: null, hasData: false };
+    if (!isCurMonth) return base;
+    const ids = this._ids();
+    const elecMonthMatches = !this.unit.meter_energy || stateOf(hass, ids.elecMonth)?.attributes?.electricity_source === "meter";
+    const em = elecMonthMatches && ids.elecMonth ? num(hass, ids.elecMonth) : null;
+    const hm = ids.heatMonth ? num(hass, ids.heatMonth) : null;
+    if (Number.isFinite(em) && em >= 0) { base.elec_all = Math.max(base.elec_all, em); if (em > 0) base.hasData = true; }
+    if (Number.isFinite(hm) && hm >= 0) { base.heat_all = Math.max(base.heat_all, hm); if (hm > 0) base.hasData = true; }
+    const df = ids.defrosts ? num(hass, ids.defrosts) : null;
+    if (Number.isFinite(df) && df >= 0) {
+      const extra = Math.max(0, Math.round(df) - (this._data?.todayDefrostStat || 0));
+      base.defrosts += extra;
+    }
+    if (base.price === null) {
+      const lp = this._livePrice(hass);
+      if (lp !== null) base.price = lp;
+    }
+    return base;
+  }
+
+  _extractZone(d, zone, isToday, livePrice, hasPerUseElec) {
     const legacy = this._config.legacy_price !== undefined ? Number(this._config.legacy_price) : livePrice;
     const fallbackP = isToday ? livePrice : (Number.isFinite(legacy) ? legacy : livePrice);
     if (!d) return { elec: 0, heat: 0, cop: null, cost: null, price: fallbackP, temp: null, defrosts: 0, hasData: false };
     let elec = 0;
     let heat = 0;
+    const heatSum = d.heat_heat + d.heat_dhw + d.heat_cool;
+    const estElec = (h) => (d.elec_all > 0 && heatSum > 0 && h > 0 ? d.elec_all * (h / heatSum) : 0);
     if (zone === "all") { elec = d.elec_all; heat = d.heat_all; }
-    else if (zone === "heating") { elec = d.elec_heat; heat = d.heat_heat; }
-    else if (zone === "dhw") { elec = d.elec_dhw; heat = d.heat_dhw; }
-    else if (zone === "cooling") { elec = d.elec_cool; heat = d.heat_cool; }
-    const cop = elec > 0.05 && heat > 0 ? heat / elec : null;
+    else if (zone === "heating") { heat = d.heat_heat; elec = hasPerUseElec ? d.elec_heat : estElec(heat); }
+    else if (zone === "dhw") { heat = d.heat_dhw; elec = hasPerUseElec ? d.elec_dhw : estElec(heat); }
+    else if (zone === "cooling") { heat = d.heat_cool; elec = hasPerUseElec ? d.elec_cool : estElec(heat); }
+    const rawCop = elec >= 0.2 && heat > 0 ? heat / elec : null;
+    const cop = rawCop !== null && rawCop <= 15 ? rawCop : null;
     const price = d.price !== null ? d.price : fallbackP;
     const cost = price !== null ? elec * price : null;
     return { elec, heat, cop, cost, price, temp: d.temp, defrosts: d.defrosts, hasData: d.hasData || elec > 0 || heat > 0 };
   }
 
-  _buildSeries(hass, range) {
+  _buildSeries(hass, range, hasPerUseElec) {
     const byDay = this._data?.byDay || {};
     const livePrice = this._livePrice(hass);
     const loc = textLocale(hass);
     const dowShortFmt = new Intl.DateTimeFormat(loc, { weekday: "short" });
     const dowFullFmt = new Intl.DateTimeFormat(loc, { weekday: "long" });
     const dateFmt = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short" });
-    const totalDays = Math.round((range.curEnd - range.curStart) / 86400000) + 1;
+    const isYear = this.activePeriod === "year";
+    const monthShortFmt = new Intl.DateTimeFormat(loc, { month: "short" });
+    const monthLongFmt = new Intl.DateTimeFormat(loc, { month: "long" });
+    const totalSlots = isYear ? 12 : Math.round((range.curEnd - range.curStart) / 86400000) + 1;
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.$/, "");
 
     const items = [];
@@ -4541,25 +4648,53 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     let sumYoyE = 0, sumYoyH = 0, sumYoyCost = 0;
     let sumHeatE = 0, sumDhwE = 0, sumCoolE = 0, sumStbyE = 0;
     let sumHeatH = 0, sumDhwH = 0, sumCoolH = 0;
-    let tempSum = 0, tempCnt = 0, yoyTempSum = 0, yoyTempCnt = 0, defSum = 0;
+    let tempSum = 0, tempCnt = 0, prevTempSum = 0, prevTempCnt = 0, yoyTempSum = 0, yoyTempCnt = 0, defSum = 0;
     let hasYoyData = false;
 
-    for (let i = 0; i < totalDays; i++) {
-      const cd = this._addDays(range.curStart, i);
-      const pd = this._addDays(range.prevStart, i);
-      const yd = this._addDays(range.yoyStart, i);
-      const ck = this._dateKey(cd);
-      const pk = this._dateKey(pd);
-      const yk = this._dateKey(yd);
-      const isFuture = ck > range.todayKey;
-      const isToday = ck === range.todayKey;
-
-      const rawC = isFuture ? null : this._liveDay(hass, byDay[ck], isToday);
-      const rawP = this.activePeriod === "month" && pd > range.prevEnd ? null : byDay[pk];
-      const rawY = this.activePeriod === "month" && yd > range.yoyEnd ? null : byDay[yk];
-      const cur = this._extractZone(rawC, this._zone, isToday, livePrice);
-      const prev = this._extractZone(rawP, this._zone, false, livePrice);
-      const yoy = this._extractZone(rawY, this._zone, false, livePrice);
+    for (let i = 0; i < totalSlots; i++) {
+      let cd, pd, yd, ck, pk, yk, isFuture, isToday, rawC, rawP, rawY, dowShort, dowFull, dateNum, dateStr, prevDateStr, yoyDateStr, monthShort;
+      if (isYear) {
+        const y = range.curStart.getFullYear();
+        cd = new Date(y, i, 1);
+        yd = new Date(y - 1, i, 1);
+        ck = this._monthKey(cd);
+        yk = this._monthKey(yd);
+        pk = yk;
+        isFuture = ck > range.curMonthKey;
+        isToday = ck === range.curMonthKey;
+        rawC = isFuture ? null : this._liveMonth(hass, byDay[ck], isToday);
+        rawY = byDay[yk];
+        rawP = rawY;
+        dowShort = cap(monthShortFmt.format(cd));
+        dowFull = cap(monthLongFmt.format(cd));
+        monthShort = dowShort;
+        dateNum = i + 1;
+        dateStr = String(y);
+        prevDateStr = `${dowFull} ${y - 1}`;
+        yoyDateStr = prevDateStr;
+      } else {
+        cd = this._addDays(range.curStart, i);
+        pd = this._addDays(range.prevStart, i);
+        yd = this._addDays(range.yoyStart, i);
+        ck = this._dateKey(cd);
+        pk = this._dateKey(pd);
+        yk = this._dateKey(yd);
+        isFuture = ck > range.todayKey;
+        isToday = ck === range.todayKey;
+        rawC = isFuture ? null : this._liveDay(hass, byDay[ck], isToday);
+        rawP = this.activePeriod === "month" && pd > range.prevEnd ? null : byDay[pk];
+        rawY = this.activePeriod === "month" && yd > range.yoyEnd ? null : byDay[yk];
+        dowShort = cap(dowShortFmt.format(cd));
+        dowFull = cap(dowFullFmt.format(cd));
+        monthShort = monthShortFmt.format(cd).replace(/\.$/, "");
+        dateNum = cd.getDate();
+        dateStr = dateFmt.format(cd);
+        prevDateStr = dateFmt.format(pd);
+        yoyDateStr = `${dateFmt.format(yd)} ${yd.getFullYear()}`;
+      }
+      const cur = this._extractZone(rawC, this._zone, isToday, livePrice, hasPerUseElec);
+      const prev = this._extractZone(rawP, this._zone, false, livePrice, hasPerUseElec);
+      const yoy = this._extractZone(rawY, this._zone, false, livePrice, hasPerUseElec);
       if (yoy.hasData) hasYoyData = true;
       if (cur.cost !== null || prev.cost !== null || yoy.cost !== null) hasCost = true;
 
@@ -4573,24 +4708,17 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
           if (rawC.temp !== null) { tempSum += rawC.temp; tempCnt++; }
           defSum += rawC.defrosts;
         }
+        sumPrevE += prev.elec; sumPrevH += prev.heat; if (prev.cost !== null) sumPrevCost += prev.cost;
+        if (rawP && rawP.temp !== null) { prevTempSum += rawP.temp; prevTempCnt++; }
+        sumYoyE += yoy.elec; sumYoyH += yoy.heat; if (yoy.cost !== null) sumYoyCost += yoy.cost;
+        if (rawY && rawY.temp !== null) { yoyTempSum += rawY.temp; yoyTempCnt++; }
       }
-      sumPrevE += prev.elec; sumPrevH += prev.heat; if (prev.cost !== null) sumPrevCost += prev.cost;
-      sumYoyE += yoy.elec; sumYoyH += yoy.heat; if (yoy.cost !== null) sumYoyCost += yoy.cost;
-      if (rawY && rawY.temp !== null) { yoyTempSum += rawY.temp; yoyTempCnt++; }
 
-      items.push({
-        idx: i, ck, isFuture, isToday,
-        dowShort: cap(dowShortFmt.format(cd)),
-        dowFull: cap(dowFullFmt.format(cd)),
-        dateNum: cd.getDate(),
-        dateStr: dateFmt.format(cd),
-        yoyDateStr: `${dateFmt.format(yd)} ${yd.getFullYear()}`,
-        cur, prev, yoy,
-      });
+      items.push({ idx: i, ck, isFuture, isToday, dowShort, dowFull, monthShort, dateNum, dateStr, prevDateStr, yoyDateStr, cur, prev, yoy });
     }
-    const curCop = sumCurE > 0.05 && sumCurH > 0 ? sumCurH / sumCurE : null;
-    const prevCop = sumPrevE > 0.05 && sumPrevH > 0 ? sumPrevH / sumPrevE : null;
-    const yoyCop = sumYoyE > 0.05 && sumYoyH > 0 ? sumYoyH / sumYoyE : null;
+    const curCop = sumCurE >= 0.2 && sumCurH > 0 ? sumCurH / sumCurE : null;
+    const prevCop = sumPrevE >= 0.2 && sumPrevH > 0 ? sumPrevH / sumPrevE : null;
+    const yoyCop = sumYoyE >= 0.2 && sumYoyH > 0 ? sumYoyH / sumYoyE : null;
     const avgPrice = hasCost && sumCurE > 0.01 ? sumCurCost / sumCurE : livePrice;
     return {
       items,
@@ -4603,6 +4731,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         heatE: sumHeatE, dhwE: sumDhwE, coolE: sumCoolE, stbyE: sumStbyE,
         heatH: sumHeatH, dhwH: sumDhwH, coolH: sumCoolH,
         avgTemp: tempCnt ? tempSum / tempCnt : null,
+        prevAvgTemp: prevTempCnt ? prevTempSum / prevTempCnt : null,
         yoyAvgTemp: yoyTempCnt ? yoyTempSum / yoyTempCnt : null,
         defrosts: defSum,
       },
@@ -4626,28 +4755,46 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
   }
 
   _renderChart(hass, items, range, hasYoyData, currency) {
-    const W = 680, H = 232;
-    const padL = 40, padR = this._metric === "combo" ? 36 : 12, padT = 20, padB = 32;
-    const cW = W - padL - padR, cH = H - padT - padB;
+    const W = 520, H = 250;
     const n = items.length;
-    const slotW = cW / Math.max(n, 1);
-    const showPrev = this._compare === "prev" || this._compare === "both";
-    const showYoy = this._compare === "yoy" || this._compare === "both";
+    const isYear = this.activePeriod === "year";
+    const showPrev = !isYear && (this._compare === "prev" || this._compare === "both");
+    const showYoy = isYear ? this._compare !== "none" : (this._compare === "yoy" || this._compare === "both");
+    const drawYoy = showYoy && hasYoyData;
     const stepLbl = n > 16 ? 2 : 1;
+    const todayIdx = items.findIndex((x) => x.isToday);
+    const showX = (it, i) => {
+      if (stepLbl === 1) return true;
+      if (it.isToday || (!isYear && it.dateNum === 1)) return true;
+      if (i % stepLbl !== 0) return false;
+      if (todayIdx >= 0 && Math.abs(i - todayIdx) === 1) return false;
+      return true;
+    };
+    const yoyYear = range.yoyStart.getFullYear();
+    const yoyLeg = `${t(hass, "kpi_last_year")} (${yoyYear})`;
+    const hint = showYoy && !hasYoyData ? `<div class="note">${escapeHtml(t(hass, "kpi_yoy_hint", { r: range.yoyLabel }))}</div>` : "";
 
     if (this._metric === "combo") {
-      const maxKwh = Math.max(5, ...items.map((x) => Math.max(x.cur.heat, x.cur.elec, showYoy ? x.yoy.heat : 0))) * 1.15;
-      const maxCop = Math.max(6, ...items.map((x) => Math.max(x.cur.cop || 0, showYoy ? x.yoy.cop || 0 : 0))) * 1.1;
+      const rawKwh = Math.max(5, ...items.map((x) => Math.max(x.isFuture ? 0 : x.cur.heat, x.isFuture ? 0 : x.cur.elec)));
+      const kStep = niceStep(rawKwh * 1.12, 4);
+      const maxKwh = Math.max(kStep * 4, Math.ceil((rawKwh * 1.1) / kStep) * kStep);
+      const rawCop = Math.max(5, ...items.map((x) => Math.max(x.isFuture ? 0 : (x.cur.cop || 0), drawYoy ? x.yoy.cop || 0 : 0)));
+      const cStep = niceStep(rawCop * 1.08, 4);
+      const maxCop = Math.max(cStep * 4, Math.ceil((rawCop * 1.08) / cStep) * cStep);
+      const padL = maxKwh >= 1000 ? 48 : maxKwh >= 100 ? 40 : 34;
+      const padR = 34, padT = 22, padB = 34;
+      const cW = W - padL - padR, cH = H - padT - padB;
+      const slotW = cW / Math.max(n, 1);
       const yC = (v) => padT + cH - (v / maxCop) * cH;
       let grid = "";
       for (let i = 0; i <= 4; i++) {
         const y = padT + (cH * i) / 4;
         grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="grid"/>`;
-        grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" class="ax">${fmt(hass, maxKwh * (1 - i / 4), 0)}</text>`;
-        grid += `<text x="${W - padR + 6}" y="${y + 4}" text-anchor="start" class="ax cop-ax">${fmt(hass, maxCop * (1 - i / 4), 1)}</text>`;
+        grid += `<text x="${padL - 5}" y="${y + 4}" text-anchor="end" class="ax">${fmt(hass, maxKwh * (1 - i / 4), 0)}</text>`;
+        grid += `<text x="${W - padR + 5}" y="${y + 4}" text-anchor="start" class="ax cop-ax">${fmt(hass, maxCop * (1 - i / 4), 1)}</text>`;
       }
       let bars = "", linePts = [], yoyPts = [], dots = "", labels = "";
-      const bw = Math.min(28, slotW * 0.62);
+      const bw = Math.min(30, slotW * 0.64);
       items.forEach((it, i) => {
         const cx = padL + i * slotW + slotW / 2;
         const hH = (it.cur.heat / maxKwh) * cH;
@@ -4664,11 +4811,11 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
           linePts.push(`${cx.toFixed(1)},${py.toFixed(1)}`);
           dots += `<circle cx="${cx}" cy="${py}" r="${n > 16 ? 2.5 : 3.6}" class="cop-dot" data-i="${i}"/>`;
         }
-        if (showYoy && it.yoy.cop !== null) yoyPts.push(`${cx.toFixed(1)},${yC(it.yoy.cop).toFixed(1)}`);
-        if (i % stepLbl === 0 || it.isToday) {
-          const l1 = this.activePeriod === "week" ? it.dowShort : it.dateNum;
-          const l2 = this.activePeriod === "week" ? it.dateNum : (it.dateNum === 1 ? it.dateStr.split(" ").pop() : "");
-          labels += `<text x="${cx}" y="${H - 15}" text-anchor="middle" class="ax${it.isToday ? " today-ax" : ""}">${escapeHtml(l1)}</text>`;
+        if (drawYoy && it.yoy.cop !== null) yoyPts.push(`${cx.toFixed(1)},${yC(it.yoy.cop).toFixed(1)}`);
+        if (showX(it, i)) {
+          const l1 = this.activePeriod === "week" || isYear ? it.dowShort : it.dateNum;
+          const l2 = this.activePeriod === "week" ? it.dateNum : (!isYear && it.dateNum === 1 ? it.monthShort : "");
+          labels += `<text x="${cx}" y="${H - 16}" text-anchor="middle" class="ax${it.isToday ? " today-ax" : ""}">${escapeHtml(l1)}</text>`;
           if (l2) labels += `<text x="${cx}" y="${H - 3}" text-anchor="middle" class="ax-sub">${escapeHtml(l2)}</text>`;
         }
       });
@@ -4676,62 +4823,75 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         ["#f97316", `${t(hass, "heat")} (kWh)`],
         ["#d85a7f", `${t(hass, "electricity")} (kWh)`],
         ["#22c55e", t(hass, "cop")],
-        ...(showYoy ? [["#6366f1", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), true]] : []),
+        ...(showYoy ? [["#6366f1", yoyLeg, true]] : []),
       ];
-      return `${legend(leg)}<svg viewBox="0 0 ${W} ${H}" class="chart">${grid}${bars}${yoyPts.length > 1 ? `<polyline points="${yoyPts.join(" ")}" class="yoy-line"/>` : ""}${linePts.length > 1 ? `<polyline points="${linePts.join(" ")}" class="cop-line"/>` : ""}${dots}${labels}</svg>`;
+      return `${legend(leg)}<svg viewBox="0 0 ${W} ${H}" class="chart">${grid}${bars}${yoyPts.length > 1 ? `<polyline points="${yoyPts.join(" ")}" class="yoy-line"/>` : ""}${linePts.length > 1 ? `<polyline points="${linePts.join(" ")}" class="cop-line"/>` : ""}${dots}${labels}</svg>${hint}`;
     }
 
     const getVal = (o) => (this._metric === "consumption" ? o.elec : this._metric === "heat" ? o.heat : this._metric === "cost" ? (o.cost || 0) : (o.cop || 0));
     const unit = this._metric === "cop" ? "" : this._metric === "cost" ? currency : "kWh";
     const decLbl = this._metric === "cop" || this._metric === "cost" ? 2 : 1;
+    const fmtBar = (v) => {
+      if (this._metric === "cop") return fmt(hass, v, 2);
+      if (v >= 1000) return `${fmt(hass, v / 1000, 1)}k`;
+      if ((isYear && v >= 10) || (n >= 12 && v >= 100)) return fmt(hass, v, 0);
+      return fmt(hass, v, decLbl);
+    };
     const decAx = this._metric === "cop" || this._metric === "cost" ? 1 : 0;
     const barCls = { consumption: "bar-elec", heat: "bar-heat", cop: "bar-cop", cost: "bar-cost" }[this._metric];
     const barColor = { consumption: "#d85a7f", heat: "#f97316", cop: "#22c55e", cost: "#eab308" }[this._metric];
     const minTop = this._metric === "cop" ? 5 : this._metric === "cost" ? 1 : 2;
-    const maxV = Math.max(minTop, ...items.map((x) => Math.max(getVal(x.cur), showPrev ? getVal(x.prev) : 0, showYoy ? getVal(x.yoy) : 0))) * 1.15;
+    const rawMax = Math.max(minTop, ...items.map((x) => Math.max(x.isFuture ? 0 : getVal(x.cur), showPrev ? getVal(x.prev) : 0, drawYoy ? getVal(x.yoy) : 0)));
+    const vStep = niceStep(rawMax * 1.15, 4);
+    const maxV = Math.max(vStep * 4, Math.ceil((rawMax * 1.12) / vStep) * vStep);
+    const padL = maxV >= 1000 ? 48 : maxV >= 100 ? 40 : 34;
+    const padR = 10, padT = 24, padB = 34;
+    const cW = W - padL - padR, cH = H - padT - padB;
+    const slotW = cW / Math.max(n, 1);
 
     let grid = "";
     for (let i = 0; i <= 4; i++) {
       const y = padT + (cH * i) / 4;
       grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="grid"/>`;
-      grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" class="ax">${fmt(hass, maxV * (1 - i / 4), decAx)}</text>`;
+      grid += `<text x="${padL - 5}" y="${y + 4}" text-anchor="end" class="ax">${fmt(hass, maxV * (1 - i / 4), decAx)}</text>`;
     }
 
     let bars = "", yoyLinePts = [], yoyDots = "", labels = "";
-    const yoyAsLine = showYoy && showPrev && n > 7;
+    const yoyAsLine = drawYoy && showPrev && n > 7;
+    const smLbl = n >= 12 ? " val-sm" : "";
     items.forEach((it, i) => {
       const cx = padL + i * slotW + slotW / 2;
       const vc = it.isFuture ? 0 : getVal(it.cur);
       const vp = showPrev ? getVal(it.prev) : 0;
-      const vy = showYoy ? getVal(it.yoy) : 0;
+      const vy = drawYoy ? getVal(it.yoy) : 0;
       const hc = (vc / maxV) * cH, hp = (vp / maxV) * cH, hy = (vy / maxV) * cH;
       bars += `<g class="bar-g${this._selectedIdx === i ? " sel" : ""}" data-i="${i}">`;
       bars += `<rect x="${cx - slotW / 2}" y="${padT}" width="${slotW}" height="${cH}" fill="transparent"/>`;
-      if (showPrev && showYoy && !yoyAsLine) {
-        const bw = Math.min(18, slotW * 0.25), gap = Math.min(3, slotW * 0.04), x0 = cx - (bw * 3 + gap * 2) / 2;
+      if (showPrev && drawYoy && !yoyAsLine) {
+        const bw = Math.min(20, slotW * 0.28), gap = Math.min(3, slotW * 0.04), x0 = cx - (bw * 3 + gap * 2) / 2;
         bars += `<rect x="${x0}" y="${padT + cH - hy}" width="${bw}" height="${Math.max(0, hy)}" rx="3" class="bar-yoy"/>`;
-        if (vy > 0) bars += `<text x="${x0 + bw / 2}" y="${padT + cH - hy - 5}" text-anchor="middle" class="val-lbl val-yoy">${fmt(hass, vy, decLbl)}</text>`;
+        if (vy > 0) bars += `<text x="${x0 + bw / 2}" y="${padT + cH - hy - 5}" text-anchor="middle" class="val-lbl val-yoy${smLbl}">${fmtBar(vy)}</text>`;
         bars += `<rect x="${x0 + bw + gap}" y="${padT + cH - hp}" width="${bw}" height="${Math.max(0, hp)}" rx="3" class="bar-prev"/>`;
-        if (vp > 0) bars += `<text x="${x0 + bw + gap + bw / 2}" y="${padT + cH - hp - 5}" text-anchor="middle" class="val-lbl val-ref">${fmt(hass, vp, decLbl)}</text>`;
+        if (vp > 0) bars += `<text x="${x0 + bw + gap + bw / 2}" y="${padT + cH - hp - 5}" text-anchor="middle" class="val-lbl val-ref${smLbl}">${fmtBar(vp)}</text>`;
         if (!it.isFuture) {
           bars += `<rect x="${x0 + (bw + gap) * 2}" y="${padT + cH - hc}" width="${bw}" height="${Math.max(0, hc)}" rx="3" class="${barCls}"/>`;
-          if (vc > 0) bars += `<text x="${x0 + (bw + gap) * 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl">${fmt(hass, vc, decLbl)}</text>`;
+          if (vc > 0) bars += `<text x="${x0 + (bw + gap) * 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl${smLbl}">${fmtBar(vc)}</text>`;
         }
-      } else if (showPrev || (showYoy && !yoyAsLine)) {
-        const bw = Math.min(22, slotW * 0.34), gap = Math.min(4, slotW * 0.06);
+      } else if (showPrev || (drawYoy && !yoyAsLine)) {
+        const bw = Math.min(26, slotW * 0.38), gap = Math.min(4, slotW * 0.06);
         const refH = showPrev ? hp : hy, refV = showPrev ? vp : vy;
         const refCls = showPrev ? "bar-prev" : "bar-yoy", refLbl = showPrev ? "val-ref" : "val-yoy";
         bars += `<rect x="${cx - bw - gap / 2}" y="${padT + cH - refH}" width="${bw}" height="${Math.max(0, refH)}" rx="3" class="${refCls}"/>`;
-        if (n <= 14 && refV > 0) bars += `<text x="${cx - bw / 2 - gap / 2}" y="${padT + cH - refH - 5}" text-anchor="middle" class="val-lbl ${refLbl}">${fmt(hass, refV, decLbl)}</text>`;
+        if (n <= 14 && refV > 0) bars += `<text x="${cx - bw / 2 - gap / 2}" y="${padT + cH - refH - 5}" text-anchor="middle" class="val-lbl ${refLbl}${smLbl}">${fmtBar(refV)}</text>`;
         if (!it.isFuture) {
           bars += `<rect x="${cx + gap / 2}" y="${padT + cH - hc}" width="${bw}" height="${Math.max(0, hc)}" rx="3" class="${barCls}"/>`;
-          if (n <= 14 && vc > 0) bars += `<text x="${cx + gap / 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl">${fmt(hass, vc, decLbl)}</text>`;
+          if (n <= 14 && vc > 0) bars += `<text x="${cx + gap / 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl${smLbl}">${fmtBar(vc)}</text>`;
         }
       } else {
-        const bw = Math.min(26, slotW * 0.62);
+        const bw = Math.min(34, slotW * 0.62);
         if (!it.isFuture) {
           bars += `<rect x="${cx - bw / 2}" y="${padT + cH - hc}" width="${bw}" height="${Math.max(0, hc)}" rx="3" class="${barCls}"/>`;
-          if (n <= 14 && vc > 0) bars += `<text x="${cx}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl">${fmt(hass, vc, decLbl)}</text>`;
+          if (n <= 14 && vc > 0) bars += `<text x="${cx}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl${smLbl}">${fmtBar(vc)}</text>`;
         }
       }
       bars += `</g>`;
@@ -4740,22 +4900,22 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         yoyLinePts.push(`${cx.toFixed(1)},${py.toFixed(1)}`);
         yoyDots += `<circle cx="${cx}" cy="${py}" r="2.6" class="yoy-dot" data-i="${i}"/>`;
       }
-      if (i % stepLbl === 0 || it.isToday) {
-        const l1 = this.activePeriod === "week" ? it.dowShort : it.dateNum;
-        const l2 = this.activePeriod === "week" ? it.dateNum : (it.dateNum === 1 ? it.dateStr.split(" ").pop() : "");
-        labels += `<text x="${cx}" y="${H - 15}" text-anchor="middle" class="ax${it.isToday ? " today-ax" : ""}">${escapeHtml(l1)}</text>`;
+      if (showX(it, i)) {
+        const l1 = this.activePeriod === "week" || isYear ? it.dowShort : it.dateNum;
+        const l2 = this.activePeriod === "week" ? it.dateNum : (!isYear && it.dateNum === 1 ? it.monthShort : "");
+        labels += `<text x="${cx}" y="${H - 16}" text-anchor="middle" class="ax${it.isToday ? " today-ax" : ""}">${escapeHtml(l1)}</text>`;
         if (l2) labels += `<text x="${cx}" y="${H - 3}" text-anchor="middle" class="ax-sub">${escapeHtml(l2)}</text>`;
       }
     });
 
     const prevKey = this.activePeriod === "week" ? "kpi_prev_week" : this.activePeriod === "month" ? "kpi_prev_month" : "kpi_prev_period";
-    const curKey = this.activePeriod === "week" ? "kpi_cur_week" : this.activePeriod === "month" ? "kpi_cur_month" : "kpi_cur_period";
+    const curKey = this.activePeriod === "week" ? "kpi_cur_week" : this.activePeriod === "month" ? "kpi_cur_month" : isYear ? "kpi_cur_year" : "kpi_cur_period";
+    const curLeg = this._offset === 0 ? t(hass, curKey) : range.label;
     const leg = [
-      ...(showYoy ? [["#6366f1", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), yoyAsLine]] : []),
+      ...(showYoy ? [["#6366f1", yoyLeg, yoyAsLine]] : []),
       ...(showPrev ? [["rgba(148,163,184,.55)", t(hass, prevKey)]] : []),
-      [barColor, `${t(hass, curKey)}${unit ? ` (${unit})` : ""}`],
+      [barColor, `${curLeg}${unit ? ` (${unit})` : ""}`],
     ];
-    const hint = showYoy && !hasYoyData ? `<div class="note">${escapeHtml(t(hass, "kpi_yoy_hint", { r: range.yoyLabel }))}</div>` : "";
     return `${legend(leg)}<svg viewBox="0 0 ${W} ${H}" class="chart">${grid}${bars}${yoyLinePts.length > 1 ? `<polyline points="${yoyLinePts.join(" ")}" class="yoy-line"/>` : ""}${yoyDots}${labels}</svg>${hint}`;
   }
 
@@ -4785,13 +4945,15 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       .legend { gap: 6px 16px; justify-content: center; font-size: .95rem; margin: 4px 0 8px; }
       .chart { width: 100%; height: auto; display: block; user-select: none; }
       .grid { stroke: var(--csnet-line); stroke-width: .7; stroke-dasharray: 3 3; }
-      .ax { font-size: 13.5px; fill: var(--csnet-muted); }
-      .ax-sub { font-size: 12px; fill: var(--csnet-muted); opacity: .8; }
+      .ax { font-size: 12.5px; fill: var(--csnet-muted); }
+      .ax-sub { font-size: 11px; fill: var(--csnet-muted); opacity: .8; }
       .today-ax { fill: var(--primary-color, var(--primary-text-color)); font-weight: 700; }
       .cop-ax { fill: #22c55e; }
       .val-lbl { font-size: 10.5px; fill: var(--primary-text-color); font-weight: 600; }
       .val-ref { font-size: 9.5px; fill: var(--csnet-muted); font-weight: 500; }
       .val-yoy { font-size: 9.5px; fill: #6366f1; font-weight: 600; }
+      .val-sm { font-size: 8.5px; }
+      .val-ref.val-sm, .val-yoy.val-sm { font-size: 8px; }
       .bar-g { cursor: pointer; transition: opacity .15s; }
       .bar-g:hover { opacity: .85; }
       .bar-g.sel rect:not([fill="transparent"]) { stroke: var(--primary-text-color); stroke-width: 1.5; }
@@ -4816,18 +4978,25 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       .split-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .96rem; color: var(--csnet-muted); margin-top: 8px; }
       .split-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
       .tbl-wrap { margin-top: 16px; }
+      .tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .tbl-title { font-size: 1.18rem; font-weight: 600; margin-bottom: 8px; }
-      table { width: 100%; border-collapse: collapse; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
-      th { text-align: left; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); padding: 8px 6px; border-bottom: 1px solid var(--csnet-line); }
+      table { width: 100%; border-collapse: collapse; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+      th { text-align: left; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); padding: 8px 5px; border-bottom: 1px solid var(--csnet-line); }
       th.num, td.num { text-align: right; white-space: nowrap; }
-      td { padding: 10px 6px; border-bottom: 1px solid color-mix(in srgb, var(--csnet-line) 50%, transparent); vertical-align: middle; }
+      td { padding: 10px 5px; border-bottom: 1px solid color-mix(in srgb, var(--csnet-line) 50%, transparent); vertical-align: middle; }
       tbody tr { cursor: pointer; }
       tbody tr:hover, tbody tr.active { background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       tbody tr.future { opacity: .45; }
-      .sub { font-size: .96rem; color: var(--csnet-muted); margin-top: 2px; }
+      .sub { font-size: .92rem; color: var(--csnet-muted); margin-top: 2px; }
       .ice { color: #38bdf8; font-weight: 600; }
-      .cop-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 1.05rem; background: color-mix(in srgb, currentColor 16%, transparent); }
-      @media (max-width: 520px) { .hide-sm { display: none; } }
+      .cop-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 1.02rem; background: color-mix(in srgb, currentColor 16%, transparent); }
+      @media (max-width: 520px) {
+        table { font-size: .9rem; }
+        th { font-size: .78rem; padding: 7px 3px; }
+        td { padding: 8px 3px; }
+        .sub { font-size: .78rem; }
+        .cop-pill { font-size: .88rem; padding: 2px 6px; }
+      }
       @media (max-width: 390px) { .hide-xs { display: none; } }
     `;
   }
@@ -4835,17 +5004,19 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
   content(hass) {
     const range = this._range(hass);
     const ids = this._ids();
-    const cur = this._config.currency || hass.config?.currency || "€";
-    const { items, totals, hasYoyData, hasCost } = this._buildSeries(hass, range);
-    if (!hasCost && this._metric === "cost") this._metric = "consumption";
-
+    const rawCur = this._config.currency || hass.config?.currency || "€";
+    const cur = this._config.currency || ({ EUR: "€", USD: "$", GBP: "£" }[rawCur] || rawCur);
     const hasPerUseElec = Boolean(ids.elecHeating || ids.elecDhw || ids.elecCooling);
     const hasPerUseHeat = Boolean(ids.heatHeating || ids.heatDhw || ids.heatCooling);
     const showZoneFilter = hasPerUseElec || hasPerUseHeat;
     if (!showZoneFilter && this._zone !== "all") this._zone = "all";
 
-    const showPrev = this._compare === "prev" || this._compare === "both";
-    const showYoy = this._compare === "yoy" || this._compare === "both";
+    const { items, totals, hasYoyData, hasCost } = this._buildSeries(hass, range, hasPerUseElec);
+    if (!hasCost && this._metric === "cost") this._metric = "consumption";
+
+    const isYear = this.activePeriod === "year";
+    const showPrev = !isYear && (this._compare === "prev" || this._compare === "both");
+    const showYoy = isYear ? this._compare !== "none" : (this._compare === "yoy" || this._compare === "both");
     const freeKwh = Math.max(0, totals.curH - totals.curE);
     const yoyYear = range.yoyStart.getFullYear();
 
@@ -4855,9 +5026,12 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         .join(" · ");
 
     const sel = this._selectedIdx !== null && items[this._selectedIdx] ? items[this._selectedIdx] : null;
+    const cmpLine = (lbl, dateStr, obj) =>
+      `<div class="sub">${escapeHtml(lbl)} (${escapeHtml(dateStr)}): ⚡ ${fmt(hass, obj.elec, 2)} kWh${hasCost && obj.cost !== null ? ` · 💶 ${fmt(hass, obj.cost, 2)} ${escapeHtml(cur)}` : ""} · 🔥 ${fmt(hass, obj.heat, 1)} kWh · 🌿 COP ${obj.cop !== null ? fmt(hass, obj.cop, 2) : "—"}${obj.temp !== null ? ` · 🌡️ ${fmt(hass, obj.temp, 1)} °C` : ""}</div>`;
+    const prevKey = this.activePeriod === "week" ? "kpi_prev_week" : this.activePeriod === "month" ? "kpi_prev_month" : "kpi_prev_period";
     const selBanner = sel
       ? `<div class="sel-banner">
-          <div><b>${escapeHtml(sel.dowFull)} ${escapeHtml(sel.dateStr)}</b>${sel.isToday ? ` <span class="badge-today">${escapeHtml(t(hass, "today"))}</span>` : ""}</div>
+          <div><b>${escapeHtml(sel.dowFull)} ${escapeHtml(sel.dateStr)}</b>${sel.isToday ? ` <span class="badge-today">${escapeHtml(t(hass, isYear ? "this_month" : "today"))}</span>` : ""}</div>
           <div class="sel-vals">
             <span class="elec">⚡ ${fmt(hass, sel.cur.elec, 2)} kWh</span>
             ${hasCost && sel.cur.cost !== null ? `<span class="cost">💶 <b>${fmt(hass, sel.cur.cost, 2)} ${escapeHtml(cur)}</b></span>` : ""}
@@ -4866,7 +5040,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
             ${sel.cur.temp !== null ? `<span>🌡️ ${fmt(hass, sel.cur.temp, 1)} °C</span>` : ""}
             ${sel.cur.defrosts > 0 ? `<span class="ice">❄️ ${escapeHtml(t(hass, "kpi_defrosts", { n: sel.cur.defrosts }))}</span>` : ""}
           </div>
-          ${showYoy && sel.yoy.hasData ? `<div class="sub">${escapeHtml(t(hass, "kpi_last_year", { y: yoyYear }))} (${escapeHtml(sel.yoyDateStr)}): ⚡ ${fmt(hass, sel.yoy.elec, 2)} kWh · 🔥 ${fmt(hass, sel.yoy.heat, 1)} kWh · 🌿 COP ${sel.yoy.cop !== null ? fmt(hass, sel.yoy.cop, 2) : "—"}</div>` : ""}
+          ${showPrev && sel.prev.hasData ? cmpLine(t(hass, prevKey), sel.prevDateStr, sel.prev) : ""}
+          ${showYoy && sel.yoy.hasData ? cmpLine(`${t(hass, "kpi_last_year")} (${yoyYear})`, sel.yoyDateStr, sel.yoy) : ""}
         </div>`
       : "";
 
@@ -4902,17 +5077,20 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     }
 
     const prevShort = t(hass, "kpi_prev_short");
-    const rows = (this.activePeriod === "week" ? items : [...items].reverse().filter((x) => !x.isFuture))
+    const rows = (this.activePeriod === "week" || isYear ? items : [...items].reverse().filter((x) => !x.isFuture))
       .map((it) => {
-        const subE = [showPrev ? `${prevShort}: ${fmt(hass, it.prev.elec, 2)}` : "", showYoy && hasYoyData ? `${yoyYear}: ${fmt(hass, it.yoy.elec, 2)}` : ""].filter(Boolean).join(" · ");
+        const decE = isYear ? 1 : 2;
+        const subE = [showPrev ? `${prevShort}: ${fmt(hass, it.prev.elec, decE)}` : "", showYoy && hasYoyData ? `${yoyYear}: ${fmt(hass, it.yoy.elec, decE)}` : ""].filter(Boolean).join(" · ");
         const subH = [showPrev ? `${prevShort}: ${fmt(hass, it.prev.heat, 1)}` : "", showYoy && hasYoyData ? `${yoyYear}: ${fmt(hass, it.yoy.heat, 1)}` : ""].filter(Boolean).join(" · ");
+        const subC = [showPrev && it.prev.cost !== null ? `${prevShort}: ${fmt(hass, it.prev.cost, 2)}` : "", showYoy && hasYoyData && it.yoy.cost !== null ? `${yoyYear}: ${fmt(hass, it.yoy.cost, 2)}` : ""].filter(Boolean).join(" · ");
+        const rowTitle = this.activePeriod === "week" || isYear ? it.dowFull : `${it.dowShort} ${it.dateStr}`;
         return `<tr class="${this._selectedIdx === it.idx ? "active" : ""}${it.isFuture ? " future" : ""}" data-i="${it.idx}">
-          <td><div>${escapeHtml(this.activePeriod === "week" ? it.dowFull : `${it.dowShort} ${it.dateStr}`)}${it.isToday ? ` <span class="badge-today">${escapeHtml(t(hass, "today"))}</span>` : ""}</div>${this.activePeriod === "week" ? `<div class="sub">${escapeHtml(it.dateStr)}</div>` : ""}</td>
-          <td class="num"><div class="elec">${it.isFuture ? "—" : `${fmt(hass, it.cur.elec, 2)} kWh`}</div>${subE ? `<div class="sub">${escapeHtml(subE)}</div>` : ""}</td>
+          <td><div>${escapeHtml(rowTitle)}${it.isToday ? ` <span class="badge-today">${escapeHtml(t(hass, isYear ? "this_month" : "today"))}</span>` : ""}</div>${this.activePeriod === "week" ? `<div class="sub">${escapeHtml(it.dateStr)}</div>` : ""}</td>
+          <td class="num"><div class="elec">${it.isFuture ? "—" : `${fmt(hass, it.cur.elec, decE)} kWh`}</div>${subE ? `<div class="sub">${escapeHtml(subE)}</div>` : ""}</td>
           <td class="num"><div class="heat">${it.isFuture ? "—" : `${fmt(hass, it.cur.heat, 1)} kWh`}</div>${subH ? `<div class="sub">${escapeHtml(subH)}</div>` : ""}</td>
           <td class="num"><span class="cop-pill ${this._copClass(it.cur.cop)}">${it.isFuture || it.cur.cop === null ? "—" : fmt(hass, it.cur.cop, 2)}</span></td>
           <td class="num hide-xs"><div>${it.isFuture || it.cur.temp === null ? "—" : `${fmt(hass, it.cur.temp, 1)} °C`}</div>${!it.isFuture && it.cur.defrosts > 0 ? `<div class="sub ice">❄️ ${it.cur.defrosts}</div>` : ""}</td>
-          ${hasCost ? `<td class="num hide-sm"><div class="cost">${it.isFuture || it.cur.cost === null ? "—" : `${fmt(hass, it.cur.cost, 2)} ${escapeHtml(cur)}`}</div></td>` : ""}
+          ${hasCost ? `<td class="num"><div class="cost">${it.isFuture || it.cur.cost === null ? "—" : `${fmt(hass, it.cur.cost, 2)} ${escapeHtml(cur)}`}</div>${subC ? `<div class="sub">${escapeHtml(subC)}</div>` : ""}</td>` : ""}
         </tr>`;
       })
       .join("");
@@ -4922,7 +5100,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
     return `${this.title(hass, "energy_kpi")}
       <div class="top-bar">
-        <div class="pills">${pill("week", "kpi_week")}${pill("14d", "kpi_14d")}${pill("30d", "kpi_30d")}${pill("month", "kpi_month")}</div>
+        <div class="pills">${pill("week", "kpi_week")}${pill("14d", "kpi_14d")}${pill("30d", "kpi_30d")}${pill("month", "kpi_month")}${pill("year", "kpi_year")}</div>
         <div class="nav">
           <button class="nav-btn" data-act="prev">◀</button>
           <span class="nav-lbl">${escapeHtml(range.label)}</span>
@@ -4939,10 +5117,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
           ${opt("combo", this._metric, "kpi_combo")}
         </select></div>
         <div class="fld"><label>${escapeHtml(t(hass, "kpi_compare"))}</label><select data-sel="compare">
-          ${opt("both", this._compare, "kpi_cmp_both")}
-          ${opt("prev", this._compare, "kpi_cmp_prev")}
-          ${opt("yoy", this._compare, "kpi_cmp_yoy")}
-          ${opt("none", this._compare, "kpi_cmp_none")}
+          ${isYear ? `${opt("yoy", this._compare === "none" ? "none" : "yoy", "kpi_cmp_yoy")}${opt("none", this._compare, "kpi_cmp_none")}` : `${opt("both", this._compare, "kpi_cmp_both")}${opt("prev", this._compare, "kpi_cmp_prev")}${opt("yoy", this._compare, "kpi_cmp_yoy")}${opt("none", this._compare, "kpi_cmp_none")}`}
         </select></div>
         ${showZoneFilter ? `<div class="fld"><label>${escapeHtml(t(hass, "kpi_use"))}</label><select data-sel="zone">
           ${opt("all", this._zone, "kpi_all")}
@@ -4976,22 +5151,23 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
           ${showYoy && totals.yoyAvgTemp !== null ? `<div class="kpi-sub">${yoyYear}: ${fmt(hass, totals.yoyAvgTemp, 1)} °C</div>` : ""}
         </div>
       </div>
+      ${this._data?.error ? `<div class="note">${escapeHtml(this._data.error)}</div>` : ""}
       ${this._renderChart(hass, items, range, hasYoyData, cur)}
       ${selBanner}
       ${splitHtml}
       <div class="tbl-wrap">
-        <div class="tbl-title">${escapeHtml(t(hass, "kpi_daily_details"))}</div>
-        <table>
+        <div class="tbl-title">${escapeHtml(t(hass, isYear ? "kpi_monthly_details" : "kpi_daily_details"))}</div>
+        <div class="tbl-scroll"><table>
           <thead><tr>
-            <th>${escapeHtml(t(hass, "kpi_day"))}</th>
+            <th>${escapeHtml(t(hass, isYear ? "kpi_month" : "kpi_day"))}</th>
             <th class="num">${escapeHtml(t(hass, "electricity"))}</th>
             <th class="num">${escapeHtml(t(hass, "heat"))}</th>
             <th class="num">${escapeHtml(t(hass, "cop"))}</th>
             <th class="num hide-xs">${escapeHtml(t(hass, "kpi_outdoor_short"))}</th>
-            ${hasCost ? `<th class="num hide-sm">${escapeHtml(t(hass, "kpi_cost"))}</th>` : ""}
+            ${hasCost ? `<th class="num">${escapeHtml(t(hass, "kpi_cost"))}</th>` : ""}
           </tr></thead>
           <tbody>${rows}</tbody>
-        </table>
+        </table></div>
       </div>`;
   }
 }

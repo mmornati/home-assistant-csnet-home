@@ -19,7 +19,7 @@ The cards find their entities themselves, so a card works as soon as you add it,
 | Energy signature | `custom:csnet-energy-signature-card` | Today's and tomorrow's electricity from the weather forecast, kWh per degree colder, 7-day average and base load |
 | Connection | `custom:csnet-connection-card` | Whether Home Assistant and the unit reach CSNet Manager: the last hours as timelines with the share of time connected, failed polls today and in a row, answer time, last data, last problem and why, the unit's last contact and Wi-Fi |
 | Alarms | `custom:csnet-alarm-history-card` | The last alarms in plain words, newest first and grouped: when, how often, where from, whether one is still going on, and the troubleshooting sheet |
-| Energy KPIs | `custom:csnet-energy-kpi-card` | Period KPIs (electricity, cost, heat, free kWh from air, average COP, outdoor temperature and defrosts), previous-period and year-over-year comparison chart, use breakdown and daily details table |
+| Energy KPIs | `custom:csnet-energy-kpi-card` | Period KPIs (electricity, cost, heat, free kWh from air, average COP, outdoor temperature and defrosts), previous-period and year-over-year comparison chart (`week`, `14d`, `30d`, `month`, `year`), use breakdown and daily/monthly details table |
 
 Tap any value to open its entity's details.
 
@@ -174,7 +174,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heating curve | `days` | Days of history drawn as dots (default 30, 0 for none); the last 3 days are coloured |
 | System health | `pressure_min`, `pressure_max` | Normal water pressure range of your installation, in bar. Outside it, the pressure is flagged. Without them the pressure is only shown |
 | Alarms | `max_items`, `group_minutes` | Lines shown (default 10); alarms of the same code closer than this many minutes make one line (default 30, 0 to never group) |
-| Energy KPIs | `period`, `heat_source`, `price`, `price_entity`, `legacy_price`, `defrosts_entity` | Default period (`week`, `14d`, `30d`, `month`); heat source (`csnet` or `unit_counter`); electricity price or price entity (else Energy dashboard price); fallback price for past days without price history; optional daily defrost counter (otherwise counted from the `defrost` binary sensor). Optional `elec_heating_entity`, `elec_dhw_entity`, `elec_cooling_entity`, `elec_standby_entity` unlock per-use electricity breakdown |
+| Energy KPIs | `period`, `heat_source`, `price`, `price_entity`, `legacy_price`, `defrosts_entity` | Default period (`week`, `14d`, `30d`, `month`, `year`); heat source (`csnet` or `unit_counter`); electricity price or price entity (else Energy dashboard price); fallback price for past days without price history; optional daily defrost counter (otherwise counted from the `defrost` binary sensor). Optional `elec_heating_entity`, `elec_dhw_entity`, `elec_cooling_entity`, `elec_standby_entity` provide measured per-use electricity (without them, per-use electricity is estimated proportionally from per-use heat) |
 
 Any entity a card uses can be replaced with `<role>_entity`, for example `outdoor_entity: sensor.my_weather_station`. The roles:
 
