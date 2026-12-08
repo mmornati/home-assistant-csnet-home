@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.5.1";
+const CARD_VERSION = "1.5.2";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -4710,15 +4710,19 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       if (showPrev && showYoy && !yoyAsLine) {
         const bw = Math.min(18, slotW * 0.25), gap = Math.min(3, slotW * 0.04), x0 = cx - (bw * 3 + gap * 2) / 2;
         bars += `<rect x="${x0}" y="${padT + cH - hy}" width="${bw}" height="${Math.max(0, hy)}" rx="3" class="bar-yoy"/>`;
+        if (vy > 0) bars += `<text x="${x0 + bw / 2}" y="${padT + cH - hy - 5}" text-anchor="middle" class="val-lbl val-yoy">${fmt(hass, vy, decLbl)}</text>`;
         bars += `<rect x="${x0 + bw + gap}" y="${padT + cH - hp}" width="${bw}" height="${Math.max(0, hp)}" rx="3" class="bar-prev"/>`;
+        if (vp > 0) bars += `<text x="${x0 + bw + gap + bw / 2}" y="${padT + cH - hp - 5}" text-anchor="middle" class="val-lbl val-ref">${fmt(hass, vp, decLbl)}</text>`;
         if (!it.isFuture) {
           bars += `<rect x="${x0 + (bw + gap) * 2}" y="${padT + cH - hc}" width="${bw}" height="${Math.max(0, hc)}" rx="3" class="${barCls}"/>`;
           if (vc > 0) bars += `<text x="${x0 + (bw + gap) * 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl">${fmt(hass, vc, decLbl)}</text>`;
         }
       } else if (showPrev || (showYoy && !yoyAsLine)) {
         const bw = Math.min(22, slotW * 0.34), gap = Math.min(4, slotW * 0.06);
-        const refH = showPrev ? hp : hy, refCls = showPrev ? "bar-prev" : "bar-yoy";
+        const refH = showPrev ? hp : hy, refV = showPrev ? vp : vy;
+        const refCls = showPrev ? "bar-prev" : "bar-yoy", refLbl = showPrev ? "val-ref" : "val-yoy";
         bars += `<rect x="${cx - bw - gap / 2}" y="${padT + cH - refH}" width="${bw}" height="${Math.max(0, refH)}" rx="3" class="${refCls}"/>`;
+        if (n <= 14 && refV > 0) bars += `<text x="${cx - bw / 2 - gap / 2}" y="${padT + cH - refH - 5}" text-anchor="middle" class="val-lbl ${refLbl}">${fmt(hass, refV, decLbl)}</text>`;
         if (!it.isFuture) {
           bars += `<rect x="${cx + gap / 2}" y="${padT + cH - hc}" width="${bw}" height="${Math.max(0, hc)}" rx="3" class="${barCls}"/>`;
           if (n <= 14 && vc > 0) bars += `<text x="${cx + gap / 2 + bw / 2}" y="${padT + cH - hc - 5}" text-anchor="middle" class="val-lbl">${fmt(hass, vc, decLbl)}</text>`;
@@ -4786,6 +4790,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       .today-ax { fill: var(--primary-color, var(--primary-text-color)); font-weight: 700; }
       .cop-ax { fill: var(--csnet-ok); }
       .val-lbl { font-size: 11.5px; fill: var(--primary-text-color); font-weight: 600; }
+      .val-ref { font-size: 10.5px; fill: var(--csnet-muted); font-weight: 500; }
+      .val-yoy { font-size: 10.5px; fill: var(--csnet-compressor); font-weight: 600; }
       .bar-g { cursor: pointer; transition: opacity .15s; }
       .bar-g:hover { opacity: .85; }
       .bar-g.sel rect:not([fill="transparent"]) { stroke: var(--primary-text-color); stroke-width: 1.5; }
