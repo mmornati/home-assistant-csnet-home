@@ -121,6 +121,7 @@ def test_card_file_ships_every_card_and_language():
         "csnet-energy-signature-card",
         "csnet-connection-card",
         "csnet-alarm-history-card",
+        "csnet-energy-kpi-card",
     ):
         assert f'"{tag}"' in source
     texts = source[source.index("const TEXTS = {") : source.index("function lang(")]
@@ -326,3 +327,18 @@ async def test_the_connection_sensor_is_a_role(hass: HomeAssistant):
     """The cards find the CSNet Manager connection sensor by its unique id."""
     _add(er.async_get(hass), "binary_sensor", "csnet_home-cloud-connection", "binary_sensor.renamed_link")
     assert dashboard_entities(hass)["unit"]["cloud_connection"] == "binary_sensor.renamed_link"
+
+
+async def test_per_use_heat_sensors_are_roles(hass: HomeAssistant):
+    """Per-use daily heat sensors are exposed as unit roles for the Energy KPIs card."""
+    registry = er.async_get(hass)
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_spaceheating", "sensor.heat_heating")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_dhw", "sensor.heat_dhw")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_spacecooling", "sensor.heat_cooling")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_swp", "sensor.heat_pool")
+
+    unit = dashboard_entities(hass)["unit"]
+    assert unit["server_heat_today_heating"] == "sensor.heat_heating"
+    assert unit["server_heat_today_dhw"] == "sensor.heat_dhw"
+    assert unit["server_heat_today_cooling"] == "sensor.heat_cooling"
+    assert unit["server_heat_today_pool"] == "sensor.heat_pool"
