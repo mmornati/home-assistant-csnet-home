@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.5.2";
+const CARD_VERSION = "1.5.5";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -4673,10 +4673,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         }
       });
       const leg = [
-        ["var(--csnet-heat)", `${t(hass, "heat")} (kWh)`],
-        ["var(--csnet-elec)", `${t(hass, "electricity")} (kWh)`],
-        ["var(--csnet-ok)", t(hass, "cop")],
-        ...(showYoy ? [["var(--csnet-compressor)", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), true]] : []),
+        ["#f97316", `${t(hass, "heat")} (kWh)`],
+        ["#d85a7f", `${t(hass, "electricity")} (kWh)`],
+        ["#22c55e", t(hass, "cop")],
+        ...(showYoy ? [["#6366f1", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), true]] : []),
       ];
       return `${legend(leg)}<svg viewBox="0 0 ${W} ${H}" class="chart">${grid}${bars}${yoyPts.length > 1 ? `<polyline points="${yoyPts.join(" ")}" class="yoy-line"/>` : ""}${linePts.length > 1 ? `<polyline points="${linePts.join(" ")}" class="cop-line"/>` : ""}${dots}${labels}</svg>`;
     }
@@ -4686,7 +4686,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const decLbl = this._metric === "cop" || this._metric === "cost" ? 2 : 1;
     const decAx = this._metric === "cop" || this._metric === "cost" ? 1 : 0;
     const barCls = { consumption: "bar-elec", heat: "bar-heat", cop: "bar-cop", cost: "bar-cost" }[this._metric];
-    const barColor = { consumption: "var(--csnet-elec)", heat: "var(--csnet-heat)", cop: "var(--csnet-ok)", cost: "var(--csnet-cool)" }[this._metric];
+    const barColor = { consumption: "#d85a7f", heat: "#f97316", cop: "#22c55e", cost: "#eab308" }[this._metric];
     const minTop = this._metric === "cop" ? 5 : this._metric === "cost" ? 1 : 2;
     const maxV = Math.max(minTop, ...items.map((x) => Math.max(getVal(x.cur), showPrev ? getVal(x.prev) : 0, showYoy ? getVal(x.yoy) : 0))) * 1.15;
 
@@ -4751,8 +4751,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const prevKey = this.activePeriod === "week" ? "kpi_prev_week" : this.activePeriod === "month" ? "kpi_prev_month" : "kpi_prev_period";
     const curKey = this.activePeriod === "week" ? "kpi_cur_week" : this.activePeriod === "month" ? "kpi_cur_month" : "kpi_cur_period";
     const leg = [
-      ...(showYoy ? [["var(--csnet-compressor)", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), yoyAsLine]] : []),
-      ...(showPrev ? [["var(--csnet-line)", t(hass, prevKey)]] : []),
+      ...(showYoy ? [["#6366f1", t(hass, "kpi_last_year", { y: range.yoyStart.getFullYear() }), yoyAsLine]] : []),
+      ...(showPrev ? [["rgba(148,163,184,.55)", t(hass, prevKey)]] : []),
       [barColor, `${t(hass, curKey)}${unit ? ` (${unit})` : ""}`],
     ];
     const hint = showYoy && !hasYoyData ? `<div class="note">${escapeHtml(t(hass, "kpi_yoy_hint", { r: range.yoyLabel }))}</div>` : "";
@@ -4763,70 +4763,70 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     return CHART_CSS + `
       .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
       .pills { display: flex; gap: 4px; background: color-mix(in srgb, var(--csnet-line) 45%, transparent); padding: 3px; border-radius: 10px; }
-      .pill { border: 0; background: transparent; color: var(--csnet-muted); padding: 6px 12px; border-radius: 8px; font-size: .92rem; font-weight: 500; cursor: pointer; }
+      .pill { border: 0; background: transparent; color: var(--csnet-muted); padding: 6px 12px; border-radius: 8px; font-size: .98rem; font-weight: 500; cursor: pointer; }
       .pill.on { background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
       .nav { display: flex; align-items: center; gap: 8px; }
-      .nav-btn { border: 1px solid var(--csnet-line); background: transparent; color: var(--primary-text-color); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .95rem; }
+      .nav-btn { border: 1px solid var(--csnet-line); background: transparent; color: var(--primary-text-color); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 1rem; }
       .nav-btn:disabled { opacity: .35; cursor: default; }
-      .nav-lbl { font-size: 1.02rem; font-weight: 600; min-width: 170px; text-align: center; }
+      .nav-lbl { font-size: 1.1rem; font-weight: 600; min-width: 170px; text-align: center; }
       .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
-      .fld label { display: block; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); margin-bottom: 4px; }
-      .fld select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--csnet-line); background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); font-size: .96rem; cursor: pointer; }
+      .fld label { display: block; font-size: .86rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); margin-bottom: 4px; }
+      .fld select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--csnet-line); background: var(--secondary-background-color, rgba(127,127,127,.08)); color: var(--primary-text-color); font-size: 1rem; cursor: pointer; }
       .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
       @media (max-width: 680px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
       .kpi { border: 1px solid var(--csnet-line); background: var(--secondary-background-color, rgba(127,127,127,.06)); border-radius: 12px; padding: 12px 14px; }
-      .kpi-lbl { font-size: .86rem; color: var(--csnet-muted); margin-bottom: 4px; }
-      .kpi-val { font-size: 1.48rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-      .kpi-val small { font-size: .9rem; font-weight: 500; opacity: .85; color: var(--csnet-muted); }
-      .kpi-sub { font-size: .84rem; color: var(--csnet-muted); margin-top: 3px; line-height: 1.35; }
-      .ok { color: var(--csnet-ok); } .warn { color: var(--csnet-warn); } .bad { color: var(--csnet-bad); }
-      .elec { color: var(--csnet-elec); font-weight: 600; } .heat { color: var(--csnet-heat); font-weight: 600; } .cost { color: var(--csnet-cool); font-weight: 600; }
+      .kpi-lbl { font-size: 1.05rem; color: var(--csnet-muted); margin-bottom: 4px; }
+      .kpi-val { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+      .kpi-val small { font-size: 1.05rem; font-weight: 500; opacity: .85; color: var(--csnet-muted); }
+      .kpi-sub { font-size: 1.02rem; color: var(--csnet-muted); margin-top: 3px; line-height: 1.35; }
+      .ok { color: #22c55e; } .warn { color: #f59e0b; } .bad { color: #ef4444; }
+      .elec { color: #d85a7f; font-weight: 600; } .heat { color: #f97316; font-weight: 600; } .cost { color: #ca8a04; font-weight: 600; }
       .delta { font-weight: 600; }
-      .legend { gap: 6px 16px; justify-content: center; font-size: .88rem; margin: 4px 0 8px; }
+      .legend { gap: 6px 16px; justify-content: center; font-size: .95rem; margin: 4px 0 8px; }
       .chart { width: 100%; height: auto; display: block; user-select: none; }
       .grid { stroke: var(--csnet-line); stroke-width: .7; stroke-dasharray: 3 3; }
-      .ax { font-size: 12.5px; fill: var(--csnet-muted); }
-      .ax-sub { font-size: 11px; fill: var(--csnet-muted); opacity: .8; }
+      .ax { font-size: 13.5px; fill: var(--csnet-muted); }
+      .ax-sub { font-size: 12px; fill: var(--csnet-muted); opacity: .8; }
       .today-ax { fill: var(--primary-color, var(--primary-text-color)); font-weight: 700; }
-      .cop-ax { fill: var(--csnet-ok); }
-      .val-lbl { font-size: 11.5px; fill: var(--primary-text-color); font-weight: 600; }
-      .val-ref { font-size: 10.5px; fill: var(--csnet-muted); font-weight: 500; }
-      .val-yoy { font-size: 10.5px; fill: var(--csnet-compressor); font-weight: 600; }
+      .cop-ax { fill: #22c55e; }
+      .val-lbl { font-size: 10.5px; fill: var(--primary-text-color); font-weight: 600; }
+      .val-ref { font-size: 9.5px; fill: var(--csnet-muted); font-weight: 500; }
+      .val-yoy { font-size: 9.5px; fill: #6366f1; font-weight: 600; }
       .bar-g { cursor: pointer; transition: opacity .15s; }
       .bar-g:hover { opacity: .85; }
       .bar-g.sel rect:not([fill="transparent"]) { stroke: var(--primary-text-color); stroke-width: 1.5; }
-      .bar-elec { fill: var(--csnet-elec); }
-      .bar-heat { fill: var(--csnet-heat); }
-      .bar-heat-bg { fill: color-mix(in srgb, var(--csnet-heat) 38%, transparent); stroke: var(--csnet-heat); stroke-width: 1; }
-      .bar-cop { fill: var(--csnet-ok); }
-      .bar-cost { fill: var(--csnet-cool); }
-      .bar-prev { fill: var(--csnet-line); }
-      .bar-yoy { fill: color-mix(in srgb, var(--csnet-compressor) 62%, transparent); }
-      .cop-line { fill: none; stroke: var(--csnet-ok); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-      .cop-dot { fill: var(--csnet-ok); stroke: var(--card-background-color); stroke-width: 1.5; cursor: pointer; }
-      .yoy-line { fill: none; stroke: var(--csnet-compressor); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; }
-      .yoy-dot { fill: var(--csnet-compressor); stroke: var(--card-background-color); stroke-width: 1.2; cursor: pointer; }
-      .sel-banner { margin-top: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--csnet-line); background: var(--secondary-background-color, rgba(127,127,127,.1)); font-size: .94rem; }
+      .bar-elec { fill: #d85a7f; }
+      .bar-heat { fill: #f97316; }
+      .bar-heat-bg { fill: rgba(249,115,22,.38); stroke: #f97316; stroke-width: 1; }
+      .bar-cop { fill: #22c55e; }
+      .bar-cost { fill: #eab308; }
+      .bar-prev { fill: rgba(148,163,184,.5); }
+      .bar-yoy { fill: rgba(99,102,241,.68); }
+      .cop-line { fill: none; stroke: #22c55e; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .cop-dot { fill: #22c55e; stroke: var(--card-background-color); stroke-width: 1.5; cursor: pointer; }
+      .yoy-line { fill: none; stroke: #6366f1; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; }
+      .yoy-dot { fill: #6366f1; stroke: var(--card-background-color); stroke-width: 1.2; cursor: pointer; }
+      .sel-banner { margin-top: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--csnet-line); background: var(--secondary-background-color, rgba(127,127,127,.1)); font-size: 1rem; }
       .sel-vals { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 5px; }
       .badge-today { font-size: .76rem; padding: 2px 7px; border-radius: 6px; margin-left: 5px; background: var(--primary-color, var(--csnet-heat)); color: #fff; font-weight: 600; }
       .split-box { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--secondary-background-color, rgba(127,127,127,.07)); }
-      .split-title { font-size: .9rem; font-weight: 600; color: var(--csnet-muted); margin-bottom: 8px; }
+      .split-title { font-size: .96rem; font-weight: 600; color: var(--csnet-muted); margin-bottom: 8px; }
       .split-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--csnet-line); gap: 1px; }
-      .sp-heat { background: var(--csnet-heat); } .sp-dhw { background: var(--csnet-elec); } .sp-cool { background: var(--csnet-cool); } .sp-stby { background: var(--csnet-muted); opacity: .6; }
-      .split-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; color: var(--csnet-muted); margin-top: 8px; }
+      .sp-heat { background: #f97316; } .sp-dhw { background: #3b82f6; } .sp-cool { background: #06b6d4; } .sp-stby { background: #94a3b8; }
+      .split-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .96rem; color: var(--csnet-muted); margin-top: 8px; }
       .split-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
       .tbl-wrap { margin-top: 16px; }
-      .tbl-title { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
-      table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
-      th { text-align: left; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); padding: 8px 6px; border-bottom: 1px solid var(--csnet-line); }
+      .tbl-title { font-size: 1.18rem; font-weight: 600; margin-bottom: 8px; }
+      table { width: 100%; border-collapse: collapse; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+      th { text-align: left; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: var(--csnet-muted); padding: 8px 6px; border-bottom: 1px solid var(--csnet-line); }
       th.num, td.num { text-align: right; white-space: nowrap; }
       td { padding: 10px 6px; border-bottom: 1px solid color-mix(in srgb, var(--csnet-line) 50%, transparent); vertical-align: middle; }
       tbody tr { cursor: pointer; }
       tbody tr:hover, tbody tr.active { background: var(--secondary-background-color, rgba(127,127,127,.08)); }
       tbody tr.future { opacity: .45; }
-      .sub { font-size: .82rem; color: var(--csnet-muted); margin-top: 2px; }
-      .ice { color: var(--csnet-cool); font-weight: 600; }
-      .cop-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: .9rem; background: color-mix(in srgb, currentColor 16%, transparent); }
+      .sub { font-size: .96rem; color: var(--csnet-muted); margin-top: 2px; }
+      .ice { color: #38bdf8; font-weight: 600; }
+      .cop-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 1.05rem; background: color-mix(in srgb, currentColor 16%, transparent); }
       @media (max-width: 520px) { .hide-sm { display: none; } }
       @media (max-width: 390px) { .hide-xs { display: none; } }
     `;
@@ -4859,14 +4859,14 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       ? `<div class="sel-banner">
           <div><b>${escapeHtml(sel.dowFull)} ${escapeHtml(sel.dateStr)}</b>${sel.isToday ? ` <span class="badge-today">${escapeHtml(t(hass, "today"))}</span>` : ""}</div>
           <div class="sel-vals">
-            <span class="elec">${fmt(hass, sel.cur.elec, 2)} kWh</span>
-            ${hasCost && sel.cur.cost !== null ? `<span class="cost"><b>${fmt(hass, sel.cur.cost, 2)} ${escapeHtml(cur)}</b></span>` : ""}
-            <span class="heat">${fmt(hass, sel.cur.heat, 2)} kWh</span>
-            <span>COP <b class="${this._copClass(sel.cur.cop)}">${sel.cur.cop !== null ? fmt(hass, sel.cur.cop, 2) : "—"}</b></span>
-            ${sel.cur.temp !== null ? `<span>${fmt(hass, sel.cur.temp, 1)} °C</span>` : ""}
+            <span class="elec">⚡ ${fmt(hass, sel.cur.elec, 2)} kWh</span>
+            ${hasCost && sel.cur.cost !== null ? `<span class="cost">💶 <b>${fmt(hass, sel.cur.cost, 2)} ${escapeHtml(cur)}</b></span>` : ""}
+            <span class="heat">🔥 ${fmt(hass, sel.cur.heat, 2)} kWh</span>
+            <span>🌿 COP <b class="${this._copClass(sel.cur.cop)}">${sel.cur.cop !== null ? fmt(hass, sel.cur.cop, 2) : "—"}</b></span>
+            ${sel.cur.temp !== null ? `<span>🌡️ ${fmt(hass, sel.cur.temp, 1)} °C</span>` : ""}
             ${sel.cur.defrosts > 0 ? `<span class="ice">❄️ ${escapeHtml(t(hass, "kpi_defrosts", { n: sel.cur.defrosts }))}</span>` : ""}
           </div>
-          ${showYoy && sel.yoy.hasData ? `<div class="sub">${escapeHtml(t(hass, "kpi_last_year", { y: yoyYear }))} (${escapeHtml(sel.yoyDateStr)}): ${fmt(hass, sel.yoy.elec, 2)} kWh · ${fmt(hass, sel.yoy.heat, 1)} kWh · COP ${sel.yoy.cop !== null ? fmt(hass, sel.yoy.cop, 2) : "—"}</div>` : ""}
+          ${showYoy && sel.yoy.hasData ? `<div class="sub">${escapeHtml(t(hass, "kpi_last_year", { y: yoyYear }))} (${escapeHtml(sel.yoyDateStr)}): ⚡ ${fmt(hass, sel.yoy.elec, 2)} kWh · 🔥 ${fmt(hass, sel.yoy.heat, 1)} kWh · 🌿 COP ${sel.yoy.cop !== null ? fmt(hass, sel.yoy.cop, 2) : "—"}</div>` : ""}
         </div>`
       : "";
 
@@ -4892,10 +4892,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
             ${pS > 0 ? `<div style="width:${pS}%" class="sp-stby"></div>` : ""}
           </div>
           <div class="split-leg">
-            ${vH > 0.01 ? `<span><i style="background:var(--csnet-heat)"></i>${escapeHtml(t(hass, "kpi_heating"))}: <b>${fmt(hass, vH, 1)} kWh</b> (${fmt(hass, pH, 0)}%)</span>` : ""}
-            ${vD > 0.01 ? `<span><i style="background:var(--csnet-elec)"></i>${escapeHtml(t(hass, "hot_water"))}: <b>${fmt(hass, vD, 1)} kWh</b> (${fmt(hass, pD, 0)}%)</span>` : ""}
-            ${vC > 0.01 ? `<span><i style="background:var(--csnet-cool)"></i>${escapeHtml(t(hass, "kpi_cooling"))}: <b>${fmt(hass, vC, 1)} kWh</b> (${fmt(hass, pC, 0)}%)</span>` : ""}
-            ${vS > 0.01 ? `<span><i style="background:var(--csnet-muted)"></i>${escapeHtml(t(hass, "kpi_standby"))}: <b>${fmt(hass, vS, 2)} kWh</b> (${fmt(hass, pS, 0)}%)</span>` : ""}
+            ${vH > 0.01 ? `<span><i style="background:#f97316"></i>${escapeHtml(t(hass, "kpi_heating"))}: <b>${fmt(hass, vH, 1)} kWh</b> (${fmt(hass, pH, 0)}%)</span>` : ""}
+            ${vD > 0.01 ? `<span><i style="background:#3b82f6"></i>${escapeHtml(t(hass, "hot_water"))}: <b>${fmt(hass, vD, 1)} kWh</b> (${fmt(hass, pD, 0)}%)</span>` : ""}
+            ${vC > 0.01 ? `<span><i style="background:#06b6d4"></i>${escapeHtml(t(hass, "kpi_cooling"))}: <b>${fmt(hass, vC, 1)} kWh</b> (${fmt(hass, pC, 0)}%)</span>` : ""}
+            ${vS > 0.01 ? `<span><i style="background:#94a3b8"></i>${escapeHtml(t(hass, "kpi_standby"))}: <b>${fmt(hass, vS, 2)} kWh</b> (${fmt(hass, pS, 0)}%)</span>` : ""}
           </div>
         </div>`;
       }
@@ -4953,24 +4953,24 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       </div>
       <div class="kpis">
         <div class="kpi" ${ids.elecTotal ? `data-entity="${escapeHtml(ids.elecTotal)}"` : ""}>
-          <div class="kpi-lbl">${escapeHtml(t(hass, "electricity"))}</div>
+          <div class="kpi-lbl">⚡ ${escapeHtml(t(hass, "electricity"))}</div>
           <div class="kpi-val elec">${fmt(hass, totals.curE, 1)} <small>kWh</small></div>
           ${hasCost && totals.curCost !== null ? `<div class="kpi-sub"><b class="cost">${fmt(hass, totals.curCost, 2)} ${escapeHtml(cur)}</b>${totals.avgPrice !== null ? ` (${fmt(hass, totals.avgPrice, 3)} ${escapeHtml(cur)}/kWh)` : ""}</div>` : ""}
           <div class="kpi-sub">${kpiDelta(totals.curE, totals.prevE, totals.yoyE, true)}</div>
         </div>
         <div class="kpi" ${ids.heatTotal ? `data-entity="${escapeHtml(ids.heatTotal)}"` : ""}>
-          <div class="kpi-lbl">${escapeHtml(t(hass, "heat"))}</div>
+          <div class="kpi-lbl">🔥 ${escapeHtml(t(hass, "heat"))}</div>
           <div class="kpi-val heat">${fmt(hass, totals.curH, 1)} <small>kWh</small></div>
           <div class="kpi-sub">${escapeHtml(t(hass, "kpi_free_air", { v: fmt(hass, freeKwh, 0) }))}</div>
           <div class="kpi-sub">${kpiDelta(totals.curH, totals.prevH, totals.yoyH, false)}</div>
         </div>
         <div class="kpi">
-          <div class="kpi-lbl">${escapeHtml(t(hass, "kpi_cop_avg"))}</div>
+          <div class="kpi-lbl">🌿 ${escapeHtml(t(hass, "kpi_cop_avg"))}</div>
           <div class="kpi-val ${this._copClass(totals.curCop)}">${totals.curCop !== null ? fmt(hass, totals.curCop, 2) : "—"}</div>
           <div class="kpi-sub">${kpiDelta(totals.curCop, totals.prevCop, totals.yoyCop, false)}</div>
         </div>
         <div class="kpi" ${ids.outdoor ? `data-entity="${escapeHtml(ids.outdoor)}"` : ""}>
-          <div class="kpi-lbl">${escapeHtml(t(hass, "outdoor"))}</div>
+          <div class="kpi-lbl">🌡️ ${escapeHtml(t(hass, "outdoor"))}</div>
           <div class="kpi-val">${totals.avgTemp !== null ? `${fmt(hass, totals.avgTemp, 1)} <small>°C</small>` : "—"}</div>
           ${(ids.defrosts || ids.defrostBinary) ? `<div class="kpi-sub">❄️ ${escapeHtml(t(hass, "kpi_defrosts", { n: totals.defrosts }))}</div>` : ""}
           ${showYoy && totals.yoyAvgTemp !== null ? `<div class="kpi-sub">${yoyYear}: ${fmt(hass, totals.yoyAvgTemp, 1)} °C</div>` : ""}
