@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import voluptuous as vol
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
@@ -289,6 +290,46 @@ def _card_language(hass: HomeAssistant) -> dict[str, str]:
     return {"language": language} if language in CARD_LANGUAGES and language != "auto" else {}
 
 
+async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> None:
+    """Keep a storage-mode Lovelace resource pointing at the current card version.
+
+    ``add_extra_js_url`` loads the cards from the initial HTML page, which mobile
+    WebViews (Android Companion App) may cache aggressively. Keeping a matching
+    storage resource ensures Lovelace always awaits the current version.
+    """
+    lovelace = hass.data.get("lovelace")
+    resources = getattr(lovelace, "resources", None) if lovelace is not None else None
+    if resources is None and isinstance(lovelace, Mapping):
+        resources = lovelace.get("resources")
+    if resources is None or not hasattr(resources, "async_create_item"):
+        return
+
+    try:
+        if not getattr(resources, "loaded", True):
+            await resources.async_load()
+            resources.loaded = True
+
+        base_url = f"{FRONTEND_URL}/{CARDS_FILE}"
+        target_url = f"{base_url}?v={version}"
+        existing = [
+            item
+            for item in (resources.async_items() or [])
+            if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)
+        ]
+
+        if existing:
+            first = existing[0]
+            if first.get("url") != target_url or first.get("type") != "module":
+                await resources.async_update_item(first["id"], {"res_type": "module", "url": target_url})
+            if hasattr(resources, "async_delete_item"):
+                for duplicate in existing[1:]:
+                    await resources.async_delete_item(duplicate["id"])
+        else:
+            await resources.async_create_item({"res_type": "module", "url": target_url})
+    except Exception as err:  # pylint: disable=broad-except
+        _LOGGER.debug("Could not sync Lovelace resource for %s: %s", DOMAIN, err)
+
+
 async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
     """Serve the cards, load them in the browsers and register the websocket command; once per start."""
     if hass.data.get(_REGISTERED):
@@ -314,3 +355,12 @@ async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
     await hass.http.async_register_static_paths([StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), True)])
     # the version makes browsers fetch the new file after an update
     add_extra_js_url(hass, f"{FRONTEND_URL}/{CARDS_FILE}?v={version}")
+
+    if hass.data.get("lovelace") is not None:
+        await _async_sync_lovelace_resource(hass, version)
+    else:
+
+        async def _on_started(_event) -> None:
+            await _async_sync_lovelace_resource(hass, version)
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)

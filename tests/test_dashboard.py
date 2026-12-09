@@ -326,3 +326,44 @@ async def test_the_connection_sensor_is_a_role(hass: HomeAssistant):
     """The cards find the CSNet Manager connection sensor by its unique id."""
     _add(er.async_get(hass), "binary_sensor", "csnet_home-cloud-connection", "binary_sensor.renamed_link")
     assert dashboard_entities(hass)["unit"]["cloud_connection"] == "binary_sensor.renamed_link"
+
+
+async def test_sync_lovelace_resource_creates_updates_and_deduplicates(hass: HomeAssistant):
+    """Storage-mode Lovelace resource is created, updated on version bump, and deduplicated."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL, _async_sync_lovelace_resource  # pylint: disable=import-outside-toplevel
+
+    items: list[dict] = []
+
+    class _FakeResources:
+        loaded = False
+
+        async def async_load(self):
+            self.loaded = True
+
+        def async_items(self):
+            return list(items)
+
+        async def async_create_item(self, data):
+            items.append({"id": f"id-{len(items) + 1}", "type": data["res_type"], "url": data["url"]})
+
+        async def async_update_item(self, item_id, data):
+            for item in items:
+                if item["id"] == item_id:
+                    item["type"] = data["res_type"]
+                    item["url"] = data["url"]
+
+        async def async_delete_item(self, item_id):
+            items[:] = [item for item in items if item["id"] != item_id]
+
+    resources = _FakeResources()
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _async_sync_lovelace_resource(hass, "2.26.1")
+    assert resources.loaded is True
+    assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.26.1"}]
+
+    items.append({"id": "dup-1", "type": "module", "url": f"http://example.local:8123{FRONTEND_URL}/{CARDS_FILE}"})
+    await _async_sync_lovelace_resource(hass, "2.27.0")
+    assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
