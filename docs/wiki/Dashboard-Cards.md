@@ -174,7 +174,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heating curve | `days` | Days of history drawn as dots (default 30, 0 for none); the last 3 days are coloured |
 | System health | `pressure_min`, `pressure_max` | Normal water pressure range of your installation, in bar. Outside it, the pressure is flagged. Without them the pressure is only shown |
 | Alarms | `max_items`, `group_minutes` | Lines shown (default 10); alarms of the same code closer than this many minutes make one line (default 30, 0 to never group) |
-| Energy KPIs | `period`, `heat_source`, `price`, `price_entity`, `legacy_price`, `defrosts_entity` | Default period (`week`, `14d`, `30d`, `month`, `year`); heat source (`csnet` or `unit_counter`); electricity price or price entity (else Energy dashboard price); fallback price for past days without price history; optional daily defrost counter (otherwise counted from the `defrost` binary sensor). Optional `elec_heating_entity`, `elec_dhw_entity`, `elec_cooling_entity`, `elec_standby_entity` provide measured per-use electricity (without them, per-use electricity is estimated proportionally from per-use heat) |
+| Energy KPIs | `period`, `heat_source`, `price`, `price_entity`, `legacy_price`, `defrosts_entity` | Default period (`week`, `14d`, `30d`, `month`, `year`); heat source (`csnet` or `unit_counter`); electricity price or price entity (else Energy dashboard price); fallback price for past days without price history; optional daily defrost counter (otherwise counted from the `defrost` binary sensor). Optional `elec_heating_entity`, `elec_dhw_entity`, `elec_cooling_entity`, `elec_standby_entity` override per-use electricity (without them, per-use electricity and COP are derived from the integration's daily HVAC and DHW COP sensors, whether metered or estimated) |
 
 Any entity a card uses can be replaced with `<role>_entity`, for example `outdoor_entity: sensor.my_weather_station`. The roles:
 
@@ -185,7 +185,8 @@ Any entity a card uses can be replaced with `<role>_entity`, for example `outdoo
 | `energy_today`, `heat_today` | Daily consumption and heat (estimated) |
 | `server_heat_today` / `_yesterday` / `_month`, `server_heat_today_heating` / `_cooling` / `_dhw` / `_pool`, `server_electricity_yesterday` / `_month` | Heat today (total and per use), yesterday and this month (recorded by CSNet or calculated, as chosen in the settings); electricity of yesterday and the month (your meter, or the estimate) |
 | `cop_today`, `cop_yesterday`, `cop_month`, `cop_last_month` | COP from your electricity meter |
-| `unit_heat_today` / `_yesterday` / `_month`, `unit_cop_today` / `_yesterday` / `_month` / `_last_month` | Heat and COPs from the unit's own heat counter |
+| `unit_heat_today` / `_yesterday` / `_month`, `unit_heat_today_heating` / `_cooling` / `_dhw` / `_pool`, `unit_cop_today` / `_yesterday` / `_month` / `_last_month` | Heat (total and per use) and COPs from the unit's own heat counter |
+| `daily_cop_hvac`, `daily_cop_dhw` | Daily heating/cooling and hot-water COP sensors (metered or estimated) |
 | `water_out`, `water_in`, `water_target`, `water_c2`, `water_flow`, `water_pressure`, `mix_valve` | Water side |
 | `outdoor`, `outdoor_average` | Outdoor temperature, and the average the unit uses for its curves |
 | `cloud_connection` | The CSNet Manager connection sensor |

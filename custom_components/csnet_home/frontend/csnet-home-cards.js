@@ -3857,6 +3857,10 @@ function heatSourceField(withBoth = true) {
 /** Roles the unit's own heat counter replaces, when a card shows its heat and COPs. */
 const UNIT_COUNTER_ROLES = {
   server_heat_today: "unit_heat_today",
+  server_heat_today_heating: "unit_heat_today_heating",
+  server_heat_today_cooling: "unit_heat_today_cooling",
+  server_heat_today_dhw: "unit_heat_today_dhw",
+  server_heat_today_pool: "unit_heat_today_pool",
   server_heat_yesterday: "unit_heat_yesterday",
   server_heat_month: "unit_heat_month",
   cop_today: "unit_cop_today",
@@ -4439,8 +4443,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
   _ids() {
     const unit = this.unit;
+    const csnet = this.unitFor("csnet");
     const c = this._config || {};
-    const isCounter = this.heatSource === "unit_counter";
     return {
       elecTotal: electricityEntity(unit),
       elecToday: unit.energy_today,
@@ -4451,9 +4455,14 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       elecCooling: c.elec_cooling_entity || null,
       elecStandby: c.elec_standby_entity || null,
       heatTotal: unit.server_heat_today,
-      heatHeating: isCounter ? null : (unit.server_heat_today_heating || null),
-      heatDhw: isCounter ? null : (unit.server_heat_today_dhw || null),
-      heatCooling: isCounter ? null : (unit.server_heat_today_cooling || null),
+      heatHeating: unit.server_heat_today_heating || null,
+      heatDhw: unit.server_heat_today_dhw || null,
+      heatCooling: unit.server_heat_today_cooling || null,
+      csnetHeatHeating: csnet.server_heat_today_heating || null,
+      csnetHeatDhw: csnet.server_heat_today_dhw || null,
+      csnetHeatCooling: csnet.server_heat_today_cooling || null,
+      dailyCopHvac: unit.daily_cop_hvac || csnet.cop_today_estimated || null,
+      dailyCopDhw: unit.daily_cop_dhw || null,
       outdoor: unit.outdoor || null,
       defrosts: c.defrosts_entity || null,
       defrostBinary: unit.defrost || null,
@@ -4485,11 +4494,17 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       ids.heatHeating,
       ids.heatDhw,
       ids.heatCooling,
+      ids.csnetHeatHeating,
+      ids.csnetHeatDhw,
+      ids.csnetHeatCooling,
       ids.outdoor,
       ids.defrosts,
       priceStatId,
     ].filter(Boolean);
 
+    const hasExtElec = Boolean(ids.elecHeating || ids.elecDhw || ids.elecCooling);
+    const isCounter = this.heatSource === "unit_counter";
+    const copIds = !hasExtElec ? [ids.dailyCopHvac, ids.dailyCopDhw].filter(Boolean) : [];
     const isYear = this.activePeriod === "year";
     const keyOf = (ms) => (isYear ? this._monthKey(new Date(ms)) : this._dateKey(new Date(ms)));
     const byDay = {};
@@ -4498,13 +4513,22 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       (byDay[dk] = {
         elec_all: 0, elec_heat: 0, elec_dhw: 0, elec_cool: 0, elec_stby: 0,
         heat_all: 0, heat_heat: 0, heat_dhw: 0, heat_cool: 0,
+        cs_heat: 0, cs_dhw: 0, cs_cool: 0,
         temp: null, defrosts: 0, price: null, hasData: false,
       });
     const pos = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
-    const ingest = (res, includeDefrost = true) => {
+    const ingest = (res, includeDefrost = true, targetMap = byDay, kFn = keyOf) => {
+      const getSlot = (dk) =>
+        targetMap[dk] ||
+        (targetMap[dk] = {
+          elec_all: 0, elec_heat: 0, elec_dhw: 0, elec_cool: 0, elec_stby: 0,
+          heat_all: 0, heat_heat: 0, heat_dhw: 0, heat_cool: 0,
+          cs_heat: 0, cs_dhw: 0, cs_cool: 0,
+          temp: null, defrosts: 0, price: null, hasData: false,
+        });
       const readSeries = (id, fn) => {
         if (!id) return;
-        for (const pt of res?.[id] || []) fn(ensure(keyOf(pt.start)), pt);
+        for (const pt of res?.[id] || []) fn(getSlot(kFn(pt.start)), pt);
       };
       readSeries(ids.elecTotal, (o, p) => { o.elec_all = pos(p.change); if (o.elec_all > 0) o.hasData = true; });
       readSeries(ids.elecHeating, (o, p) => { o.elec_heat = pos(p.change); });
@@ -4515,10 +4539,57 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       readSeries(ids.heatHeating, (o, p) => { o.heat_heat = pos(p.change); });
       readSeries(ids.heatDhw, (o, p) => { o.heat_dhw = pos(p.change); });
       readSeries(ids.heatCooling, (o, p) => { o.heat_cool = pos(p.change); });
+      readSeries(ids.csnetHeatHeating, (o, p) => { o.cs_heat = pos(p.change); });
+      readSeries(ids.csnetHeatDhw, (o, p) => { o.cs_dhw = pos(p.change); });
+      readSeries(ids.csnetHeatCooling, (o, p) => { o.cs_cool = pos(p.change); });
       readSeries(ids.outdoor, (o, p) => { if (Number.isFinite(p.mean)) o.temp = p.mean; });
       readSeries(priceStatId, (o, p) => { if (Number.isFinite(p.mean) && p.mean >= 0) o.price = p.mean; });
       if (includeDefrost) {
         readSeries(ids.defrosts, (o, p) => { if (Number.isFinite(p.max) && p.max > 0 && Number.isFinite(p.mean) && p.mean >= 0.01) o.defrosts = Math.round(p.max); });
+      }
+    };
+
+    const eodCopMap = (res, id) => {
+      const out = {};
+      if (!id) return out;
+      for (const pt of res?.[id] || []) {
+        if (!Number.isFinite(pt.mean) || pt.mean < 0.5 || pt.mean > 15) continue;
+        const d = new Date(pt.start);
+        const dk = this._dateKey(d);
+        const hr = d.getHours();
+        const prev = out[dk];
+        if (!prev || hr >= prev.hr) out[dk] = { hr, val: pt.mean };
+      }
+      return out;
+    };
+
+    const applyDailySplit = (o, copHvac, copDhw) => {
+      if (isCounter && o.heat_all > 0 && o.heat_heat + o.heat_dhw + o.heat_cool <= 0.01) {
+        const csSum = o.cs_heat + o.cs_dhw + o.cs_cool;
+        if (csSum > 0) {
+          o.heat_heat = o.heat_all * (o.cs_heat / csSum);
+          o.heat_dhw = o.heat_all * (o.cs_dhw / csSum);
+          o.heat_cool = o.heat_all * (o.cs_cool / csSum);
+        }
+      }
+      if (!hasExtElec && copIds.length) {
+        const hvacHeat = o.cs_heat + o.cs_cool;
+        const eHvac = hvacHeat > 0 && copHvac > 0 ? hvacHeat / copHvac : 0;
+        const eDhw = o.cs_dhw > 0 && copDhw > 0 ? o.cs_dhw / copDhw : 0;
+        let eHeat = eHvac > 0 && hvacHeat > 0 ? eHvac * (o.cs_heat / hvacHeat) : 0;
+        let eCool = eHvac > 0 && hvacHeat > 0 ? eHvac * (o.cs_cool / hvacHeat) : 0;
+        let eD = eDhw;
+        const sumE = eHeat + eCool + eD;
+        if (o.elec_all > 0 && sumE > o.elec_all * 1.05) {
+          const f = o.elec_all / sumE;
+          eHeat *= f;
+          eCool *= f;
+          eD *= f;
+        }
+        o.elec_heat = eHeat;
+        o.elec_cool = eCool;
+        o.elec_dhw = eD;
+        o.elec_stby = Math.max(0, o.elec_all - eHeat - eCool - eD);
       }
     };
 
@@ -4536,6 +4607,42 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
           : Promise.resolve({}),
       ]);
       ingest(resMonths, false);
+      if (isCounter) {
+        for (const o of Object.values(byDay)) {
+          if (o.heat_all > 0 && o.heat_heat + o.heat_dhw + o.heat_cool <= 0.01) {
+            const csSum = o.cs_heat + o.cs_dhw + o.cs_cool;
+            if (csSum > 0) {
+              o.heat_heat = o.heat_all * (o.cs_heat / csSum);
+              o.heat_dhw = o.heat_all * (o.cs_dhw / csSum);
+              o.heat_cool = o.heat_all * (o.cs_cool / csSum);
+            }
+          }
+        }
+      }
+      if (!hasExtElec && copIds.length) {
+        const activeMonths = Object.keys(byDay).filter((k) => byDay[k].hasData).sort();
+        if (activeMonths.length) {
+          const [fy, fm] = activeMonths[0].split("-").map(Number);
+          const firstMs = new Date(fy, fm - 1, 1).getTime();
+          const dayIds = [ids.elecTotal, ids.csnetHeatHeating, ids.csnetHeatDhw, ids.csnetHeatCooling].filter(Boolean);
+          const [resDaily, resCopH] = await Promise.all([
+            statistics(hass, dayIds, firstMs, "day", ["change"], yEndMs),
+            statistics(hass, copIds, firstMs, "hour", ["mean"], yEndMs),
+          ]);
+          const dailyTmp = {};
+          ingest(resDaily, false, dailyTmp, (ms) => this._dateKey(new Date(ms)));
+          const cHvac = eodCopMap(resCopH, ids.dailyCopHvac);
+          const cDhw = eodCopMap(resCopH, ids.dailyCopDhw);
+          for (const [dk, d] of Object.entries(dailyTmp)) {
+            applyDailySplit(d, cHvac[dk]?.val || 0, cDhw[dk]?.val || 0);
+            const m = ensure(dk.slice(0, 7));
+            m.elec_heat += d.elec_heat;
+            m.elec_dhw += d.elec_dhw;
+            m.elec_cool += d.elec_cool;
+            m.elec_stby += d.elec_stby;
+          }
+        }
+      }
       let todayDefrostStat = 0;
       if (ids.defrosts) {
         for (const pt of resDefDays?.[ids.defrosts] || []) {
@@ -4554,16 +4661,26 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     }
 
     const curStartMs = this._addDays(range.prevStart, -1).getTime();
-    const curEndMs = Math.min(Date.now(), this._addDays(range.curEnd, 1).getTime());
-    const [resCur, resYoy, defrostPeriods] = await Promise.all([
-      statistics(hass, statIds, curStartMs, "day", ["change", "mean", "max"], this._addDays(range.curEnd, 1).getTime()),
-      statistics(hass, statIds, this._addDays(range.yoyStart, -1).getTime(), "day", ["change", "mean", "max"], this._addDays(range.yoyEnd, 1).getTime()),
+    const curEndAllMs = this._addDays(range.curEnd, 1).getTime();
+    const curEndMs = Math.min(Date.now(), curEndAllMs);
+    const yoyStartMs = this._addDays(range.yoyStart, -1).getTime();
+    const yoyEndMs = this._addDays(range.yoyEnd, 1).getTime();
+    const [resCur, resYoy, resCopCur, resCopYoy, defrostPeriods] = await Promise.all([
+      statistics(hass, statIds, curStartMs, "day", ["change", "mean", "max"], curEndAllMs),
+      statistics(hass, statIds, yoyStartMs, "day", ["change", "mean", "max"], yoyEndMs),
+      copIds.length ? statistics(hass, copIds, curStartMs, "hour", ["mean"], curEndAllMs) : Promise.resolve({}),
+      copIds.length ? statistics(hass, copIds, yoyStartMs, "hour", ["mean"], yoyEndMs) : Promise.resolve({}),
       !ids.defrosts && ids.defrostBinary && curStartMs < curEndMs
         ? onPeriods(hass, [ids.defrostBinary], Math.max(curStartMs, range.curStart.getTime()), curEndMs).catch(() => ({}))
         : Promise.resolve({}),
     ]);
     ingest(resYoy);
     ingest(resCur);
+    const copHvacAll = { ...eodCopMap(resCopYoy, ids.dailyCopHvac), ...eodCopMap(resCopCur, ids.dailyCopHvac) };
+    const copDhwAll = { ...eodCopMap(resCopYoy, ids.dailyCopDhw), ...eodCopMap(resCopCur, ids.dailyCopDhw) };
+    for (const [dk, o] of Object.entries(byDay)) {
+      applyDailySplit(o, copHvacAll[dk]?.val || 0, copDhwAll[dk]?.val || 0);
+    }
     if (!ids.defrosts && ids.defrostBinary && defrostPeriods?.[ids.defrostBinary]) {
       for (const [fromMs] of defrostPeriods[ids.defrostBinary]) {
         const o = ensure(this._dateKey(new Date(fromMs)));
@@ -4583,7 +4700,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
   _liveDay(hass, raw, isToday) {
     const base = raw
       ? { ...raw }
-      : { elec_all: 0, elec_heat: 0, elec_dhw: 0, elec_cool: 0, elec_stby: 0, heat_all: 0, heat_heat: 0, heat_dhw: 0, heat_cool: 0, temp: null, defrosts: 0, price: null, hasData: false };
+      : { elec_all: 0, elec_heat: 0, elec_dhw: 0, elec_cool: 0, elec_stby: 0, heat_all: 0, heat_heat: 0, heat_dhw: 0, heat_cool: 0, cs_heat: 0, cs_dhw: 0, cs_cool: 0, temp: null, defrosts: 0, price: null, hasData: false };
     if (!isToday) return base;
     const ids = this._ids();
     const upd = (key, id, mark) => {
@@ -4603,6 +4720,35 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     upd("heat_heat", ids.heatHeating);
     upd("heat_dhw", ids.heatDhw);
     upd("heat_cool", ids.heatCooling);
+    upd("cs_heat", ids.csnetHeatHeating);
+    upd("cs_dhw", ids.csnetHeatDhw);
+    upd("cs_cool", ids.csnetHeatCooling);
+    const hasExtElec = Boolean(ids.elecHeating || ids.elecDhw || ids.elecCooling);
+    if (!hasExtElec) {
+      const copElec = (id) => {
+        const attrs = stateOf(hass, id)?.attributes;
+        return maybeNumber(attrs?.electricity_today_kwh ?? attrs?.electricity_kwh);
+      };
+      const hvacE = copElec(ids.dailyCopHvac);
+      const dhwE = copElec(ids.dailyCopDhw);
+      if (hvacE !== null && hvacE >= 0) {
+        const hvacH = base.cs_heat + base.cs_cool;
+        base.elec_heat = hvacH > 0 ? hvacE * (base.cs_heat / hvacH) : hvacE;
+        base.elec_cool = hvacH > 0 ? hvacE * (base.cs_cool / hvacH) : 0;
+      }
+      if (dhwE !== null && dhwE >= 0) base.elec_dhw = dhwE;
+      if (hvacE !== null || dhwE !== null) {
+        base.elec_stby = Math.max(0, base.elec_all - base.elec_heat - base.elec_dhw - base.elec_cool);
+      }
+    }
+    if (this.heatSource === "unit_counter" && base.heat_all > 0 && base.heat_heat + base.heat_dhw + base.heat_cool <= 0.01) {
+      const csSum = base.cs_heat + base.cs_dhw + base.cs_cool;
+      if (csSum > 0) {
+        base.heat_heat = base.heat_all * (base.cs_heat / csSum);
+        base.heat_dhw = base.heat_all * (base.cs_dhw / csSum);
+        base.heat_cool = base.heat_all * (base.cs_cool / csSum);
+      }
+    }
     const df = ids.defrosts ? num(hass, ids.defrosts) : null;
     if (Number.isFinite(df) && df >= 0) base.defrosts = Math.round(df);
     const lp = this._livePrice(hass);
@@ -4633,18 +4779,16 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     return base;
   }
 
-  _extractZone(d, zone, isToday, livePrice, hasPerUseElec) {
+  _extractZone(d, zone, isToday, livePrice) {
     const legacy = this._config.legacy_price !== undefined ? Number(this._config.legacy_price) : livePrice;
     const fallbackP = isToday ? livePrice : (Number.isFinite(legacy) ? legacy : livePrice);
     if (!d) return { elec: 0, heat: 0, cop: null, cost: null, price: fallbackP, temp: null, defrosts: 0, hasData: false };
     let elec = 0;
     let heat = 0;
-    const heatSum = d.heat_heat + d.heat_dhw + d.heat_cool;
-    const estElec = (h) => (d.elec_all > 0 && heatSum > 0 && h > 0 ? d.elec_all * (h / heatSum) : 0);
     if (zone === "all") { elec = d.elec_all; heat = d.heat_all; }
-    else if (zone === "heating") { heat = d.heat_heat; elec = hasPerUseElec ? d.elec_heat : estElec(heat); }
-    else if (zone === "dhw") { heat = d.heat_dhw; elec = hasPerUseElec ? d.elec_dhw : estElec(heat); }
-    else if (zone === "cooling") { heat = d.heat_cool; elec = hasPerUseElec ? d.elec_cool : estElec(heat); }
+    else if (zone === "heating") { heat = d.heat_heat; elec = d.elec_heat; }
+    else if (zone === "dhw") { heat = d.heat_dhw; elec = d.elec_dhw; }
+    else if (zone === "cooling") { heat = d.heat_cool; elec = d.elec_cool; }
     const rawCop = elec >= 0.2 && heat > 0 ? heat / elec : null;
     const cop = rawCop !== null && rawCop <= 15 ? rawCop : null;
     const price = d.price !== null ? d.price : fallbackP;
@@ -4652,7 +4796,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     return { elec, heat, cop, cost, price, temp: d.temp, defrosts: d.defrosts, hasData: d.hasData || elec > 0 || heat > 0 };
   }
 
-  _buildSeries(hass, range, hasPerUseElec) {
+  _buildSeries(hass, range) {
     const byDay = this._data?.byDay || {};
     const livePrice = this._livePrice(hass);
     const loc = textLocale(hass);
@@ -4715,9 +4859,9 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         prevDateStr = dateFmt.format(pd);
         yoyDateStr = `${dateFmt.format(yd)} ${yd.getFullYear()}`;
       }
-      const cur = this._extractZone(rawC, this._zone, isToday, livePrice, hasPerUseElec);
-      const prev = this._extractZone(rawP, this._zone, false, livePrice, hasPerUseElec);
-      const yoy = this._extractZone(rawY, this._zone, false, livePrice, hasPerUseElec);
+      const cur = this._extractZone(rawC, this._zone, isToday, livePrice);
+      const prev = this._extractZone(rawP, this._zone, false, livePrice);
+      const yoy = this._extractZone(rawY, this._zone, false, livePrice);
       if (yoy.hasData) hasYoyData = true;
       if (cur.cost !== null || prev.cost !== null || yoy.cost !== null) hasCost = true;
 
@@ -5048,11 +5192,12 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const rawCur = this._config.currency || hass.config?.currency || "€";
     const cur = this._config.currency || ({ EUR: "€", USD: "$", GBP: "£" }[rawCur] || rawCur);
     const hasPerUseElec = Boolean(ids.elecHeating || ids.elecDhw || ids.elecCooling);
-    const hasPerUseHeat = Boolean(ids.heatHeating || ids.heatDhw || ids.heatCooling);
+    const hasAutoElec = Boolean(ids.dailyCopHvac || ids.dailyCopDhw);
+    const hasPerUseHeat = Boolean(ids.heatHeating || ids.heatDhw || ids.heatCooling || ids.csnetHeatHeating || ids.csnetHeatDhw || ids.csnetHeatCooling);
     const showZoneFilter = hasPerUseElec || hasPerUseHeat;
     if (!showZoneFilter && this._zone !== "all") this._zone = "all";
 
-    const { items, totals, hasYoyData, hasCost } = this._buildSeries(hass, range, hasPerUseElec);
+    const { items, totals, hasYoyData, hasCost } = this._buildSeries(hass, range);
     if (!hasCost && this._metric === "cost") this._metric = "consumption";
 
     const isYear = this.activePeriod === "year";
@@ -5090,7 +5235,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     if (this._zone === "all") {
       const eTot = totals.heatE + totals.dhwE + totals.coolE + totals.stbyE;
       const hTot = totals.heatH + totals.dhwH + totals.coolH;
-      const useElec = hasPerUseElec && eTot > 0.01;
+      const useElec = (hasPerUseElec || hasAutoElec) && eTot > 0.01;
       const useHeat = !useElec && hasPerUseHeat && hTot > 0.01;
       if (useElec || useHeat) {
         const tot = useElec ? eTot : hTot;
@@ -5162,9 +5307,9 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         </select></div>
         ${showZoneFilter ? `<div class="fld"><label>${escapeHtml(t(hass, "kpi_use"))}</label><select data-sel="zone">
           ${opt("all", this._zone, "kpi_all")}
-          ${(ids.elecHeating || ids.heatHeating) ? opt("heating", this._zone, "kpi_heating") : ""}
-          ${(ids.elecDhw || ids.heatDhw) ? opt("dhw", this._zone, "hot_water") : ""}
-          ${(ids.elecCooling || ids.heatCooling) ? opt("cooling", this._zone, "kpi_cooling") : ""}
+          ${(ids.elecHeating || ids.heatHeating || ids.csnetHeatHeating) ? opt("heating", this._zone, "kpi_heating") : ""}
+          ${(ids.elecDhw || ids.heatDhw || ids.csnetHeatDhw) ? opt("dhw", this._zone, "hot_water") : ""}
+          ${(ids.elecCooling || ids.heatCooling || ids.csnetHeatCooling) ? opt("cooling", this._zone, "kpi_cooling") : ""}
         </select></div>` : ""}
       </div>
       <div class="kpis">

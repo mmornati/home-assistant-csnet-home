@@ -342,3 +342,24 @@ async def test_per_use_heat_sensors_are_roles(hass: HomeAssistant):
     assert unit["server_heat_today_dhw"] == "sensor.heat_dhw"
     assert unit["server_heat_today_cooling"] == "sensor.heat_cooling"
     assert unit["server_heat_today_pool"] == "sensor.heat_pool"
+
+
+async def test_unit_counter_per_use_and_daily_cop_roles(hass: HomeAssistant):
+    """Per-use unit counter heat sensors and daily HVAC/DHW COP sensors are exposed as unit roles."""
+    from custom_components.csnet_home.server_energy import unit_heat_descriptions  # pylint: disable=import-outside-toplevel
+
+    keys = [desc.key for desc in unit_heat_descriptions(["spaceHeating", "dhw"])]
+    assert "unit_heat_today_spaceheating" in keys
+    assert "unit_heat_today_dhw" in keys
+
+    registry = er.async_get(hass)
+    _add(registry, "sensor", f"{DOMAIN}-unit_heat_today_spaceheating", "sensor.unit_heat_heating")
+    _add(registry, "sensor", f"{DOMAIN}-unit_heat_today_dhw", "sensor.unit_heat_dhw")
+    _add(registry, "sensor", f"{DOMAIN}-installation-daily_cop_hvac", "sensor.daily_cop_hvac")
+    _add(registry, "sensor", f"{DOMAIN}-installation-daily_cop_dhw", "sensor.daily_cop_dhw")
+
+    unit = dashboard_entities(hass)["unit"]
+    assert unit["unit_heat_today_heating"] == "sensor.unit_heat_heating"
+    assert unit["unit_heat_today_dhw"] == "sensor.unit_heat_dhw"
+    assert unit["daily_cop_hvac"] == "sensor.daily_cop_hvac"
+    assert unit["daily_cop_dhw"] == "sensor.daily_cop_dhw"

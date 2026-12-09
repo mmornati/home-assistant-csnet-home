@@ -1071,7 +1071,8 @@ def _unit_heat_sensors(hass, entry, coordinator) -> list:
     if unit_heat is None or not unit_heat.has_counted:
         return []
     device_info = unit_device_info(coordinator)
-    sensors: list = [CSNetHomeServerEnergySensor(coordinator, description, device_info, unit_heat) for description in unit_heat_descriptions()]
+    heat_uses = _heat_uses(coordinator, coordinator.get_server_energy())
+    sensors: list = [CSNetHomeServerEnergySensor(coordinator, description, device_info, unit_heat) for description in unit_heat_descriptions(heat_uses)]
     tracker, electricity, counter = _electricity_tracker(hass, entry, coordinator)
     if tracker is not None:
         estimate = counter if electricity == "estimated" else None
