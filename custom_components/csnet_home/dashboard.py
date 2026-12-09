@@ -311,11 +311,7 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> No
 
         base_url = f"{FRONTEND_URL}/{CARDS_FILE}"
         target_url = f"{base_url}?v={version}"
-        existing = [
-            item
-            for item in (resources.async_items() or [])
-            if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)
-        ]
+        existing = [item for item in (resources.async_items() or []) if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)]
 
         if existing:
             first = existing[0]
