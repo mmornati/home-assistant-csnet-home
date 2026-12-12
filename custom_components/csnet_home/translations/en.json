@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP last month (unit counter, estimated)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Heat today space heating (unit counter)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Heat today space cooling (unit counter)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Heat today hot water (unit counter)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Heat today pool (unit counter)"
             }
         },
         "binary_sensor": {

@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP mois dernier (compteur PAC, estimé)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Chaleur aujourd'hui chauffage (compteur PAC)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Chaleur aujourd'hui rafraîchissement (compteur PAC)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Chaleur aujourd'hui eau chaude (compteur PAC)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Chaleur aujourd'hui piscine (compteur PAC)"
             }
         },
         "binary_sensor": {

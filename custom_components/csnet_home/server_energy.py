@@ -1052,7 +1052,7 @@ class UnitHeatCounter(ProducedEnergyCounter):
         return {**super()._data_to_save(), "last_reading": self._last_reading, "has_counted": self.has_counted}
 
 
-def unit_heat_descriptions() -> list[ServerEnergyDescription]:
+def unit_heat_descriptions(heat_uses: list[str] | None = None) -> list[ServerEnergyDescription]:
     """Return the heat sensors of the unit's own heat counter."""
     common = {
         "device_class": SensorDeviceClass.ENERGY,
@@ -1060,11 +1060,18 @@ def unit_heat_descriptions() -> list[ServerEnergyDescription]:
         "suggested_display_precision": 0,
     }
     increasing = {**common, "state_class": SensorStateClass.TOTAL}
-    return [
+    descriptions = [
         ServerEnergyDescription(key="unit_heat_today", translation_key="unit_heat_today", **increasing),
         ServerEnergyDescription(key="unit_heat_yesterday", translation_key="unit_heat_yesterday", span="yesterday", **common),
         ServerEnergyDescription(key="unit_heat_month", translation_key="unit_heat_month", span="month", **increasing),
     ]
+    if heat_uses and len(heat_uses) > 1:
+        descriptions += [
+            ServerEnergyDescription(key=f"unit_heat_today_{use.lower()}", translation_key=f"unit_heat_today_{use.lower()}", use=use, **increasing)
+            for use in heat_uses
+            if use in USES
+        ]
+    return descriptions
 
 
 @dataclass(frozen=True, kw_only=True)
