@@ -1,664 +1,676 @@
 {
-    "config": {
-        "step": {
-            "user": {
-                "title": "Configurar CSNet Home",
-                "description": "Introduzca sus credenciales de CSNet Manager para conectar su sistema Hitachi a Home Assistant.",
-                "data": {
-                    "username": "Nombre de usuario",
-                    "password": "Contraseña",
-                    "scan_interval": "Intervalo de escaneo (segundos)",
-                    "language": "Idioma",
-                    "card_language": "Idioma de las tarjetas del panel",
-                    "max_temp_override": "Anulación de temperatura máxima (°C)",
-                    "fan_coil_model": "Modelo de control del Fan Coil",
-                    "always_offer_dhw_boost": "Activar Boost ACS",
-                    "power_supply": "Alimentación de la unidad exterior",
-                    "enable_alarm_notifications": "Activar las notificaciones de alarma",
-                    "filtered_alarm_codes": "Códigos de alarma filtrados",
-                    "energy_meter": "Contador eléctrico de la bomba de calor (opcional)",
-                    "energy_meter_power": "Sensor de potencia de la bomba de calor (opcional)",
-                    "heat_source": "Calor producido",
-                    "user_agent": "User-Agent (avanzado)"
-                },
-                "data_description": {
-                    "username": "Su nombre de usuario de CSNet Manager",
-                    "password": "Su contraseña de CSNet Manager",
-                    "scan_interval": "Con qué frecuencia buscar actualizaciones (predeterminado y mínimo: 60 segundos)",
-                    "language": "Idioma preferido para los nombres de los dispositivos y las alarmas",
-                    "card_language": "Automático sigue el perfil de Home Assistant de cada usuario. Una tarjeta puede elegir su propio idioma.",
-                    "max_temp_override": "Anule el límite máximo de temperatura (8-80°C). Déjelo vacío para los valores predeterminados.",
-                    "fan_coil_model": "Seleccione el tipo de control del fan coil (estándar o heredado)",
-                    "always_offer_dhw_boost": "Activa el modo Boost para el ACS en unidades en las que no está disponible.",
-                    "power_supply": "Se usa para estimar la potencia instantánea y el COP. Auto detecta las unidades de 8/10 CV como trifásicas y las demás como monofásicas.",
-                    "enable_alarm_notifications": "Crear una notificación de Home Assistant cuando la unidad informa de una alarma",
-                    "filtered_alarm_codes": "Códigos de alarma, separados por comas, que nunca notifican (por defecto: -1, errores de comunicación). Dejar vacío para notificar todos.",
-                    "energy_meter": "Cualquier sensor de energía (kWh) que mida la electricidad de la bomba de calor, de cualquier dispositivo. Se usa para calcular el COP con el calor que registra CSNet. Dejar vacío para mantener solo la estimación.",
-                    "energy_meter_power": "El sensor de potencia (W o kW) que acompaña al contador eléctrico, para el consumo instantáneo. Con un contador trifásico, elija el total de las fases, o un ayudante que las sume. Déjelo vacío para usar el sensor de potencia encontrado en el dispositivo del contador.",
-                    "heat_source": "De dónde sale el calor producido, para todos los contadores acumulados de calefacción, refrigeración y ACS y todos los COP diarios o por periodo. CSNet: el calor que registra CSNet Manager para la unidad (por horas completas). Calculado: la medida propia de la integración, a partir del caudal y las temperaturas del intercambiador, al momento. Con CSNet, se usa la medida de la integración cuando CSNet no ha registrado calor para la unidad. Automático: el calor de CSNet, hora a hora, y la medida de la integración en las horas que CSNet no registró o de las que registró menos de la mitad.",
-                    "user_agent": "Cómo se presenta la integración ante CSNet Manager. Déjelo vacío para usar el valor por defecto (un navegador Chrome de escritorio). Cámbielo solo para probar otro valor."
-                }
-            },
-            "reconfigure": {
-                "title": "Reconfigurar CSNet Home",
-                "description": "Actualice la configuración de CSNet Home. Deje la contraseña vacía para conservar la actual.",
-                "data": {
-                    "username": "Nombre de usuario",
-                    "password": "Contraseña",
-                    "scan_interval": "Intervalo de escaneo (segundos)",
-                    "language": "Idioma",
-                    "card_language": "Idioma de las tarjetas del panel",
-                    "max_temp_override": "Anulación de temperatura máxima (°C)",
-                    "fan_coil_model": "Modelo de control del Fan Coil",
-                    "always_offer_dhw_boost": "Activar Boost ACS",
-                    "power_supply": "Alimentación de la unidad exterior",
-                    "enable_alarm_notifications": "Activar las notificaciones de alarma",
-                    "filtered_alarm_codes": "Códigos de alarma filtrados",
-                    "energy_meter": "Contador eléctrico de la bomba de calor (opcional)",
-                    "energy_meter_power": "Sensor de potencia de la bomba de calor (opcional)",
-                    "heat_source": "Calor producido",
-                    "user_agent": "User-Agent (avanzado)"
-                },
-                "data_description": {
-                    "username": "Su nombre de usuario de CSNet Manager",
-                    "password": "Dejar vacío para conservar la contraseña actual",
-                    "scan_interval": "Con qué frecuencia buscar actualizaciones (mínimo: 60 segundos)",
-                    "language": "Idioma preferido para los nombres de los dispositivos y las alarmas",
-                    "card_language": "Automático sigue el perfil de Home Assistant de cada usuario. Una tarjeta puede elegir su propio idioma.",
-                    "max_temp_override": "Anule el límite máximo de temperatura (8-80°C)",
-                    "fan_coil_model": "Seleccione el tipo de control del fan coil",
-                    "always_offer_dhw_boost": "Activa el modo Boost para el ACS en unidades en las que no está disponible.",
-                    "power_supply": "Se usa para estimar la potencia instantánea y el COP. Auto detecta las unidades de 8/10 CV como trifásicas y las demás como monofásicas.",
-                    "enable_alarm_notifications": "Crear una notificación de Home Assistant cuando la unidad informa de una alarma",
-                    "filtered_alarm_codes": "Códigos de alarma, separados por comas, que nunca notifican (por defecto: -1, errores de comunicación). Dejar vacío para notificar todos.",
-                    "energy_meter": "Cualquier sensor de energía (kWh) que mida la electricidad de la bomba de calor, de cualquier dispositivo. Se usa para calcular el COP con el calor que registra CSNet. Dejar vacío para mantener solo la estimación.",
-                    "energy_meter_power": "El sensor de potencia (W o kW) que acompaña al contador eléctrico, para el consumo instantáneo. Con un contador trifásico, elija el total de las fases, o un ayudante que las sume. Déjelo vacío para usar el sensor de potencia encontrado en el dispositivo del contador.",
-                    "heat_source": "De dónde sale el calor producido, para todos los contadores acumulados de calefacción, refrigeración y ACS y todos los COP diarios o por periodo. CSNet: el calor que registra CSNet Manager para la unidad (por horas completas). Calculado: la medida propia de la integración, a partir del caudal y las temperaturas del intercambiador, al momento. Con CSNet, se usa la medida de la integración cuando CSNet no ha registrado calor para la unidad. Automático: el calor de CSNet, hora a hora, y la medida de la integración en las horas que CSNet no registró o de las que registró menos de la mitad.",
-                    "user_agent": "Cómo se presenta la integración ante CSNet Manager. Déjelo vacío para usar el valor por defecto (un navegador Chrome de escritorio). Cámbielo solo para probar otro valor."
-                }
-            },
-            "reauth_confirm": {
-                "title": "Reautenticar CSNet Home",
-                "description": "Sus credenciales de CSNet Manager ya no son válidas. Por favor, proporcione credenciales actualizadas para seguir utilizando esta integración.",
-                "data": {
-                    "username": "Nombre de usuario",
-                    "password": "Contraseña"
-                },
-                "data_description": {
-                    "username": "Su nombre de usuario de CSNet Manager (actualizar si cambió)",
-                    "password": "Su contraseña actualizada de CSNet Manager"
-                }
-            }
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar CSNet Home",
+        "description": "Introduzca sus credenciales de CSNet Manager para conectar su sistema Hitachi a Home Assistant.",
+        "data": {
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "scan_interval": "Intervalo de escaneo (segundos)",
+          "language": "Idioma",
+          "card_language": "Idioma de las tarjetas del panel",
+          "max_temp_override": "Anulación de temperatura máxima (°C)",
+          "fan_coil_model": "Modelo de control del Fan Coil",
+          "always_offer_dhw_boost": "Activar Boost ACS",
+          "power_supply": "Alimentación de la unidad exterior",
+          "enable_alarm_notifications": "Activar las notificaciones de alarma",
+          "filtered_alarm_codes": "Códigos de alarma filtrados",
+          "energy_meter": "Contador eléctrico de la bomba de calor (opcional)",
+          "energy_meter_power": "Sensor de potencia de la bomba de calor (opcional)",
+          "heat_source": "Calor producido",
+          "user_agent": "User-Agent (avanzado)"
         },
-        "error": {
-            "cannot_connect": "No se pudo conectar a CSNet Manager. Compruebe su conexión a Internet e inténtelo de nuevo.",
-            "invalid_auth": "Nombre de usuario o contraseña no válidos. Compruebe sus credenciales.",
-            "unknown": "Se produjo un error inesperado. Por favor, inténtelo de nuevo.",
-            "invalid_alarm_codes": "Los códigos de alarma deben ser números enteros separados por comas, por ejemplo: -1, 62",
-            "invalid_user_agent": "El User-Agent debe ser una sola línea de caracteres ASCII simples, 256 como máximo.",
-            "power_without_meter": "Elija primero un contador eléctrico: el sensor de potencia va con él."
-        },
-        "abort": {
-            "already_configured": "Esta integración de CSNet Home ya está configurada.",
-            "reauth_successful": "¡Reautenticación exitosa! Sus credenciales han sido actualizadas.",
-            "reconfigure_successful": "¡Reconfiguración exitosa! Sus ajustes han sido actualizados."
+        "data_description": {
+          "username": "Su nombre de usuario de CSNet Manager",
+          "password": "Su contraseña de CSNet Manager",
+          "scan_interval": "Con qué frecuencia buscar actualizaciones (predeterminado y mínimo: 60 segundos)",
+          "language": "Idioma preferido para los nombres de los dispositivos y las alarmas",
+          "card_language": "Automático sigue el perfil de Home Assistant de cada usuario. Una tarjeta puede elegir su propio idioma.",
+          "max_temp_override": "Anule el límite máximo de temperatura (8-80°C). Déjelo vacío para los valores predeterminados.",
+          "fan_coil_model": "Seleccione el tipo de control del fan coil (estándar o heredado)",
+          "always_offer_dhw_boost": "Activa el modo Boost para el ACS en unidades en las que no está disponible.",
+          "power_supply": "Se usa para estimar la potencia instantánea y el COP. Auto detecta las unidades de 8/10 CV como trifásicas y las demás como monofásicas.",
+          "enable_alarm_notifications": "Crear una notificación de Home Assistant cuando la unidad informa de una alarma",
+          "filtered_alarm_codes": "Códigos de alarma, separados por comas, que nunca notifican (por defecto: -1, errores de comunicación). Dejar vacío para notificar todos.",
+          "energy_meter": "Cualquier sensor de energía (kWh) que mida la electricidad de la bomba de calor, de cualquier dispositivo. Se usa para calcular el COP con el calor que registra CSNet. Dejar vacío para mantener solo la estimación.",
+          "energy_meter_power": "El sensor de potencia (W o kW) que acompaña al contador eléctrico, para el consumo instantáneo. Con un contador trifásico, elija el total de las fases, o un ayudante que las sume. Déjelo vacío para usar el sensor de potencia encontrado en el dispositivo del contador.",
+          "heat_source": "De dónde sale el calor producido, para todos los contadores acumulados de calefacción, refrigeración y ACS y todos los COP diarios o por periodo. CSNet: el calor que registra CSNet Manager para la unidad (por horas completas). Calculado: la medida propia de la integración, a partir del caudal y las temperaturas del intercambiador, al momento. Con CSNet, se usa la medida de la integración cuando CSNet no ha registrado calor para la unidad. Automático: el calor de CSNet, hora a hora, y la medida de la integración en las horas que CSNet no registró o de las que registró menos de la mitad.",
+          "user_agent": "Cómo se presenta la integración ante CSNet Manager. Déjelo vacío para usar el valor por defecto (un navegador Chrome de escritorio). Cámbielo solo para probar otro valor."
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar CSNet Home",
+        "description": "Actualice la configuración de CSNet Home. Deje la contraseña vacía para conservar la actual.",
+        "data": {
+          "username": "Nombre de usuario",
+          "password": "Contraseña",
+          "scan_interval": "Intervalo de escaneo (segundos)",
+          "language": "Idioma",
+          "card_language": "Idioma de las tarjetas del panel",
+          "max_temp_override": "Anulación de temperatura máxima (°C)",
+          "fan_coil_model": "Modelo de control del Fan Coil",
+          "always_offer_dhw_boost": "Activar Boost ACS",
+          "power_supply": "Alimentación de la unidad exterior",
+          "enable_alarm_notifications": "Activar las notificaciones de alarma",
+          "filtered_alarm_codes": "Códigos de alarma filtrados",
+          "energy_meter": "Contador eléctrico de la bomba de calor (opcional)",
+          "energy_meter_power": "Sensor de potencia de la bomba de calor (opcional)",
+          "heat_source": "Calor producido",
+          "user_agent": "User-Agent (avanzado)"
+        },
+        "data_description": {
+          "username": "Su nombre de usuario de CSNet Manager",
+          "password": "Dejar vacío para conservar la contraseña actual",
+          "scan_interval": "Con qué frecuencia buscar actualizaciones (mínimo: 60 segundos)",
+          "language": "Idioma preferido para los nombres de los dispositivos y las alarmas",
+          "card_language": "Automático sigue el perfil de Home Assistant de cada usuario. Una tarjeta puede elegir su propio idioma.",
+          "max_temp_override": "Anule el límite máximo de temperatura (8-80°C)",
+          "fan_coil_model": "Seleccione el tipo de control del fan coil",
+          "always_offer_dhw_boost": "Activa el modo Boost para el ACS en unidades en las que no está disponible.",
+          "power_supply": "Se usa para estimar la potencia instantánea y el COP. Auto detecta las unidades de 8/10 CV como trifásicas y las demás como monofásicas.",
+          "enable_alarm_notifications": "Crear una notificación de Home Assistant cuando la unidad informa de una alarma",
+          "filtered_alarm_codes": "Códigos de alarma, separados por comas, que nunca notifican (por defecto: -1, errores de comunicación). Dejar vacío para notificar todos.",
+          "energy_meter": "Cualquier sensor de energía (kWh) que mida la electricidad de la bomba de calor, de cualquier dispositivo. Se usa para calcular el COP con el calor que registra CSNet. Dejar vacío para mantener solo la estimación.",
+          "energy_meter_power": "El sensor de potencia (W o kW) que acompaña al contador eléctrico, para el consumo instantáneo. Con un contador trifásico, elija el total de las fases, o un ayudante que las sume. Déjelo vacío para usar el sensor de potencia encontrado en el dispositivo del contador.",
+          "heat_source": "De dónde sale el calor producido, para todos los contadores acumulados de calefacción, refrigeración y ACS y todos los COP diarios o por periodo. CSNet: el calor que registra CSNet Manager para la unidad (por horas completas). Calculado: la medida propia de la integración, a partir del caudal y las temperaturas del intercambiador, al momento. Con CSNet, se usa la medida de la integración cuando CSNet no ha registrado calor para la unidad. Automático: el calor de CSNet, hora a hora, y la medida de la integración en las horas que CSNet no registró o de las que registró menos de la mitad.",
+          "user_agent": "Cómo se presenta la integración ante CSNet Manager. Déjelo vacío para usar el valor por defecto (un navegador Chrome de escritorio). Cámbielo solo para probar otro valor."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reautenticar CSNet Home",
+        "description": "Sus credenciales de CSNet Manager ya no son válidas. Por favor, proporcione credenciales actualizadas para seguir utilizando esta integración.",
+        "data": {
+          "username": "Nombre de usuario",
+          "password": "Contraseña"
+        },
+        "data_description": {
+          "username": "Su nombre de usuario de CSNet Manager (actualizar si cambió)",
+          "password": "Su contraseña actualizada de CSNet Manager"
+        }
+      }
     },
-    "entity": {
-        "sensor": {
-            "dhw_mode": {
-                "name": "Modo ACS",
-                "state": {
-                    "economic": "Económico",
-                    "standard": "Estándar",
-                    "high_demand": "Alta demanda"
-                }
-            },
-            "fan_speed_actual": {
-                "name": "Circuito {circuit} velocidad del ventilador (real)",
-                "state": {
-                    "off": "Apagado",
-                    "low": "Baja",
-                    "medium": "Media",
-                    "high": "Alta"
-                }
-            },
-            "pump_speed": {
-                "name": "Velocidad de la bomba"
-            },
-            "water_flow": {
-                "name": "Caudal de agua"
-            },
-            "in_water_temperature": {
-                "name": "Temperatura del agua de retorno"
-            },
-            "out_water_temperature": {
-                "name": "Temperatura del agua de impulsión"
-            },
-            "out_water_temperature_3": {
-                "name": "Temperatura del depósito externo"
-            },
-            "c2_water_temperature": {
-                "name": "Temperatura del agua circuito 2"
-            },
-            "heat_exchanger_water_outlet_temperature": {
-                "name": "Temperatura del agua a la salida del intercambiador"
-            },
-            "set_water_temperature": {
-                "name": "Consigna del agua"
-            },
-            "water_pressure": {
-                "name": "Presión del agua"
-            },
-            "gas_temperature": {
-                "name": "Temperatura del gas"
-            },
-            "liquid_temperature": {
-                "name": "Temperatura del líquido"
-            },
-            "mix_valve_position": {
-                "name": "Posición de la válvula mezcladora"
-            },
-            "external_temperature": {
-                "name": "Temperatura exterior"
-            },
-            "mean_external_temperature": {
-                "name": "Temperatura exterior media"
-            },
-            "weather_temperature": {
-                "name": "Temperatura meteorológica"
-            },
-            "central_config": {
-                "name": "Configuración del control central"
-            },
-            "lcd_software_version": {
-                "name": "Versión del software LCD"
-            },
-            "unit_model": {
-                "name": "Modelo de la unidad"
-            },
-            "central_control_enabled": {
-                "name": "Control central activado"
-            },
-            "cascade_slave_mode": {
-                "name": "Modo esclavo en cascada"
-            },
-            "fan_coil_compatible": {
-                "name": "Compatible con fancoils"
-            },
-            "c1_thermostat_present": {
-                "name": "Termostato C1 presente"
-            },
-            "c2_thermostat_present": {
-                "name": "Termostato C2 presente"
-            },
-            "otc_heating_type_c1": {
-                "name": "Tipo de curva de calefacción C1"
-            },
-            "otc_cooling_type_c1": {
-                "name": "Tipo de curva de refrigeración C1"
-            },
-            "otc_heating_type_c2": {
-                "name": "Tipo de curva de calefacción C2"
-            },
-            "otc_cooling_type_c2": {
-                "name": "Tipo de curva de refrigeración C2"
-            },
-            "compressor_frequency": {
-                "name": "Frecuencia del compresor"
-            },
-            "compressor_current": {
-                "name": "Corriente del compresor"
-            },
-            "compressor_capacity": {
-                "name": "Capacidad del compresor"
-            },
-            "discharge_temperature": {
-                "name": "Temperatura de descarga"
-            },
-            "evaporator_temperature": {
-                "name": "Temperatura del evaporador"
-            },
-            "outdoor_ambient_temperature": {
-                "name": "Temperatura ambiente exterior"
-            },
-            "discharge_pressure": {
-                "name": "Presión de descarga"
-            },
-            "suction_pressure": {
-                "name": "Presión de aspiración"
-            },
-            "suction_pressure_correction": {
-                "name": "Corrección de la presión de aspiración"
-            },
-            "expansion_valve_opening": {
-                "name": "Apertura de la válvula de expansión (EVI)"
-            },
-            "ou_evo_1": {
-                "name": "Apertura de la válvula de expansión (EVO)"
-            },
-            "outdoor_fan_rpm": {
-                "name": "Velocidad del ventilador exterior"
-            },
-            "operation_status": {
-                "name": "Estado de funcionamiento"
-            },
-            "system_status_flags": {
-                "name": "Indicadores de estado del sistema"
-            },
-            "ou_code": {
-                "name": "Código de la unidad exterior"
-            },
-            "ou_capacity_code": {
-                "name": "Código de capacidad de la unidad exterior"
-            },
-            "ou_pcb_software": {
-                "name": "Software de la placa de la unidad exterior"
-            },
-            "secondary_discharge_temp": {
-                "name": "Temperatura de descarga secundaria"
-            },
-            "secondary_suction_temp": {
-                "name": "Temperatura de aspiración secundaria"
-            },
-            "secondary_discharge_pressure": {
-                "name": "Presión de descarga secundaria"
-            },
-            "secondary_suction_pressure": {
-                "name": "Presión de aspiración secundaria"
-            },
-            "secondary_compressor_frequency": {
-                "name": "Frecuencia del compresor secundario"
-            },
-            "secondary_expansion_valve": {
-                "name": "Válvula de expansión secundaria"
-            },
-            "secondary_compressor_current": {
-                "name": "Corriente del compresor secundario"
-            },
-            "secondary_current": {
-                "name": "Corriente secundaria"
-            },
-            "secondary_superheat": {
-                "name": "Recalentamiento secundario"
-            },
-            "secondary_stop_code": {
-                "name": "Código de parada secundario"
-            },
-            "secondary_retry_code": {
-                "name": "Código de reintento secundario"
-            },
-            "heating_power": {
-                "name": "Potencia térmica (calculada)"
-            },
-            "eco_offset_heating": {
-                "name": "Circuito {circuit} desplazamiento eco (calefacción)"
-            },
-            "indoor_board_software": {
-                "name": "Software de la placa interior"
-            },
-            "dhw_anti_legionella_temperature": {
-                "name": "Temperatura antilegionela ACS"
-            },
-            "primary_water_flow": {
-                "name": "Caudal de agua primario"
-            },
-            "cascade_units_enabled": {
-                "name": "Unidades en cascada activadas"
-            },
-            "cascade_units_working": {
-                "name": "Unidades en cascada en marcha"
-            },
-            "cascade_units_required": {
-                "name": "Unidades en cascada requeridas"
-            },
-            "heating_curve_water_temperature": {
-                "name": "Circuito {circuit} temperatura del agua de la curva de calefacción"
-            },
-            "unit_heat_today": {
-                "name": "Calor hoy (contador de la unidad)"
-            },
-            "unit_heat_yesterday": {
-                "name": "Calor ayer (contador de la unidad)"
-            },
-            "unit_heat_month": {
-                "name": "Calor este mes (contador de la unidad)"
-            },
-            "instant_consumption_metered": {
-                "name": "Potencia eléctrica (medida)"
-            },
-            "instant_consumption_estimated": {
-                "name": "Potencia eléctrica (estimada)"
-            },
-            "instant_cop_metered": {
-                "name": "COP instantáneo (medido)"
-            },
-            "instant_cop_estimated": {
-                "name": "COP instantáneo (estimado)"
-            },
-            "daily_consumption_metered": {
-                "name": "Electricidad hoy (medida)"
-            },
-            "daily_consumption_estimated": {
-                "name": "Electricidad hoy (estimada)"
-            },
-            "daily_cop_hvac_metered": {
-                "name": "COP hoy calefacción/refrigeración (medido)"
-            },
-            "daily_cop_hvac_estimated": {
-                "name": "COP hoy calefacción/refrigeración (estimado)"
-            },
-            "daily_cop_dhw_metered": {
-                "name": "COP hoy agua caliente (medido)"
-            },
-            "daily_cop_dhw_estimated": {
-                "name": "COP hoy agua caliente (estimado)"
-            },
-            "heat_today_csnet": {
-                "name": "Calor hoy (CSNet)"
-            },
-            "heat_today_calculated": {
-                "name": "Calor hoy (calculado)"
-            },
-            "heat_today_auto": {
-                "name": "Calor hoy (auto)"
-            },
-            "heat_yesterday_csnet": {
-                "name": "Calor ayer (CSNet)"
-            },
-            "heat_yesterday_calculated": {
-                "name": "Calor ayer (calculado)"
-            },
-            "heat_yesterday_auto": {
-                "name": "Calor ayer (auto)"
-            },
-            "heat_month_csnet": {
-                "name": "Calor este mes (CSNet)"
-            },
-            "heat_month_calculated": {
-                "name": "Calor este mes (calculado)"
-            },
-            "heat_month_auto": {
-                "name": "Calor este mes (auto)"
-            },
-            "heat_today_spaceheating_csnet": {
-                "name": "Calor hoy calefacción (CSNet)"
-            },
-            "heat_today_spaceheating_calculated": {
-                "name": "Calor hoy calefacción (calculado)"
-            },
-            "heat_today_spaceheating_auto": {
-                "name": "Calor hoy calefacción (auto)"
-            },
-            "heat_today_spacecooling_csnet": {
-                "name": "Calor hoy refrigeración (CSNet)"
-            },
-            "heat_today_spacecooling_calculated": {
-                "name": "Calor hoy refrigeración (calculado)"
-            },
-            "heat_today_spacecooling_auto": {
-                "name": "Calor hoy refrigeración (auto)"
-            },
-            "heat_today_dhw_csnet": {
-                "name": "Calor hoy agua caliente (CSNet)"
-            },
-            "heat_today_dhw_calculated": {
-                "name": "Calor hoy agua caliente (calculado)"
-            },
-            "heat_today_dhw_auto": {
-                "name": "Calor hoy agua caliente (auto)"
-            },
-            "heat_today_swp_csnet": {
-                "name": "Calor hoy piscina (CSNet)"
-            },
-            "heat_today_swp_calculated": {
-                "name": "Calor hoy piscina (calculado)"
-            },
-            "heat_today_swp_auto": {
-                "name": "Calor hoy piscina (auto)"
-            },
-            "electricity_yesterday_csnet": {
-                "name": "Electricidad ayer (CSNet)"
-            },
-            "electricity_yesterday_metered": {
-                "name": "Electricidad ayer (medida)"
-            },
-            "electricity_yesterday_estimated": {
-                "name": "Electricidad ayer (estimada)"
-            },
-            "electricity_month_csnet": {
-                "name": "Electricidad este mes (CSNet)"
-            },
-            "electricity_month_metered": {
-                "name": "Electricidad este mes (medida)"
-            },
-            "electricity_month_estimated": {
-                "name": "Electricidad este mes (estimada)"
-            },
-            "cop_today_metered": {
-                "name": "COP hoy (medido)"
-            },
-            "cop_today_estimated": {
-                "name": "COP hoy (estimado)"
-            },
-            "cop_yesterday_metered": {
-                "name": "COP ayer (medido)"
-            },
-            "cop_yesterday_estimated": {
-                "name": "COP ayer (estimado)"
-            },
-            "cop_month_metered": {
-                "name": "COP este mes (medido)"
-            },
-            "cop_month_estimated": {
-                "name": "COP este mes (estimado)"
-            },
-            "cop_last_month_metered": {
-                "name": "COP mes pasado (medido)"
-            },
-            "cop_last_month_estimated": {
-                "name": "COP mes pasado (estimado)"
-            },
-            "unit_cop_today_metered": {
-                "name": "COP hoy (contador de la unidad, medido)"
-            },
-            "unit_cop_today_estimated": {
-                "name": "COP hoy (contador de la unidad, estimado)"
-            },
-            "unit_cop_yesterday_metered": {
-                "name": "COP ayer (contador de la unidad, medido)"
-            },
-            "unit_cop_yesterday_estimated": {
-                "name": "COP ayer (contador de la unidad, estimado)"
-            },
-            "unit_cop_month_metered": {
-                "name": "COP este mes (contador de la unidad, medido)"
-            },
-            "unit_cop_month_estimated": {
-                "name": "COP este mes (contador de la unidad, estimado)"
-            },
-            "unit_cop_last_month_metered": {
-                "name": "COP mes pasado (contador de la unidad, medido)"
-            },
-            "unit_cop_last_month_estimated": {
-                "name": "COP mes pasado (contador de la unidad, estimado)"
-            }
-        },
-        "binary_sensor": {
-            "compressor": {
-                "name": "Compresor"
-            },
-            "defrost": {
-                "name": "Desescarche"
-            },
-            "water_pump": {
-                "name": "Bomba de agua {number}"
-            },
-            "circuit_demand": {
-                "name": "Demanda circuito {circuit}"
-            },
-            "dhw_production": {
-                "name": "Producción ACS"
-            },
-            "dhw_heater": {
-                "name": "Resistencia eléctrica ACS"
-            },
-            "dhw_recirculation": {
-                "name": "Recirculación ACS"
-            },
-            "dhw_anti_legionella": {
-                "name": "Antilegionela ACS"
-            },
-            "backup_heater": {
-                "name": "Resistencia de apoyo"
-            },
-            "boiler": {
-                "name": "Caldera"
-            },
-            "smart_function_input": {
-                "name": "Entrada de función smart"
-            },
-            "forced_off": {
-                "name": "Apagado forzado"
-            },
-            "cloud_connection": {
-                "name": "Conexión CSNet Manager"
-            }
-        }
+    "error": {
+      "cannot_connect": "No se pudo conectar a CSNet Manager. Compruebe su conexión a Internet e inténtelo de nuevo.",
+      "invalid_auth": "Nombre de usuario o contraseña no válidos. Compruebe sus credenciales.",
+      "unknown": "Se produjo un error inesperado. Por favor, inténtelo de nuevo.",
+      "invalid_alarm_codes": "Los códigos de alarma deben ser números enteros separados por comas, por ejemplo: -1, 62",
+      "invalid_user_agent": "El User-Agent debe ser una sola línea de caracteres ASCII simples, 256 como máximo.",
+      "power_without_meter": "Elija primero un contador eléctrico: el sensor de potencia va con él."
     },
-    "options": {
-        "step": {
-            "init": {
-                "title": "Opciones de CSNet Home",
-                "menu_options": {
-                    "heating_curves": "Curvas de calefacción",
-                    "recalculate_cop": "Recalcular los COP pasados",
-                    "restore_cop": "Volver a los COP de antes del recálculo"
-                }
-            },
-            "heating_curves": {
-                "title": "Curvas de calefacción",
-                "description": "CSNet indica el tipo de curva de calefacción de cada circuito ({circuits}) pero no sus valores. Copie los valores que su instalador configuró en el controlador (Calefacción > Modo de cálculo del agua). Solo se usan para calcular los sensores de temperatura del agua de la curva: no se envía nada a la unidad. Deje un circuito vacío para no tener sensor.",
-                "data": {
-                    "c1_low_ambient_temperature": "Circuito 1 – Temperatura exterior baja",
-                    "c1_water_at_low_ambient": "Circuito 1 – Consigna de agua a temperatura exterior baja",
-                    "c1_high_ambient_temperature": "Circuito 1 – Temperatura exterior alta",
-                    "c1_water_at_high_ambient": "Circuito 1 – Consigna de agua a temperatura exterior alta",
-                    "c1_gradient": "Circuito 1 – Pendiente",
-                    "c1_vertex_offset": "Circuito 1 – Desplazamiento del vértice",
-                    "c2_low_ambient_temperature": "Circuito 2 – Temperatura exterior baja",
-                    "c2_water_at_low_ambient": "Circuito 2 – Consigna de agua a temperatura exterior baja",
-                    "c2_high_ambient_temperature": "Circuito 2 – Temperatura exterior alta",
-                    "c2_water_at_high_ambient": "Circuito 2 – Consigna de agua a temperatura exterior alta",
-                    "c2_gradient": "Circuito 2 – Pendiente",
-                    "c2_vertex_offset": "Circuito 2 – Desplazamiento del vértice"
-                },
-                "data_description": {
-                    "c1_low_ambient_temperature": "Temperatura exterior del punto frío de la curva",
-                    "c1_water_at_low_ambient": "Temperatura del agua en el punto frío",
-                    "c1_high_ambient_temperature": "Temperatura exterior del punto templado de la curva",
-                    "c1_water_at_high_ambient": "Temperatura del agua en el punto templado",
-                    "c1_gradient": "Valor de curva configurado en la unidad (0,2 a 2,2). La curva parte de 20 °C de agua para 20 °C exteriores",
-                    "c1_vertex_offset": "Desplazamiento de toda la curva (-10 a +10 °C). Dejar vacío para ninguno",
-                    "c2_low_ambient_temperature": "Temperatura exterior del punto frío de la curva",
-                    "c2_water_at_low_ambient": "Temperatura del agua en el punto frío",
-                    "c2_high_ambient_temperature": "Temperatura exterior del punto templado de la curva",
-                    "c2_water_at_high_ambient": "Temperatura del agua en el punto templado",
-                    "c2_gradient": "Valor de curva configurado en la unidad (0,2 a 2,2). La curva parte de 20 °C de agua para 20 °C exteriores",
-                    "c2_vertex_offset": "Desplazamiento de toda la curva (-10 a +10 °C). Dejar vacío para ninguno"
-                }
-            },
-            "recalculate_cop": {
-                "title": "Recalcular los COP pasados",
-                "description": "Los COP del {first} al {last}, calculados de nuevo a partir de las estadísticas de Home Assistant: el calor de la potencia calculada por la integración ({heat}) entre la electricidad que contó su contador ({meter}). No se envía nada a la unidad.\n\n| Día | Calor (kWh) | Electricidad (kWh) | COP antes | COP recalculado |\n|---|---:|---:|---:|---:|\n{table}\n\n\"COP antes\" es lo que mostraba COP de hoy al final del día. Al confirmar se reescriben {hours} estadísticas horarias de {sensors}: los gráficos de historial y las estadísticas muestran los valores recalculados. Los estados registrados de los últimos días no cambian. Los valores sustituidos se guardan: este menú puede restaurarlos.",
-                "data": {
-                    "confirm": "Escribir los COP recalculados"
-                }
-            },
-            "restore_cop": {
-                "title": "Volver a los COP de antes",
-                "description": "Restaura las {hours} estadísticas horarias de los sensores de COP que el recálculo sustituyó, tal como estaban antes.",
-                "data": {
-                    "confirm": "Restaurar los valores"
-                }
-            }
-        },
-        "error": {
-            "incomplete_curve": "Rellene todos los valores de la curva de este circuito, o ninguno.",
-            "high_ambient_not_above_low": "La temperatura exterior alta debe ser superior a la temperatura exterior baja.",
-            "confirm_required": "Marque la casilla para confirmar."
-        },
-        "abort": {
-            "not_loaded": "La integración debe estar cargada para leer qué curvas usa la unidad. Inténtelo de nuevo cuando haya arrancado.",
-            "no_heating_curve": "Ningún circuito usa una curva por puntos o por pendiente: no hay nada que describir. Una temperatura de agua fija ya tiene su propia entidad.",
-            "no_recorder": "El recálculo lee las estadísticas de Home Assistant, y el registrador (recorder) no está en marcha.",
-            "no_energy_meter": "El recálculo divide por lo que contó su contador eléctrico. Elija primero el contador eléctrico de la bomba de calor en los ajustes de la integración (Reconfigurar).",
-            "no_cop_sensors": "No se encontró el sensor de potencia térmica o los sensores de COP.",
-            "no_statistics": "Home Assistant aún no tiene estadísticas horarias con la potencia térmica y el contador eléctrico a la vez.",
-            "cop_history_unchanged": "Los COP de las estadísticas ya coinciden con el recálculo: no hay nada que cambiar.",
-            "cop_history_recalculated": "{hours} estadísticas horarias de los sensores de COP reescritas. Recargue la página para verlas en los gráficos.",
-            "cop_history_restored": "{hours} estadísticas horarias de los sensores de COP restauradas como estaban.",
-            "no_cop_backup": "No hay nada que restaurar."
-        }
-    },
-    "selector": {
-        "card_language": {
-            "options": {
-                "auto": "Automático (idioma del perfil)",
-                "en": "Inglés",
-                "fr": "Francés",
-                "es": "Español",
-                "pl": "Polaco",
-                "de": "Alemán",
-                "it": "Italiano",
-                "nl": "Neerlandés",
-                "pt": "Portugués"
-            }
-        },
-        "heat_source": {
-            "options": {
-                "csnet": "Registrado por CSNet",
-                "calculated": "Calculado por la integración",
-                "auto": "Automático: CSNet, calculado donde CSNet perdió horas"
-            }
-        }
-    },
-    "services": {
-        "delete_alarm": {
-            "name": "Borrar alarma",
-            "description": "Borra una alarma de la instalación en CSNet Home.",
-            "fields": {
-                "alarm_id": {
-                    "name": "ID de alarma",
-                    "description": "El ID de la alarma que se borra. Un entero o una plantilla como \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
-                }
-            }
-        },
-        "start_sample_recording": {
-            "name": "Iniciar grabación de muestra",
-            "description": "Graba lo que envía CSNet Manager, ocultado como la descarga de diagnóstico, en un archivo de la carpeta csnet_home_samples del directorio de configuración. Las muestras compartidas permiten probar los cambios de la integración con su unidad: vea Sample Data en la documentación de la integración. Un reinicio de Home Assistant termina la grabación; el archivo guarda lo grabado.",
-            "fields": {
-                "duration_hours": {
-                    "name": "Duración",
-                    "description": "Cuánto tiempo grabar. Dos días o más cubren los totales diarios."
-                },
-                "meter_energy_entity": {
-                    "name": "Energía del contador",
-                    "description": "Sensor de energía (kWh) de un contador en el circuito de la bomba de calor. Por defecto, el contador de los ajustes de la integración."
-                },
-                "meter_power_entity": {
-                    "name": "Potencia del contador",
-                    "description": "Sensor de potencia (W o kW) del mismo contador, para comparar la estimación instantánea. Por defecto, el sensor de potencia de los ajustes cuando no se elige el sensor de energía."
-                },
-                "notes": {
-                    "name": "Notas",
-                    "description": "Todo lo que conviene saber de la unidad o del periodo (resistencia de apoyo, vacaciones…)."
-                }
-            }
-        },
-        "stop_sample_recording": {
-            "name": "Detener grabación de muestra",
-            "description": "Termina la grabación ahora y guarda el archivo."
-        }
+    "abort": {
+      "already_configured": "Esta integración de CSNet Home ya está configurada.",
+      "reauth_successful": "¡Reautenticación exitosa! Sus credenciales han sido actualizadas.",
+      "reconfigure_successful": "¡Reconfiguración exitosa! Sus ajustes han sido actualizados."
     }
+  },
+  "entity": {
+    "sensor": {
+      "dhw_mode": {
+        "name": "Modo ACS",
+        "state": {
+          "economic": "Económico",
+          "standard": "Estándar",
+          "high_demand": "Alta demanda"
+        }
+      },
+      "fan_speed_actual": {
+        "name": "Circuito {circuit} velocidad del ventilador (real)",
+        "state": {
+          "off": "Apagado",
+          "low": "Baja",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "pump_speed": {
+        "name": "Velocidad de la bomba"
+      },
+      "water_flow": {
+        "name": "Caudal de agua"
+      },
+      "in_water_temperature": {
+        "name": "Temperatura del agua de retorno"
+      },
+      "out_water_temperature": {
+        "name": "Temperatura del agua de impulsión"
+      },
+      "out_water_temperature_3": {
+        "name": "Temperatura del depósito externo"
+      },
+      "c2_water_temperature": {
+        "name": "Temperatura del agua circuito 2"
+      },
+      "heat_exchanger_water_outlet_temperature": {
+        "name": "Temperatura del agua a la salida del intercambiador"
+      },
+      "set_water_temperature": {
+        "name": "Consigna del agua"
+      },
+      "water_pressure": {
+        "name": "Presión del agua"
+      },
+      "gas_temperature": {
+        "name": "Temperatura del gas"
+      },
+      "liquid_temperature": {
+        "name": "Temperatura del líquido"
+      },
+      "mix_valve_position": {
+        "name": "Posición de la válvula mezcladora"
+      },
+      "external_temperature": {
+        "name": "Temperatura exterior"
+      },
+      "mean_external_temperature": {
+        "name": "Temperatura exterior media"
+      },
+      "weather_temperature": {
+        "name": "Temperatura meteorológica"
+      },
+      "central_config": {
+        "name": "Configuración del control central"
+      },
+      "lcd_software_version": {
+        "name": "Versión del software LCD"
+      },
+      "unit_model": {
+        "name": "Modelo de la unidad"
+      },
+      "central_control_enabled": {
+        "name": "Control central activado"
+      },
+      "cascade_slave_mode": {
+        "name": "Modo esclavo en cascada"
+      },
+      "fan_coil_compatible": {
+        "name": "Compatible con fancoils"
+      },
+      "c1_thermostat_present": {
+        "name": "Termostato C1 presente"
+      },
+      "c2_thermostat_present": {
+        "name": "Termostato C2 presente"
+      },
+      "otc_heating_type_c1": {
+        "name": "Tipo de curva de calefacción C1"
+      },
+      "otc_cooling_type_c1": {
+        "name": "Tipo de curva de refrigeración C1"
+      },
+      "otc_heating_type_c2": {
+        "name": "Tipo de curva de calefacción C2"
+      },
+      "otc_cooling_type_c2": {
+        "name": "Tipo de curva de refrigeración C2"
+      },
+      "compressor_frequency": {
+        "name": "Frecuencia del compresor"
+      },
+      "compressor_current": {
+        "name": "Corriente del compresor"
+      },
+      "compressor_capacity": {
+        "name": "Capacidad del compresor"
+      },
+      "discharge_temperature": {
+        "name": "Temperatura de descarga"
+      },
+      "evaporator_temperature": {
+        "name": "Temperatura del evaporador"
+      },
+      "outdoor_ambient_temperature": {
+        "name": "Temperatura ambiente exterior"
+      },
+      "discharge_pressure": {
+        "name": "Presión de descarga"
+      },
+      "suction_pressure": {
+        "name": "Presión de aspiración"
+      },
+      "suction_pressure_correction": {
+        "name": "Corrección de la presión de aspiración"
+      },
+      "expansion_valve_opening": {
+        "name": "Apertura de la válvula de expansión (EVI)"
+      },
+      "ou_evo_1": {
+        "name": "Apertura de la válvula de expansión (EVO)"
+      },
+      "outdoor_fan_rpm": {
+        "name": "Velocidad del ventilador exterior"
+      },
+      "operation_status": {
+        "name": "Estado de funcionamiento"
+      },
+      "system_status_flags": {
+        "name": "Indicadores de estado del sistema"
+      },
+      "ou_code": {
+        "name": "Código de la unidad exterior"
+      },
+      "ou_capacity_code": {
+        "name": "Código de capacidad de la unidad exterior"
+      },
+      "ou_pcb_software": {
+        "name": "Software de la placa de la unidad exterior"
+      },
+      "secondary_discharge_temp": {
+        "name": "Temperatura de descarga secundaria"
+      },
+      "secondary_suction_temp": {
+        "name": "Temperatura de aspiración secundaria"
+      },
+      "secondary_discharge_pressure": {
+        "name": "Presión de descarga secundaria"
+      },
+      "secondary_suction_pressure": {
+        "name": "Presión de aspiración secundaria"
+      },
+      "secondary_compressor_frequency": {
+        "name": "Frecuencia del compresor secundario"
+      },
+      "secondary_expansion_valve": {
+        "name": "Válvula de expansión secundaria"
+      },
+      "secondary_compressor_current": {
+        "name": "Corriente del compresor secundario"
+      },
+      "secondary_current": {
+        "name": "Corriente secundaria"
+      },
+      "secondary_superheat": {
+        "name": "Recalentamiento secundario"
+      },
+      "secondary_stop_code": {
+        "name": "Código de parada secundario"
+      },
+      "secondary_retry_code": {
+        "name": "Código de reintento secundario"
+      },
+      "heating_power": {
+        "name": "Potencia térmica (calculada)"
+      },
+      "eco_offset_heating": {
+        "name": "Circuito {circuit} desplazamiento eco (calefacción)"
+      },
+      "indoor_board_software": {
+        "name": "Software de la placa interior"
+      },
+      "dhw_anti_legionella_temperature": {
+        "name": "Temperatura antilegionela ACS"
+      },
+      "primary_water_flow": {
+        "name": "Caudal de agua primario"
+      },
+      "cascade_units_enabled": {
+        "name": "Unidades en cascada activadas"
+      },
+      "cascade_units_working": {
+        "name": "Unidades en cascada en marcha"
+      },
+      "cascade_units_required": {
+        "name": "Unidades en cascada requeridas"
+      },
+      "heating_curve_water_temperature": {
+        "name": "Circuito {circuit} temperatura del agua de la curva de calefacción"
+      },
+      "unit_heat_today": {
+        "name": "Calor hoy (contador de la unidad)"
+      },
+      "unit_heat_today_spaceheating": {
+        "name": "Calor hoy calefacción (contador de la unidad)"
+      },
+      "unit_heat_today_spacecooling": {
+        "name": "Calor hoy refrigeración (contador de la unidad)"
+      },
+      "unit_heat_today_dhw": {
+        "name": "Calor hoy agua caliente (contador de la unidad)"
+      },
+      "unit_heat_today_swp": {
+        "name": "Calor hoy piscina (contador de la unidad)"
+      },
+      "unit_heat_yesterday": {
+        "name": "Calor ayer (contador de la unidad)"
+      },
+      "unit_heat_month": {
+        "name": "Calor este mes (contador de la unidad)"
+      },
+      "instant_consumption_metered": {
+        "name": "Potencia eléctrica (medida)"
+      },
+      "instant_consumption_estimated": {
+        "name": "Potencia eléctrica (estimada)"
+      },
+      "instant_cop_metered": {
+        "name": "COP instantáneo (medido)"
+      },
+      "instant_cop_estimated": {
+        "name": "COP instantáneo (estimado)"
+      },
+      "daily_consumption_metered": {
+        "name": "Electricidad hoy (medida)"
+      },
+      "daily_consumption_estimated": {
+        "name": "Electricidad hoy (estimada)"
+      },
+      "daily_cop_hvac_metered": {
+        "name": "COP hoy calefacción/refrigeración (medido)"
+      },
+      "daily_cop_hvac_estimated": {
+        "name": "COP hoy calefacción/refrigeración (estimado)"
+      },
+      "daily_cop_dhw_metered": {
+        "name": "COP hoy agua caliente (medido)"
+      },
+      "daily_cop_dhw_estimated": {
+        "name": "COP hoy agua caliente (estimado)"
+      },
+      "heat_today_csnet": {
+        "name": "Calor hoy (CSNet)"
+      },
+      "heat_today_calculated": {
+        "name": "Calor hoy (calculado)"
+      },
+      "heat_today_auto": {
+        "name": "Calor hoy (auto)"
+      },
+      "heat_yesterday_csnet": {
+        "name": "Calor ayer (CSNet)"
+      },
+      "heat_yesterday_calculated": {
+        "name": "Calor ayer (calculado)"
+      },
+      "heat_yesterday_auto": {
+        "name": "Calor ayer (auto)"
+      },
+      "heat_month_csnet": {
+        "name": "Calor este mes (CSNet)"
+      },
+      "heat_month_calculated": {
+        "name": "Calor este mes (calculado)"
+      },
+      "heat_month_auto": {
+        "name": "Calor este mes (auto)"
+      },
+      "heat_today_spaceheating_csnet": {
+        "name": "Calor hoy calefacción (CSNet)"
+      },
+      "heat_today_spaceheating_calculated": {
+        "name": "Calor hoy calefacción (calculado)"
+      },
+      "heat_today_spaceheating_auto": {
+        "name": "Calor hoy calefacción (auto)"
+      },
+      "heat_today_spacecooling_csnet": {
+        "name": "Calor hoy refrigeración (CSNet)"
+      },
+      "heat_today_spacecooling_calculated": {
+        "name": "Calor hoy refrigeración (calculado)"
+      },
+      "heat_today_spacecooling_auto": {
+        "name": "Calor hoy refrigeración (auto)"
+      },
+      "heat_today_dhw_csnet": {
+        "name": "Calor hoy agua caliente (CSNet)"
+      },
+      "heat_today_dhw_calculated": {
+        "name": "Calor hoy agua caliente (calculado)"
+      },
+      "heat_today_dhw_auto": {
+        "name": "Calor hoy agua caliente (auto)"
+      },
+      "heat_today_swp_csnet": {
+        "name": "Calor hoy piscina (CSNet)"
+      },
+      "heat_today_swp_calculated": {
+        "name": "Calor hoy piscina (calculado)"
+      },
+      "heat_today_swp_auto": {
+        "name": "Calor hoy piscina (auto)"
+      },
+      "electricity_yesterday_csnet": {
+        "name": "Electricidad ayer (CSNet)"
+      },
+      "electricity_yesterday_metered": {
+        "name": "Electricidad ayer (medida)"
+      },
+      "electricity_yesterday_estimated": {
+        "name": "Electricidad ayer (estimada)"
+      },
+      "electricity_month_csnet": {
+        "name": "Electricidad este mes (CSNet)"
+      },
+      "electricity_month_metered": {
+        "name": "Electricidad este mes (medida)"
+      },
+      "electricity_month_estimated": {
+        "name": "Electricidad este mes (estimada)"
+      },
+      "cop_today_metered": {
+        "name": "COP hoy (medido)"
+      },
+      "cop_today_estimated": {
+        "name": "COP hoy (estimado)"
+      },
+      "cop_yesterday_metered": {
+        "name": "COP ayer (medido)"
+      },
+      "cop_yesterday_estimated": {
+        "name": "COP ayer (estimado)"
+      },
+      "cop_month_metered": {
+        "name": "COP este mes (medido)"
+      },
+      "cop_month_estimated": {
+        "name": "COP este mes (estimado)"
+      },
+      "cop_last_month_metered": {
+        "name": "COP mes pasado (medido)"
+      },
+      "cop_last_month_estimated": {
+        "name": "COP mes pasado (estimado)"
+      },
+      "unit_cop_today_metered": {
+        "name": "COP hoy (contador de la unidad, medido)"
+      },
+      "unit_cop_today_estimated": {
+        "name": "COP hoy (contador de la unidad, estimado)"
+      },
+      "unit_cop_yesterday_metered": {
+        "name": "COP ayer (contador de la unidad, medido)"
+      },
+      "unit_cop_yesterday_estimated": {
+        "name": "COP ayer (contador de la unidad, estimado)"
+      },
+      "unit_cop_month_metered": {
+        "name": "COP este mes (contador de la unidad, medido)"
+      },
+      "unit_cop_month_estimated": {
+        "name": "COP este mes (contador de la unidad, estimado)"
+      },
+      "unit_cop_last_month_metered": {
+        "name": "COP mes pasado (contador de la unidad, medido)"
+      },
+      "unit_cop_last_month_estimated": {
+        "name": "COP mes pasado (contador de la unidad, estimado)"
+      }
+    },
+    "binary_sensor": {
+      "compressor": {
+        "name": "Compresor"
+      },
+      "defrost": {
+        "name": "Desescarche"
+      },
+      "water_pump": {
+        "name": "Bomba de agua {number}"
+      },
+      "circuit_demand": {
+        "name": "Demanda circuito {circuit}"
+      },
+      "dhw_production": {
+        "name": "Producción ACS"
+      },
+      "dhw_heater": {
+        "name": "Resistencia eléctrica ACS"
+      },
+      "dhw_recirculation": {
+        "name": "Recirculación ACS"
+      },
+      "dhw_anti_legionella": {
+        "name": "Antilegionela ACS"
+      },
+      "backup_heater": {
+        "name": "Resistencia de apoyo"
+      },
+      "boiler": {
+        "name": "Caldera"
+      },
+      "smart_function_input": {
+        "name": "Entrada de función smart"
+      },
+      "forced_off": {
+        "name": "Apagado forzado"
+      },
+      "cloud_connection": {
+        "name": "Conexión CSNet Manager"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de CSNet Home",
+        "menu_options": {
+          "heating_curves": "Curvas de calefacción",
+          "recalculate_cop": "Recalcular los COP pasados",
+          "restore_cop": "Volver a los COP de antes del recálculo"
+        }
+      },
+      "heating_curves": {
+        "title": "Curvas de calefacción",
+        "description": "CSNet indica el tipo de curva de calefacción de cada circuito ({circuits}) pero no sus valores. Copie los valores que su instalador configuró en el controlador (Calefacción > Modo de cálculo del agua). Solo se usan para calcular los sensores de temperatura del agua de la curva: no se envía nada a la unidad. Deje un circuito vacío para no tener sensor.",
+        "data": {
+          "c1_low_ambient_temperature": "Circuito 1 – Temperatura exterior baja",
+          "c1_water_at_low_ambient": "Circuito 1 – Consigna de agua a temperatura exterior baja",
+          "c1_high_ambient_temperature": "Circuito 1 – Temperatura exterior alta",
+          "c1_water_at_high_ambient": "Circuito 1 – Consigna de agua a temperatura exterior alta",
+          "c1_gradient": "Circuito 1 – Pendiente",
+          "c1_vertex_offset": "Circuito 1 – Desplazamiento del vértice",
+          "c2_low_ambient_temperature": "Circuito 2 – Temperatura exterior baja",
+          "c2_water_at_low_ambient": "Circuito 2 – Consigna de agua a temperatura exterior baja",
+          "c2_high_ambient_temperature": "Circuito 2 – Temperatura exterior alta",
+          "c2_water_at_high_ambient": "Circuito 2 – Consigna de agua a temperatura exterior alta",
+          "c2_gradient": "Circuito 2 – Pendiente",
+          "c2_vertex_offset": "Circuito 2 – Desplazamiento del vértice"
+        },
+        "data_description": {
+          "c1_low_ambient_temperature": "Temperatura exterior del punto frío de la curva",
+          "c1_water_at_low_ambient": "Temperatura del agua en el punto frío",
+          "c1_high_ambient_temperature": "Temperatura exterior del punto templado de la curva",
+          "c1_water_at_high_ambient": "Temperatura del agua en el punto templado",
+          "c1_gradient": "Valor de curva configurado en la unidad (0,2 a 2,2). La curva parte de 20 °C de agua para 20 °C exteriores",
+          "c1_vertex_offset": "Desplazamiento de toda la curva (-10 a +10 °C). Dejar vacío para ninguno",
+          "c2_low_ambient_temperature": "Temperatura exterior del punto frío de la curva",
+          "c2_water_at_low_ambient": "Temperatura del agua en el punto frío",
+          "c2_high_ambient_temperature": "Temperatura exterior del punto templado de la curva",
+          "c2_water_at_high_ambient": "Temperatura del agua en el punto templado",
+          "c2_gradient": "Valor de curva configurado en la unidad (0,2 a 2,2). La curva parte de 20 °C de agua para 20 °C exteriores",
+          "c2_vertex_offset": "Desplazamiento de toda la curva (-10 a +10 °C). Dejar vacío para ninguno"
+        }
+      },
+      "recalculate_cop": {
+        "title": "Recalcular los COP pasados",
+        "description": "Los COP del {first} al {last}, calculados de nuevo a partir de las estadísticas de Home Assistant: el calor de la potencia calculada por la integración ({heat}) entre la electricidad que contó su contador ({meter}). No se envía nada a la unidad.\n\n| Día | Calor (kWh) | Electricidad (kWh) | COP antes | COP recalculado |\n|---|---:|---:|---:|---:|\n{table}\n\n\"COP antes\" es lo que mostraba COP de hoy al final del día. Al confirmar se reescriben {hours} estadísticas horarias de {sensors}: los gráficos de historial y las estadísticas muestran los valores recalculados. Los estados registrados de los últimos días no cambian. Los valores sustituidos se guardan: este menú puede restaurarlos.",
+        "data": {
+          "confirm": "Escribir los COP recalculados"
+        }
+      },
+      "restore_cop": {
+        "title": "Volver a los COP de antes",
+        "description": "Restaura las {hours} estadísticas horarias de los sensores de COP que el recálculo sustituyó, tal como estaban antes.",
+        "data": {
+          "confirm": "Restaurar los valores"
+        }
+      }
+    },
+    "error": {
+      "incomplete_curve": "Rellene todos los valores de la curva de este circuito, o ninguno.",
+      "high_ambient_not_above_low": "La temperatura exterior alta debe ser superior a la temperatura exterior baja.",
+      "confirm_required": "Marque la casilla para confirmar."
+    },
+    "abort": {
+      "not_loaded": "La integración debe estar cargada para leer qué curvas usa la unidad. Inténtelo de nuevo cuando haya arrancado.",
+      "no_heating_curve": "Ningún circuito usa una curva por puntos o por pendiente: no hay nada que describir. Una temperatura de agua fija ya tiene su propia entidad.",
+      "no_recorder": "El recálculo lee las estadísticas de Home Assistant, y el registrador (recorder) no está en marcha.",
+      "no_energy_meter": "El recálculo divide por lo que contó su contador eléctrico. Elija primero el contador eléctrico de la bomba de calor en los ajustes de la integración (Reconfigurar).",
+      "no_cop_sensors": "No se encontró el sensor de potencia térmica o los sensores de COP.",
+      "no_statistics": "Home Assistant aún no tiene estadísticas horarias con la potencia térmica y el contador eléctrico a la vez.",
+      "cop_history_unchanged": "Los COP de las estadísticas ya coinciden con el recálculo: no hay nada que cambiar.",
+      "cop_history_recalculated": "{hours} estadísticas horarias de los sensores de COP reescritas. Recargue la página para verlas en los gráficos.",
+      "cop_history_restored": "{hours} estadísticas horarias de los sensores de COP restauradas como estaban.",
+      "no_cop_backup": "No hay nada que restaurar."
+    }
+  },
+  "selector": {
+    "card_language": {
+      "options": {
+        "auto": "Automático (idioma del perfil)",
+        "en": "Inglés",
+        "fr": "Francés",
+        "es": "Español",
+        "pl": "Polaco",
+        "de": "Alemán",
+        "it": "Italiano",
+        "nl": "Neerlandés",
+        "pt": "Portugués"
+      }
+    },
+    "heat_source": {
+      "options": {
+        "csnet": "Registrado por CSNet",
+        "calculated": "Calculado por la integración",
+        "auto": "Automático: CSNet, calculado donde CSNet perdió horas"
+      }
+    }
+  },
+  "services": {
+    "delete_alarm": {
+      "name": "Borrar alarma",
+      "description": "Borra una alarma de la instalación en CSNet Home.",
+      "fields": {
+        "alarm_id": {
+          "name": "ID de alarma",
+          "description": "El ID de la alarma que se borra. Un entero o una plantilla como \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
+        }
+      }
+    },
+    "start_sample_recording": {
+      "name": "Iniciar grabación de muestra",
+      "description": "Graba lo que envía CSNet Manager, ocultado como la descarga de diagnóstico, en un archivo de la carpeta csnet_home_samples del directorio de configuración. Las muestras compartidas permiten probar los cambios de la integración con su unidad: vea Sample Data en la documentación de la integración. Un reinicio de Home Assistant termina la grabación; el archivo guarda lo grabado.",
+      "fields": {
+        "duration_hours": {
+          "name": "Duración",
+          "description": "Cuánto tiempo grabar. Dos días o más cubren los totales diarios."
+        },
+        "meter_energy_entity": {
+          "name": "Energía del contador",
+          "description": "Sensor de energía (kWh) de un contador en el circuito de la bomba de calor. Por defecto, el contador de los ajustes de la integración."
+        },
+        "meter_power_entity": {
+          "name": "Potencia del contador",
+          "description": "Sensor de potencia (W o kW) del mismo contador, para comparar la estimación instantánea. Por defecto, el sensor de potencia de los ajustes cuando no se elige el sensor de energía."
+        },
+        "notes": {
+          "name": "Notas",
+          "description": "Todo lo que conviene saber de la unidad o del periodo (resistencia de apoyo, vacaciones…)."
+        }
+      }
+    },
+    "stop_sample_recording": {
+      "name": "Detener grabación de muestra",
+      "description": "Termina la grabación ahora y guarda el archivo."
+    }
+  }
 }

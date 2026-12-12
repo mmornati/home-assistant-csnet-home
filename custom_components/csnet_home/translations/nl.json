@@ -1,664 +1,676 @@
 {
-    "config": {
-        "step": {
-            "user": {
-                "title": "CSNet Home instellen",
-                "description": "Voer je CSNet Manager-inloggegevens in om je Hitachi-systeem met Home Assistant te verbinden.",
-                "data": {
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord",
-                    "scan_interval": "Scaninterval (seconden)",
-                    "language": "Taal",
-                    "card_language": "Taal van de dashboardkaarten",
-                    "max_temp_override": "Maximale temperatuur overschrijven (°C)",
-                    "fan_coil_model": "Besturingsmodel ventilokonvector",
-                    "always_offer_dhw_boost": "Boost warm tapwater inschakelen",
-                    "power_supply": "Voeding buitenunit",
-                    "enable_alarm_notifications": "Alarmmeldingen inschakelen",
-                    "filtered_alarm_codes": "Gefilterde alarmcodes",
-                    "energy_meter": "Elektriciteitsmeter van de warmtepomp (optioneel)",
-                    "energy_meter_power": "Vermogenssensor van de warmtepomp (optioneel)",
-                    "heat_source": "Geproduceerde warmte",
-                    "user_agent": "User-Agent (geavanceerd)"
-                },
-                "data_description": {
-                    "username": "Je CSNet Manager-gebruikersnaam",
-                    "password": "Je CSNet Manager-wachtwoord",
-                    "scan_interval": "Hoe vaak naar updates wordt gevraagd (standaard en minimum: 60 seconden)",
-                    "language": "Voorkeurstaal voor apparaatnamen en alarmen",
-                    "card_language": "Automatisch volgt het Home Assistant-profiel van elke gebruiker. Een kaart kan nog steeds een eigen taal instellen.",
-                    "max_temp_override": "Overschrijf de maximale temperatuurgrens (8-80°C). Laat leeg voor de standaardwaarden.",
-                    "fan_coil_model": "Kies het type besturing van de ventilokonvector (standaard of oud)",
-                    "always_offer_dhw_boost": "Schakelt de boostmodus voor warm tapwater in op units waar die niet beschikbaar is.",
-                    "power_supply": "Gebruikt om het momentane vermogen en de COP te schatten. Automatisch herkent units van 8/10 pk als driefasig, andere als eenfasig.",
-                    "enable_alarm_notifications": "Een Home Assistant-melding maken wanneer de unit een alarm meldt",
-                    "filtered_alarm_codes": "Door komma's gescheiden alarmcodes die nooit een melding geven (standaard: -1, communicatiefouten). Laat leeg om alles te melden.",
-                    "energy_meter": "Elke energiesensor (kWh) die het elektriciteitsverbruik van de warmtepomp meet, van elk apparaat. Gebruikt om de COP te berekenen uit de warmte die CSNet registreert. Laat leeg om alleen de schatting te houden.",
-                    "energy_meter_power": "De vermogenssensor (W of kW) die bij de elektriciteitsmeter hoort, voor het momentane verbruik. Kies bij een driefasige meter het totaal van de fasen, of een helper die ze optelt. Laat leeg om de vermogenssensor van het apparaat van de meter te gebruiken.",
-                    "heat_source": "Waar de geproduceerde warmte vandaan komt, voor elke cumulatieve teller van verwarming, koeling en warm tapwater en elke dag- of periode-COP. CSNet: de warmte die CSNet Manager voor de unit registreert (per volle uur). Berekend: de eigen meting van de integratie, uit het waterdebiet en de temperaturen van de warmtewisselaar, in realtime. Met CSNet wordt de meting van de integratie gebruikt wanneer CSNet geen warmte voor de unit heeft geregistreerd. Automatisch: de warmte van CSNet, uur per uur, en de meting van de integratie voor de uren waarvoor CSNet niets heeft geregistreerd of minder dan de helft.",
-                    "user_agent": "Hoe de integratie zich aan CSNet Manager voorstelt. Laat leeg voor de standaardwaarde (een Chrome-browser op desktop). Wijzig dit alleen om een andere waarde te testen."
-                }
-            },
-            "reconfigure": {
-                "title": "CSNet Home opnieuw configureren",
-                "description": "Werk je CSNet Home-configuratie bij. Laat het wachtwoord leeg om het huidige te behouden.",
-                "data": {
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord",
-                    "scan_interval": "Scaninterval (seconden)",
-                    "language": "Taal",
-                    "card_language": "Taal van de dashboardkaarten",
-                    "max_temp_override": "Maximale temperatuur overschrijven (°C)",
-                    "fan_coil_model": "Besturingsmodel ventilokonvector",
-                    "always_offer_dhw_boost": "Boost warm tapwater inschakelen",
-                    "power_supply": "Voeding buitenunit",
-                    "enable_alarm_notifications": "Alarmmeldingen inschakelen",
-                    "filtered_alarm_codes": "Gefilterde alarmcodes",
-                    "energy_meter": "Elektriciteitsmeter van de warmtepomp (optioneel)",
-                    "energy_meter_power": "Vermogenssensor van de warmtepomp (optioneel)",
-                    "heat_source": "Geproduceerde warmte",
-                    "user_agent": "User-Agent (geavanceerd)"
-                },
-                "data_description": {
-                    "username": "Je CSNet Manager-gebruikersnaam",
-                    "password": "Laat leeg om het huidige wachtwoord te behouden",
-                    "scan_interval": "Hoe vaak naar updates wordt gevraagd (minimum: 60 seconden)",
-                    "language": "Voorkeurstaal voor apparaatnamen en alarmen",
-                    "card_language": "Automatisch volgt het Home Assistant-profiel van elke gebruiker. Een kaart kan nog steeds een eigen taal instellen.",
-                    "max_temp_override": "Overschrijf de maximale temperatuurgrens (8-80°C)",
-                    "fan_coil_model": "Kies het type besturing van de ventilokonvector",
-                    "always_offer_dhw_boost": "Schakelt de boostmodus voor warm tapwater in op units waar die niet beschikbaar is.",
-                    "power_supply": "Gebruikt om het momentane vermogen en de COP te schatten. Automatisch herkent units van 8/10 pk als driefasig, andere als eenfasig.",
-                    "enable_alarm_notifications": "Een Home Assistant-melding maken wanneer de unit een alarm meldt",
-                    "filtered_alarm_codes": "Door komma's gescheiden alarmcodes die nooit een melding geven (standaard: -1, communicatiefouten). Laat leeg om alles te melden.",
-                    "energy_meter": "Elke energiesensor (kWh) die het elektriciteitsverbruik van de warmtepomp meet, van elk apparaat. Gebruikt om de COP te berekenen uit de warmte die CSNet registreert. Laat leeg om alleen de schatting te houden.",
-                    "energy_meter_power": "De vermogenssensor (W of kW) die bij de elektriciteitsmeter hoort, voor het momentane verbruik. Kies bij een driefasige meter het totaal van de fasen, of een helper die ze optelt. Laat leeg om de vermogenssensor van het apparaat van de meter te gebruiken.",
-                    "heat_source": "Waar de geproduceerde warmte vandaan komt, voor elke cumulatieve teller van verwarming, koeling en warm tapwater en elke dag- of periode-COP. CSNet: de warmte die CSNet Manager voor de unit registreert (per volle uur). Berekend: de eigen meting van de integratie, uit het waterdebiet en de temperaturen van de warmtewisselaar, in realtime. Met CSNet wordt de meting van de integratie gebruikt wanneer CSNet geen warmte voor de unit heeft geregistreerd. Automatisch: de warmte van CSNet, uur per uur, en de meting van de integratie voor de uren waarvoor CSNet niets heeft geregistreerd of minder dan de helft.",
-                    "user_agent": "Hoe de integratie zich aan CSNet Manager voorstelt. Laat leeg voor de standaardwaarde (een Chrome-browser op desktop). Wijzig dit alleen om een andere waarde te testen."
-                }
-            },
-            "reauth_confirm": {
-                "title": "CSNet Home opnieuw verifiëren",
-                "description": "Je CSNet Manager-inloggegevens zijn niet meer geldig. Geef nieuwe inloggegevens op om deze integratie te blijven gebruiken.",
-                "data": {
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord"
-                },
-                "data_description": {
-                    "username": "Je CSNet Manager-gebruikersnaam (bijwerken indien gewijzigd)",
-                    "password": "Je nieuwe CSNet Manager-wachtwoord"
-                }
-            }
+  "config": {
+    "step": {
+      "user": {
+        "title": "CSNet Home instellen",
+        "description": "Voer je CSNet Manager-inloggegevens in om je Hitachi-systeem met Home Assistant te verbinden.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "scan_interval": "Scaninterval (seconden)",
+          "language": "Taal",
+          "card_language": "Taal van de dashboardkaarten",
+          "max_temp_override": "Maximale temperatuur overschrijven (°C)",
+          "fan_coil_model": "Besturingsmodel ventilokonvector",
+          "always_offer_dhw_boost": "Boost warm tapwater inschakelen",
+          "power_supply": "Voeding buitenunit",
+          "enable_alarm_notifications": "Alarmmeldingen inschakelen",
+          "filtered_alarm_codes": "Gefilterde alarmcodes",
+          "energy_meter": "Elektriciteitsmeter van de warmtepomp (optioneel)",
+          "energy_meter_power": "Vermogenssensor van de warmtepomp (optioneel)",
+          "heat_source": "Geproduceerde warmte",
+          "user_agent": "User-Agent (geavanceerd)"
         },
-        "error": {
-            "cannot_connect": "Kan geen verbinding maken met CSNet Manager. Controleer je internetverbinding en probeer het opnieuw.",
-            "invalid_auth": "Ongeldige gebruikersnaam of wachtwoord. Controleer je inloggegevens.",
-            "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
-            "invalid_alarm_codes": "Alarmcodes moeten gehele getallen zijn, gescheiden door komma's, bijvoorbeeld: -1, 62",
-            "invalid_user_agent": "De User-Agent moet één regel gewone ASCII-tekens zijn, maximaal 256.",
-            "power_without_meter": "Kies eerst een elektriciteitsmeter: de vermogenssensor hoort erbij."
-        },
-        "abort": {
-            "already_configured": "Deze CSNet Home-integratie is al geconfigureerd.",
-            "reauth_successful": "Opnieuw verifiëren gelukt! Je inloggegevens zijn bijgewerkt.",
-            "reconfigure_successful": "Opnieuw configureren gelukt! Je instellingen zijn bijgewerkt."
+        "data_description": {
+          "username": "Je CSNet Manager-gebruikersnaam",
+          "password": "Je CSNet Manager-wachtwoord",
+          "scan_interval": "Hoe vaak naar updates wordt gevraagd (standaard en minimum: 60 seconden)",
+          "language": "Voorkeurstaal voor apparaatnamen en alarmen",
+          "card_language": "Automatisch volgt het Home Assistant-profiel van elke gebruiker. Een kaart kan nog steeds een eigen taal instellen.",
+          "max_temp_override": "Overschrijf de maximale temperatuurgrens (8-80°C). Laat leeg voor de standaardwaarden.",
+          "fan_coil_model": "Kies het type besturing van de ventilokonvector (standaard of oud)",
+          "always_offer_dhw_boost": "Schakelt de boostmodus voor warm tapwater in op units waar die niet beschikbaar is.",
+          "power_supply": "Gebruikt om het momentane vermogen en de COP te schatten. Automatisch herkent units van 8/10 pk als driefasig, andere als eenfasig.",
+          "enable_alarm_notifications": "Een Home Assistant-melding maken wanneer de unit een alarm meldt",
+          "filtered_alarm_codes": "Door komma's gescheiden alarmcodes die nooit een melding geven (standaard: -1, communicatiefouten). Laat leeg om alles te melden.",
+          "energy_meter": "Elke energiesensor (kWh) die het elektriciteitsverbruik van de warmtepomp meet, van elk apparaat. Gebruikt om de COP te berekenen uit de warmte die CSNet registreert. Laat leeg om alleen de schatting te houden.",
+          "energy_meter_power": "De vermogenssensor (W of kW) die bij de elektriciteitsmeter hoort, voor het momentane verbruik. Kies bij een driefasige meter het totaal van de fasen, of een helper die ze optelt. Laat leeg om de vermogenssensor van het apparaat van de meter te gebruiken.",
+          "heat_source": "Waar de geproduceerde warmte vandaan komt, voor elke cumulatieve teller van verwarming, koeling en warm tapwater en elke dag- of periode-COP. CSNet: de warmte die CSNet Manager voor de unit registreert (per volle uur). Berekend: de eigen meting van de integratie, uit het waterdebiet en de temperaturen van de warmtewisselaar, in realtime. Met CSNet wordt de meting van de integratie gebruikt wanneer CSNet geen warmte voor de unit heeft geregistreerd. Automatisch: de warmte van CSNet, uur per uur, en de meting van de integratie voor de uren waarvoor CSNet niets heeft geregistreerd of minder dan de helft.",
+          "user_agent": "Hoe de integratie zich aan CSNet Manager voorstelt. Laat leeg voor de standaardwaarde (een Chrome-browser op desktop). Wijzig dit alleen om een andere waarde te testen."
         }
+      },
+      "reconfigure": {
+        "title": "CSNet Home opnieuw configureren",
+        "description": "Werk je CSNet Home-configuratie bij. Laat het wachtwoord leeg om het huidige te behouden.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "scan_interval": "Scaninterval (seconden)",
+          "language": "Taal",
+          "card_language": "Taal van de dashboardkaarten",
+          "max_temp_override": "Maximale temperatuur overschrijven (°C)",
+          "fan_coil_model": "Besturingsmodel ventilokonvector",
+          "always_offer_dhw_boost": "Boost warm tapwater inschakelen",
+          "power_supply": "Voeding buitenunit",
+          "enable_alarm_notifications": "Alarmmeldingen inschakelen",
+          "filtered_alarm_codes": "Gefilterde alarmcodes",
+          "energy_meter": "Elektriciteitsmeter van de warmtepomp (optioneel)",
+          "energy_meter_power": "Vermogenssensor van de warmtepomp (optioneel)",
+          "heat_source": "Geproduceerde warmte",
+          "user_agent": "User-Agent (geavanceerd)"
+        },
+        "data_description": {
+          "username": "Je CSNet Manager-gebruikersnaam",
+          "password": "Laat leeg om het huidige wachtwoord te behouden",
+          "scan_interval": "Hoe vaak naar updates wordt gevraagd (minimum: 60 seconden)",
+          "language": "Voorkeurstaal voor apparaatnamen en alarmen",
+          "card_language": "Automatisch volgt het Home Assistant-profiel van elke gebruiker. Een kaart kan nog steeds een eigen taal instellen.",
+          "max_temp_override": "Overschrijf de maximale temperatuurgrens (8-80°C)",
+          "fan_coil_model": "Kies het type besturing van de ventilokonvector",
+          "always_offer_dhw_boost": "Schakelt de boostmodus voor warm tapwater in op units waar die niet beschikbaar is.",
+          "power_supply": "Gebruikt om het momentane vermogen en de COP te schatten. Automatisch herkent units van 8/10 pk als driefasig, andere als eenfasig.",
+          "enable_alarm_notifications": "Een Home Assistant-melding maken wanneer de unit een alarm meldt",
+          "filtered_alarm_codes": "Door komma's gescheiden alarmcodes die nooit een melding geven (standaard: -1, communicatiefouten). Laat leeg om alles te melden.",
+          "energy_meter": "Elke energiesensor (kWh) die het elektriciteitsverbruik van de warmtepomp meet, van elk apparaat. Gebruikt om de COP te berekenen uit de warmte die CSNet registreert. Laat leeg om alleen de schatting te houden.",
+          "energy_meter_power": "De vermogenssensor (W of kW) die bij de elektriciteitsmeter hoort, voor het momentane verbruik. Kies bij een driefasige meter het totaal van de fasen, of een helper die ze optelt. Laat leeg om de vermogenssensor van het apparaat van de meter te gebruiken.",
+          "heat_source": "Waar de geproduceerde warmte vandaan komt, voor elke cumulatieve teller van verwarming, koeling en warm tapwater en elke dag- of periode-COP. CSNet: de warmte die CSNet Manager voor de unit registreert (per volle uur). Berekend: de eigen meting van de integratie, uit het waterdebiet en de temperaturen van de warmtewisselaar, in realtime. Met CSNet wordt de meting van de integratie gebruikt wanneer CSNet geen warmte voor de unit heeft geregistreerd. Automatisch: de warmte van CSNet, uur per uur, en de meting van de integratie voor de uren waarvoor CSNet niets heeft geregistreerd of minder dan de helft.",
+          "user_agent": "Hoe de integratie zich aan CSNet Manager voorstelt. Laat leeg voor de standaardwaarde (een Chrome-browser op desktop). Wijzig dit alleen om een andere waarde te testen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "CSNet Home opnieuw verifiëren",
+        "description": "Je CSNet Manager-inloggegevens zijn niet meer geldig. Geef nieuwe inloggegevens op om deze integratie te blijven gebruiken.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "Je CSNet Manager-gebruikersnaam (bijwerken indien gewijzigd)",
+          "password": "Je nieuwe CSNet Manager-wachtwoord"
+        }
+      }
     },
-    "entity": {
-        "sensor": {
-            "dhw_mode": {
-                "name": "Modus warm tapwater",
-                "state": {
-                    "economic": "Zuinig",
-                    "standard": "Standaard",
-                    "high_demand": "Hoge vraag"
-                }
-            },
-            "fan_speed_actual": {
-                "name": "Circuit {circuit} ventilatorsnelheid (actueel)",
-                "state": {
-                    "off": "Uit",
-                    "low": "Laag",
-                    "medium": "Middel",
-                    "high": "Hoog"
-                }
-            },
-            "pump_speed": {
-                "name": "Pompsnelheid"
-            },
-            "water_flow": {
-                "name": "Waterdebiet"
-            },
-            "in_water_temperature": {
-                "name": "Retourtemperatuur"
-            },
-            "out_water_temperature": {
-                "name": "Aanvoertemperatuur"
-            },
-            "out_water_temperature_3": {
-                "name": "Temperatuur externe boiler"
-            },
-            "c2_water_temperature": {
-                "name": "Watertemperatuur circuit 2"
-            },
-            "heat_exchanger_water_outlet_temperature": {
-                "name": "Wateruitlaattemperatuur warmtewisselaar"
-            },
-            "set_water_temperature": {
-                "name": "Ingestelde watertemperatuur"
-            },
-            "water_pressure": {
-                "name": "Waterdruk"
-            },
-            "gas_temperature": {
-                "name": "Gastemperatuur"
-            },
-            "liquid_temperature": {
-                "name": "Vloeistoftemperatuur"
-            },
-            "mix_valve_position": {
-                "name": "Stand mengklep"
-            },
-            "external_temperature": {
-                "name": "Buitentemperatuur"
-            },
-            "mean_external_temperature": {
-                "name": "Gemiddelde buitentemperatuur"
-            },
-            "weather_temperature": {
-                "name": "Weertemperatuur"
-            },
-            "central_config": {
-                "name": "Centrale configuratie"
-            },
-            "lcd_software_version": {
-                "name": "Softwareversie lcd"
-            },
-            "unit_model": {
-                "name": "Model unit"
-            },
-            "central_control_enabled": {
-                "name": "Centrale besturing ingeschakeld"
-            },
-            "cascade_slave_mode": {
-                "name": "Cascade-slavemodus"
-            },
-            "fan_coil_compatible": {
-                "name": "Geschikt voor ventilokonvector"
-            },
-            "c1_thermostat_present": {
-                "name": "Thermostaat C1 aanwezig"
-            },
-            "c2_thermostat_present": {
-                "name": "Thermostaat C2 aanwezig"
-            },
-            "otc_heating_type_c1": {
-                "name": "Type stooklijn verwarming C1"
-            },
-            "otc_cooling_type_c1": {
-                "name": "Type stooklijn koeling C1"
-            },
-            "otc_heating_type_c2": {
-                "name": "Type stooklijn verwarming C2"
-            },
-            "otc_cooling_type_c2": {
-                "name": "Type stooklijn koeling C2"
-            },
-            "compressor_frequency": {
-                "name": "Compressorfrequentie"
-            },
-            "compressor_current": {
-                "name": "Compressorstroom"
-            },
-            "compressor_capacity": {
-                "name": "Compressorcapaciteit"
-            },
-            "discharge_temperature": {
-                "name": "Persgastemperatuur"
-            },
-            "evaporator_temperature": {
-                "name": "Verdampertemperatuur"
-            },
-            "outdoor_ambient_temperature": {
-                "name": "Omgevingstemperatuur buiten"
-            },
-            "discharge_pressure": {
-                "name": "Persdruk"
-            },
-            "suction_pressure": {
-                "name": "Zuigdruk"
-            },
-            "suction_pressure_correction": {
-                "name": "Correctie zuigdruk"
-            },
-            "expansion_valve_opening": {
-                "name": "Opening expansieventiel (EVI)"
-            },
-            "ou_evo_1": {
-                "name": "Opening expansieventiel (EVO)"
-            },
-            "outdoor_fan_rpm": {
-                "name": "Toerental ventilator buitenunit"
-            },
-            "operation_status": {
-                "name": "Bedrijfsstatus"
-            },
-            "system_status_flags": {
-                "name": "Systeemstatusvlaggen"
-            },
-            "ou_code": {
-                "name": "Code buitenunit"
-            },
-            "ou_capacity_code": {
-                "name": "Capaciteitscode buitenunit"
-            },
-            "ou_pcb_software": {
-                "name": "Software printplaat buitenunit"
-            },
-            "secondary_discharge_temp": {
-                "name": "Secundaire persgastemperatuur"
-            },
-            "secondary_suction_temp": {
-                "name": "Secundaire zuigtemperatuur"
-            },
-            "secondary_discharge_pressure": {
-                "name": "Secundaire persdruk"
-            },
-            "secondary_suction_pressure": {
-                "name": "Secundaire zuigdruk"
-            },
-            "secondary_compressor_frequency": {
-                "name": "Secundaire compressorfrequentie"
-            },
-            "secondary_expansion_valve": {
-                "name": "Secundair expansieventiel"
-            },
-            "secondary_compressor_current": {
-                "name": "Secundaire compressorstroom"
-            },
-            "secondary_current": {
-                "name": "Secundaire stroom"
-            },
-            "secondary_superheat": {
-                "name": "Secundaire oververhitting"
-            },
-            "secondary_stop_code": {
-                "name": "Secundaire stopcode"
-            },
-            "secondary_retry_code": {
-                "name": "Secundaire herstartcode"
-            },
-            "heating_power": {
-                "name": "Warmtevermogen (berekend)"
-            },
-            "eco_offset_heating": {
-                "name": "Circuit {circuit} eco-offset (verwarming)"
-            },
-            "indoor_board_software": {
-                "name": "Software printplaat binnenunit"
-            },
-            "dhw_anti_legionella_temperature": {
-                "name": "Temperatuur legionellabescherming warm tapwater"
-            },
-            "primary_water_flow": {
-                "name": "Primair waterdebiet"
-            },
-            "cascade_units_enabled": {
-                "name": "Cascade-units ingeschakeld"
-            },
-            "cascade_units_working": {
-                "name": "Cascade-units in bedrijf"
-            },
-            "cascade_units_required": {
-                "name": "Cascade-units nodig"
-            },
-            "heating_curve_water_temperature": {
-                "name": "Circuit {circuit} watertemperatuur volgens stooklijn"
-            },
-            "unit_heat_today": {
-                "name": "Warmte vandaag (teller unit)"
-            },
-            "unit_heat_yesterday": {
-                "name": "Warmte gisteren (teller unit)"
-            },
-            "unit_heat_month": {
-                "name": "Warmte deze maand (teller unit)"
-            },
-            "instant_consumption_metered": {
-                "name": "Elektrisch vermogen (gemeten)"
-            },
-            "instant_consumption_estimated": {
-                "name": "Elektrisch vermogen (geschat)"
-            },
-            "instant_cop_metered": {
-                "name": "Momentane COP (gemeten)"
-            },
-            "instant_cop_estimated": {
-                "name": "Momentane COP (geschat)"
-            },
-            "daily_consumption_metered": {
-                "name": "Elektriciteit vandaag (gemeten)"
-            },
-            "daily_consumption_estimated": {
-                "name": "Elektriciteit vandaag (geschat)"
-            },
-            "daily_cop_hvac_metered": {
-                "name": "COP vandaag verwarming/koeling (gemeten)"
-            },
-            "daily_cop_hvac_estimated": {
-                "name": "COP vandaag verwarming/koeling (geschat)"
-            },
-            "daily_cop_dhw_metered": {
-                "name": "COP vandaag warm tapwater (gemeten)"
-            },
-            "daily_cop_dhw_estimated": {
-                "name": "COP vandaag warm tapwater (geschat)"
-            },
-            "heat_today_csnet": {
-                "name": "Warmte vandaag (csnet)"
-            },
-            "heat_today_calculated": {
-                "name": "Warmte vandaag (berekend)"
-            },
-            "heat_today_auto": {
-                "name": "Warmte vandaag (auto)"
-            },
-            "heat_yesterday_csnet": {
-                "name": "Warmte gisteren (csnet)"
-            },
-            "heat_yesterday_calculated": {
-                "name": "Warmte gisteren (berekend)"
-            },
-            "heat_yesterday_auto": {
-                "name": "Warmte gisteren (auto)"
-            },
-            "heat_month_csnet": {
-                "name": "Warmte deze maand (csnet)"
-            },
-            "heat_month_calculated": {
-                "name": "Warmte deze maand (berekend)"
-            },
-            "heat_month_auto": {
-                "name": "Warmte deze maand (auto)"
-            },
-            "heat_today_spaceheating_csnet": {
-                "name": "Warmte vandaag ruimteverwarming (csnet)"
-            },
-            "heat_today_spaceheating_calculated": {
-                "name": "Warmte vandaag ruimteverwarming (berekend)"
-            },
-            "heat_today_spaceheating_auto": {
-                "name": "Warmte vandaag ruimteverwarming (auto)"
-            },
-            "heat_today_spacecooling_csnet": {
-                "name": "Warmte vandaag ruimtekoeling (csnet)"
-            },
-            "heat_today_spacecooling_calculated": {
-                "name": "Warmte vandaag ruimtekoeling (berekend)"
-            },
-            "heat_today_spacecooling_auto": {
-                "name": "Warmte vandaag ruimtekoeling (auto)"
-            },
-            "heat_today_dhw_csnet": {
-                "name": "Warmte vandaag warm tapwater (csnet)"
-            },
-            "heat_today_dhw_calculated": {
-                "name": "Warmte vandaag warm tapwater (berekend)"
-            },
-            "heat_today_dhw_auto": {
-                "name": "Warmte vandaag warm tapwater (auto)"
-            },
-            "heat_today_swp_csnet": {
-                "name": "Warmte vandaag zwembad (csnet)"
-            },
-            "heat_today_swp_calculated": {
-                "name": "Warmte vandaag zwembad (berekend)"
-            },
-            "heat_today_swp_auto": {
-                "name": "Warmte vandaag zwembad (auto)"
-            },
-            "electricity_yesterday_csnet": {
-                "name": "Elektriciteit gisteren (csnet)"
-            },
-            "electricity_yesterday_metered": {
-                "name": "Elektriciteit gisteren (gemeten)"
-            },
-            "electricity_yesterday_estimated": {
-                "name": "Elektriciteit gisteren (geschat)"
-            },
-            "electricity_month_csnet": {
-                "name": "Elektriciteit deze maand (csnet)"
-            },
-            "electricity_month_metered": {
-                "name": "Elektriciteit deze maand (gemeten)"
-            },
-            "electricity_month_estimated": {
-                "name": "Elektriciteit deze maand (geschat)"
-            },
-            "cop_today_metered": {
-                "name": "COP vandaag (gemeten)"
-            },
-            "cop_today_estimated": {
-                "name": "COP vandaag (geschat)"
-            },
-            "cop_yesterday_metered": {
-                "name": "COP gisteren (gemeten)"
-            },
-            "cop_yesterday_estimated": {
-                "name": "COP gisteren (geschat)"
-            },
-            "cop_month_metered": {
-                "name": "COP deze maand (gemeten)"
-            },
-            "cop_month_estimated": {
-                "name": "COP deze maand (geschat)"
-            },
-            "cop_last_month_metered": {
-                "name": "COP vorige maand (gemeten)"
-            },
-            "cop_last_month_estimated": {
-                "name": "COP vorige maand (geschat)"
-            },
-            "unit_cop_today_metered": {
-                "name": "COP vandaag (teller unit, gemeten)"
-            },
-            "unit_cop_today_estimated": {
-                "name": "COP vandaag (teller unit, geschat)"
-            },
-            "unit_cop_yesterday_metered": {
-                "name": "COP gisteren (teller unit, gemeten)"
-            },
-            "unit_cop_yesterday_estimated": {
-                "name": "COP gisteren (teller unit, geschat)"
-            },
-            "unit_cop_month_metered": {
-                "name": "COP deze maand (teller unit, gemeten)"
-            },
-            "unit_cop_month_estimated": {
-                "name": "COP deze maand (teller unit, geschat)"
-            },
-            "unit_cop_last_month_metered": {
-                "name": "COP vorige maand (teller unit, gemeten)"
-            },
-            "unit_cop_last_month_estimated": {
-                "name": "COP vorige maand (teller unit, geschat)"
-            }
-        },
-        "binary_sensor": {
-            "compressor": {
-                "name": "Compressor"
-            },
-            "defrost": {
-                "name": "Ontdooien"
-            },
-            "water_pump": {
-                "name": "Waterpomp {number}"
-            },
-            "circuit_demand": {
-                "name": "Circuit {circuit} warmtevraag"
-            },
-            "dhw_production": {
-                "name": "Productie warm tapwater"
-            },
-            "dhw_heater": {
-                "name": "Elektrisch element warm tapwater"
-            },
-            "dhw_recirculation": {
-                "name": "Circulatie warm tapwater"
-            },
-            "dhw_anti_legionella": {
-                "name": "Legionellabescherming warm tapwater"
-            },
-            "backup_heater": {
-                "name": "Elektrisch bijverwarmingselement"
-            },
-            "boiler": {
-                "name": "Ketel"
-            },
-            "smart_function_input": {
-                "name": "Ingang smart-functie"
-            },
-            "forced_off": {
-                "name": "Geforceerd uit"
-            },
-            "cloud_connection": {
-                "name": "Verbinding met CSNet Manager"
-            }
-        }
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met CSNet Manager. Controleer je internetverbinding en probeer het opnieuw.",
+      "invalid_auth": "Ongeldige gebruikersnaam of wachtwoord. Controleer je inloggegevens.",
+      "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
+      "invalid_alarm_codes": "Alarmcodes moeten gehele getallen zijn, gescheiden door komma's, bijvoorbeeld: -1, 62",
+      "invalid_user_agent": "De User-Agent moet één regel gewone ASCII-tekens zijn, maximaal 256.",
+      "power_without_meter": "Kies eerst een elektriciteitsmeter: de vermogenssensor hoort erbij."
     },
-    "options": {
-        "step": {
-            "init": {
-                "title": "Opties CSNet Home",
-                "menu_options": {
-                    "heating_curves": "Stooklijnen",
-                    "recalculate_cop": "Eerdere COP's herberekenen",
-                    "restore_cop": "De COP's terugzetten zoals ze vóór de herberekening waren"
-                }
-            },
-            "heating_curves": {
-                "title": "Stooklijnen",
-                "description": "CSNet meldt welk soort stooklijn (weersafhankelijke regeling) elk circuit gebruikt ({circuits}), maar niet de waarden ervan. Neem de waarden over die je installateur op de bediening van de unit heeft ingesteld (Ruimteverwarming > Waterberekeningsmodus). Ze worden alleen gebruikt om de sensoren voor de watertemperatuur volgens de stooklijn te berekenen: er wordt niets naar de unit gestuurd. Laat een circuit leeg om er geen sensor voor te hebben.",
-                "data": {
-                    "c1_low_ambient_temperature": "Circuit 1 – Lage buitentemperatuur",
-                    "c1_water_at_low_ambient": "Circuit 1 – Waterinstelpunt bij lage buitentemperatuur",
-                    "c1_high_ambient_temperature": "Circuit 1 – Hoge buitentemperatuur",
-                    "c1_water_at_high_ambient": "Circuit 1 – Waterinstelpunt bij hoge buitentemperatuur",
-                    "c1_gradient": "Circuit 1 – Helling",
-                    "c1_vertex_offset": "Circuit 1 – Parallelverschuiving",
-                    "c2_low_ambient_temperature": "Circuit 2 – Lage buitentemperatuur",
-                    "c2_water_at_low_ambient": "Circuit 2 – Waterinstelpunt bij lage buitentemperatuur",
-                    "c2_high_ambient_temperature": "Circuit 2 – Hoge buitentemperatuur",
-                    "c2_water_at_high_ambient": "Circuit 2 – Waterinstelpunt bij hoge buitentemperatuur",
-                    "c2_gradient": "Circuit 2 – Helling",
-                    "c2_vertex_offset": "Circuit 2 – Parallelverschuiving"
-                },
-                "data_description": {
-                    "c1_low_ambient_temperature": "Buitentemperatuur van het koude punt van de lijn",
-                    "c1_water_at_low_ambient": "Watertemperatuur bij het koude punt",
-                    "c1_high_ambient_temperature": "Buitentemperatuur van het milde punt van de lijn",
-                    "c1_water_at_high_ambient": "Watertemperatuur bij het milde punt",
-                    "c1_gradient": "Op de unit ingestelde waarde van de lijn (0,2 tot 2,2). De lijn begint bij 20 °C water voor 20 °C buiten",
-                    "c1_vertex_offset": "Verschuiving van de hele lijn (-10 tot +10 °C). Laat leeg voor geen",
-                    "c2_low_ambient_temperature": "Buitentemperatuur van het koude punt van de lijn",
-                    "c2_water_at_low_ambient": "Watertemperatuur bij het koude punt",
-                    "c2_high_ambient_temperature": "Buitentemperatuur van het milde punt van de lijn",
-                    "c2_water_at_high_ambient": "Watertemperatuur bij het milde punt",
-                    "c2_gradient": "Op de unit ingestelde waarde van de lijn (0,2 tot 2,2). De lijn begint bij 20 °C water voor 20 °C buiten",
-                    "c2_vertex_offset": "Verschuiving van de hele lijn (-10 tot +10 °C). Laat leeg voor geen"
-                }
-            },
-            "recalculate_cop": {
-                "title": "Eerdere COP's herberekenen",
-                "description": "De COP's van {first} tot {last}, opnieuw berekend uit de statistieken van Home Assistant: de warmte van het berekende warmtevermogen van de integratie ({heat}) gedeeld door de elektriciteit die je meter heeft geteld ({meter}). Er wordt niets naar de unit gestuurd.\n\n| Dag | Warmte (kWh) | Elektriciteit (kWh) | COP vooraf | Herberekende COP |\n|---|---:|---:|---:|---:|\n{table}\n\n\"COP vooraf\" is wat COP vandaag aan het eind van de dag liet zien. Bevestigen herschrijft {hours} uurstatistieken van {sensors}: de geschiedenisgrafieken en statistieken tonen de herberekende waarden. De geregistreerde toestanden van de laatste dagen veranderen niet. De vervangen waarden worden bewaard: dit menu kan ze terugzetten.",
-                "data": {
-                    "confirm": "De herberekende COP's wegschrijven"
-                }
-            },
-            "restore_cop": {
-                "title": "De COP's terugzetten zoals ze waren",
-                "description": "Zet de {hours} uurstatistieken van de COP-sensoren die de herberekening heeft vervangen terug zoals ze ervoor waren.",
-                "data": {
-                    "confirm": "De waarden terugzetten"
-                }
-            }
-        },
-        "error": {
-            "incomplete_curve": "Vul elke waarde van de lijn van dit circuit in, of geen enkele.",
-            "high_ambient_not_above_low": "De hoge buitentemperatuur moet boven de lage buitentemperatuur liggen.",
-            "confirm_required": "Vink het vakje aan om te bevestigen."
-        },
-        "abort": {
-            "not_loaded": "De integratie moet geladen zijn om te lezen welke stooklijnen de unit gebruikt. Probeer het opnieuw zodra ze is gestart.",
-            "no_heating_curve": "Geen enkel circuit gebruikt een stooklijn met punten of helling, dus er valt niets te beschrijven. Een vaste watertemperatuur heeft al een eigen entiteit.",
-            "no_recorder": "De herberekening leest de statistieken van Home Assistant, en de recorder draait niet.",
-            "no_energy_meter": "De herberekening deelt door wat je elektriciteitsmeter heeft geteld. Kies eerst de elektriciteitsmeter van de warmtepomp in de instellingen van de integratie (Opnieuw configureren).",
-            "no_cop_sensors": "De sensor voor warmtevermogen of de COP-sensoren zijn niet gevonden.",
-            "no_statistics": "Home Assistant heeft nog geen uurstatistieken met zowel het warmtevermogen als de elektriciteitsmeter.",
-            "cop_history_unchanged": "De COP's in de statistieken komen al overeen met de herberekening: er valt niets te wijzigen.",
-            "cop_history_recalculated": "{hours} uurstatistieken van de COP-sensoren herschreven. Mogelijk moet de pagina opnieuw worden geladen om ze in de grafieken te zien.",
-            "cop_history_restored": "{hours} uurstatistieken van de COP-sensoren teruggezet zoals ze waren.",
-            "no_cop_backup": "Er valt niets terug te zetten."
-        }
-    },
-    "selector": {
-        "card_language": {
-            "options": {
-                "auto": "Automatisch (taal van het profiel)",
-                "en": "Engels",
-                "fr": "Frans",
-                "es": "Spaans",
-                "pl": "Pools",
-                "de": "Duits",
-                "it": "Italiaans",
-                "nl": "Nederlands",
-                "pt": "Portugees"
-            }
-        },
-        "heat_source": {
-            "options": {
-                "csnet": "Geregistreerd door CSNet",
-                "calculated": "Berekend door de integratie",
-                "auto": "Automatisch: CSNet, berekend waar CSNet uren mist"
-            }
-        }
-    },
-    "services": {
-        "delete_alarm": {
-            "name": "Alarm verwijderen",
-            "description": "Verwijdert een specifiek installatiealarm uit CSNet Home.",
-            "fields": {
-                "alarm_id": {
-                    "name": "Alarm-ID",
-                    "description": "De ID van het te verwijderen alarm. Kan een geheel getal zijn of een template zoals \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
-                }
-            }
-        },
-        "start_sample_recording": {
-            "name": "Opname van voorbeelddata starten",
-            "description": "Registreert wat CSNet Manager verstuurt, geanonimiseerd zoals de diagnostische download, in een bestand in de map csnet_home_samples van de configuratiemap. Gedeelde voorbeelddata maken het mogelijk wijzigingen aan de integratie met jouw unit te testen: zie Sample Data in de documentatie van de integratie. Een herstart van Home Assistant beëindigt de opname; het bestand behoudt wat is opgenomen.",
-            "fields": {
-                "duration_hours": {
-                    "name": "Duur",
-                    "description": "Hoe lang er wordt opgenomen. Twee dagen of meer omvatten de dagtotalen."
-                },
-                "meter_energy_entity": {
-                    "name": "Energie van de meter",
-                    "description": "Energiesensor (kWh) van een meter op het circuit van de warmtepomp. Standaard de meter uit de instellingen van de integratie."
-                },
-                "meter_power_entity": {
-                    "name": "Vermogen van de meter",
-                    "description": "Vermogenssensor (W of kW) van dezelfde meter, om de momentane schatting te vergelijken. Standaard de vermogenssensor uit de instellingen wanneer de energiesensor niet is gekozen."
-                },
-                "notes": {
-                    "name": "Notities",
-                    "description": "Alles wat nuttig is om te weten over de unit of de periode (elektrisch bijverwarmingselement, vakantie…)."
-                }
-            }
-        },
-        "stop_sample_recording": {
-            "name": "Opname van voorbeelddata stoppen",
-            "description": "Beëindigt de opname van voorbeelddata nu en slaat het bestand op."
-        }
+    "abort": {
+      "already_configured": "Deze CSNet Home-integratie is al geconfigureerd.",
+      "reauth_successful": "Opnieuw verifiëren gelukt! Je inloggegevens zijn bijgewerkt.",
+      "reconfigure_successful": "Opnieuw configureren gelukt! Je instellingen zijn bijgewerkt."
     }
+  },
+  "entity": {
+    "sensor": {
+      "dhw_mode": {
+        "name": "Modus warm tapwater",
+        "state": {
+          "economic": "Zuinig",
+          "standard": "Standaard",
+          "high_demand": "Hoge vraag"
+        }
+      },
+      "fan_speed_actual": {
+        "name": "Circuit {circuit} ventilatorsnelheid (actueel)",
+        "state": {
+          "off": "Uit",
+          "low": "Laag",
+          "medium": "Middel",
+          "high": "Hoog"
+        }
+      },
+      "pump_speed": {
+        "name": "Pompsnelheid"
+      },
+      "water_flow": {
+        "name": "Waterdebiet"
+      },
+      "in_water_temperature": {
+        "name": "Retourtemperatuur"
+      },
+      "out_water_temperature": {
+        "name": "Aanvoertemperatuur"
+      },
+      "out_water_temperature_3": {
+        "name": "Temperatuur externe boiler"
+      },
+      "c2_water_temperature": {
+        "name": "Watertemperatuur circuit 2"
+      },
+      "heat_exchanger_water_outlet_temperature": {
+        "name": "Wateruitlaattemperatuur warmtewisselaar"
+      },
+      "set_water_temperature": {
+        "name": "Ingestelde watertemperatuur"
+      },
+      "water_pressure": {
+        "name": "Waterdruk"
+      },
+      "gas_temperature": {
+        "name": "Gastemperatuur"
+      },
+      "liquid_temperature": {
+        "name": "Vloeistoftemperatuur"
+      },
+      "mix_valve_position": {
+        "name": "Stand mengklep"
+      },
+      "external_temperature": {
+        "name": "Buitentemperatuur"
+      },
+      "mean_external_temperature": {
+        "name": "Gemiddelde buitentemperatuur"
+      },
+      "weather_temperature": {
+        "name": "Weertemperatuur"
+      },
+      "central_config": {
+        "name": "Centrale configuratie"
+      },
+      "lcd_software_version": {
+        "name": "Softwareversie lcd"
+      },
+      "unit_model": {
+        "name": "Model unit"
+      },
+      "central_control_enabled": {
+        "name": "Centrale besturing ingeschakeld"
+      },
+      "cascade_slave_mode": {
+        "name": "Cascade-slavemodus"
+      },
+      "fan_coil_compatible": {
+        "name": "Geschikt voor ventilokonvector"
+      },
+      "c1_thermostat_present": {
+        "name": "Thermostaat C1 aanwezig"
+      },
+      "c2_thermostat_present": {
+        "name": "Thermostaat C2 aanwezig"
+      },
+      "otc_heating_type_c1": {
+        "name": "Type stooklijn verwarming C1"
+      },
+      "otc_cooling_type_c1": {
+        "name": "Type stooklijn koeling C1"
+      },
+      "otc_heating_type_c2": {
+        "name": "Type stooklijn verwarming C2"
+      },
+      "otc_cooling_type_c2": {
+        "name": "Type stooklijn koeling C2"
+      },
+      "compressor_frequency": {
+        "name": "Compressorfrequentie"
+      },
+      "compressor_current": {
+        "name": "Compressorstroom"
+      },
+      "compressor_capacity": {
+        "name": "Compressorcapaciteit"
+      },
+      "discharge_temperature": {
+        "name": "Persgastemperatuur"
+      },
+      "evaporator_temperature": {
+        "name": "Verdampertemperatuur"
+      },
+      "outdoor_ambient_temperature": {
+        "name": "Omgevingstemperatuur buiten"
+      },
+      "discharge_pressure": {
+        "name": "Persdruk"
+      },
+      "suction_pressure": {
+        "name": "Zuigdruk"
+      },
+      "suction_pressure_correction": {
+        "name": "Correctie zuigdruk"
+      },
+      "expansion_valve_opening": {
+        "name": "Opening expansieventiel (EVI)"
+      },
+      "ou_evo_1": {
+        "name": "Opening expansieventiel (EVO)"
+      },
+      "outdoor_fan_rpm": {
+        "name": "Toerental ventilator buitenunit"
+      },
+      "operation_status": {
+        "name": "Bedrijfsstatus"
+      },
+      "system_status_flags": {
+        "name": "Systeemstatusvlaggen"
+      },
+      "ou_code": {
+        "name": "Code buitenunit"
+      },
+      "ou_capacity_code": {
+        "name": "Capaciteitscode buitenunit"
+      },
+      "ou_pcb_software": {
+        "name": "Software printplaat buitenunit"
+      },
+      "secondary_discharge_temp": {
+        "name": "Secundaire persgastemperatuur"
+      },
+      "secondary_suction_temp": {
+        "name": "Secundaire zuigtemperatuur"
+      },
+      "secondary_discharge_pressure": {
+        "name": "Secundaire persdruk"
+      },
+      "secondary_suction_pressure": {
+        "name": "Secundaire zuigdruk"
+      },
+      "secondary_compressor_frequency": {
+        "name": "Secundaire compressorfrequentie"
+      },
+      "secondary_expansion_valve": {
+        "name": "Secundair expansieventiel"
+      },
+      "secondary_compressor_current": {
+        "name": "Secundaire compressorstroom"
+      },
+      "secondary_current": {
+        "name": "Secundaire stroom"
+      },
+      "secondary_superheat": {
+        "name": "Secundaire oververhitting"
+      },
+      "secondary_stop_code": {
+        "name": "Secundaire stopcode"
+      },
+      "secondary_retry_code": {
+        "name": "Secundaire herstartcode"
+      },
+      "heating_power": {
+        "name": "Warmtevermogen (berekend)"
+      },
+      "eco_offset_heating": {
+        "name": "Circuit {circuit} eco-offset (verwarming)"
+      },
+      "indoor_board_software": {
+        "name": "Software printplaat binnenunit"
+      },
+      "dhw_anti_legionella_temperature": {
+        "name": "Temperatuur legionellabescherming warm tapwater"
+      },
+      "primary_water_flow": {
+        "name": "Primair waterdebiet"
+      },
+      "cascade_units_enabled": {
+        "name": "Cascade-units ingeschakeld"
+      },
+      "cascade_units_working": {
+        "name": "Cascade-units in bedrijf"
+      },
+      "cascade_units_required": {
+        "name": "Cascade-units nodig"
+      },
+      "heating_curve_water_temperature": {
+        "name": "Circuit {circuit} watertemperatuur volgens stooklijn"
+      },
+      "unit_heat_today": {
+        "name": "Warmte vandaag (teller unit)"
+      },
+      "unit_heat_today_spaceheating": {
+        "name": "Warmte vandaag ruimteverwarming (teller unit)"
+      },
+      "unit_heat_today_spacecooling": {
+        "name": "Warmte vandaag ruimtekoeling (teller unit)"
+      },
+      "unit_heat_today_dhw": {
+        "name": "Warmte vandaag warm tapwater (teller unit)"
+      },
+      "unit_heat_today_swp": {
+        "name": "Warmte vandaag zwembad (teller unit)"
+      },
+      "unit_heat_yesterday": {
+        "name": "Warmte gisteren (teller unit)"
+      },
+      "unit_heat_month": {
+        "name": "Warmte deze maand (teller unit)"
+      },
+      "instant_consumption_metered": {
+        "name": "Elektrisch vermogen (gemeten)"
+      },
+      "instant_consumption_estimated": {
+        "name": "Elektrisch vermogen (geschat)"
+      },
+      "instant_cop_metered": {
+        "name": "Momentane COP (gemeten)"
+      },
+      "instant_cop_estimated": {
+        "name": "Momentane COP (geschat)"
+      },
+      "daily_consumption_metered": {
+        "name": "Elektriciteit vandaag (gemeten)"
+      },
+      "daily_consumption_estimated": {
+        "name": "Elektriciteit vandaag (geschat)"
+      },
+      "daily_cop_hvac_metered": {
+        "name": "COP vandaag verwarming/koeling (gemeten)"
+      },
+      "daily_cop_hvac_estimated": {
+        "name": "COP vandaag verwarming/koeling (geschat)"
+      },
+      "daily_cop_dhw_metered": {
+        "name": "COP vandaag warm tapwater (gemeten)"
+      },
+      "daily_cop_dhw_estimated": {
+        "name": "COP vandaag warm tapwater (geschat)"
+      },
+      "heat_today_csnet": {
+        "name": "Warmte vandaag (csnet)"
+      },
+      "heat_today_calculated": {
+        "name": "Warmte vandaag (berekend)"
+      },
+      "heat_today_auto": {
+        "name": "Warmte vandaag (auto)"
+      },
+      "heat_yesterday_csnet": {
+        "name": "Warmte gisteren (csnet)"
+      },
+      "heat_yesterday_calculated": {
+        "name": "Warmte gisteren (berekend)"
+      },
+      "heat_yesterday_auto": {
+        "name": "Warmte gisteren (auto)"
+      },
+      "heat_month_csnet": {
+        "name": "Warmte deze maand (csnet)"
+      },
+      "heat_month_calculated": {
+        "name": "Warmte deze maand (berekend)"
+      },
+      "heat_month_auto": {
+        "name": "Warmte deze maand (auto)"
+      },
+      "heat_today_spaceheating_csnet": {
+        "name": "Warmte vandaag ruimteverwarming (csnet)"
+      },
+      "heat_today_spaceheating_calculated": {
+        "name": "Warmte vandaag ruimteverwarming (berekend)"
+      },
+      "heat_today_spaceheating_auto": {
+        "name": "Warmte vandaag ruimteverwarming (auto)"
+      },
+      "heat_today_spacecooling_csnet": {
+        "name": "Warmte vandaag ruimtekoeling (csnet)"
+      },
+      "heat_today_spacecooling_calculated": {
+        "name": "Warmte vandaag ruimtekoeling (berekend)"
+      },
+      "heat_today_spacecooling_auto": {
+        "name": "Warmte vandaag ruimtekoeling (auto)"
+      },
+      "heat_today_dhw_csnet": {
+        "name": "Warmte vandaag warm tapwater (csnet)"
+      },
+      "heat_today_dhw_calculated": {
+        "name": "Warmte vandaag warm tapwater (berekend)"
+      },
+      "heat_today_dhw_auto": {
+        "name": "Warmte vandaag warm tapwater (auto)"
+      },
+      "heat_today_swp_csnet": {
+        "name": "Warmte vandaag zwembad (csnet)"
+      },
+      "heat_today_swp_calculated": {
+        "name": "Warmte vandaag zwembad (berekend)"
+      },
+      "heat_today_swp_auto": {
+        "name": "Warmte vandaag zwembad (auto)"
+      },
+      "electricity_yesterday_csnet": {
+        "name": "Elektriciteit gisteren (csnet)"
+      },
+      "electricity_yesterday_metered": {
+        "name": "Elektriciteit gisteren (gemeten)"
+      },
+      "electricity_yesterday_estimated": {
+        "name": "Elektriciteit gisteren (geschat)"
+      },
+      "electricity_month_csnet": {
+        "name": "Elektriciteit deze maand (csnet)"
+      },
+      "electricity_month_metered": {
+        "name": "Elektriciteit deze maand (gemeten)"
+      },
+      "electricity_month_estimated": {
+        "name": "Elektriciteit deze maand (geschat)"
+      },
+      "cop_today_metered": {
+        "name": "COP vandaag (gemeten)"
+      },
+      "cop_today_estimated": {
+        "name": "COP vandaag (geschat)"
+      },
+      "cop_yesterday_metered": {
+        "name": "COP gisteren (gemeten)"
+      },
+      "cop_yesterday_estimated": {
+        "name": "COP gisteren (geschat)"
+      },
+      "cop_month_metered": {
+        "name": "COP deze maand (gemeten)"
+      },
+      "cop_month_estimated": {
+        "name": "COP deze maand (geschat)"
+      },
+      "cop_last_month_metered": {
+        "name": "COP vorige maand (gemeten)"
+      },
+      "cop_last_month_estimated": {
+        "name": "COP vorige maand (geschat)"
+      },
+      "unit_cop_today_metered": {
+        "name": "COP vandaag (teller unit, gemeten)"
+      },
+      "unit_cop_today_estimated": {
+        "name": "COP vandaag (teller unit, geschat)"
+      },
+      "unit_cop_yesterday_metered": {
+        "name": "COP gisteren (teller unit, gemeten)"
+      },
+      "unit_cop_yesterday_estimated": {
+        "name": "COP gisteren (teller unit, geschat)"
+      },
+      "unit_cop_month_metered": {
+        "name": "COP deze maand (teller unit, gemeten)"
+      },
+      "unit_cop_month_estimated": {
+        "name": "COP deze maand (teller unit, geschat)"
+      },
+      "unit_cop_last_month_metered": {
+        "name": "COP vorige maand (teller unit, gemeten)"
+      },
+      "unit_cop_last_month_estimated": {
+        "name": "COP vorige maand (teller unit, geschat)"
+      }
+    },
+    "binary_sensor": {
+      "compressor": {
+        "name": "Compressor"
+      },
+      "defrost": {
+        "name": "Ontdooien"
+      },
+      "water_pump": {
+        "name": "Waterpomp {number}"
+      },
+      "circuit_demand": {
+        "name": "Circuit {circuit} warmtevraag"
+      },
+      "dhw_production": {
+        "name": "Productie warm tapwater"
+      },
+      "dhw_heater": {
+        "name": "Elektrisch element warm tapwater"
+      },
+      "dhw_recirculation": {
+        "name": "Circulatie warm tapwater"
+      },
+      "dhw_anti_legionella": {
+        "name": "Legionellabescherming warm tapwater"
+      },
+      "backup_heater": {
+        "name": "Elektrisch bijverwarmingselement"
+      },
+      "boiler": {
+        "name": "Ketel"
+      },
+      "smart_function_input": {
+        "name": "Ingang smart-functie"
+      },
+      "forced_off": {
+        "name": "Geforceerd uit"
+      },
+      "cloud_connection": {
+        "name": "Verbinding met CSNet Manager"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties CSNet Home",
+        "menu_options": {
+          "heating_curves": "Stooklijnen",
+          "recalculate_cop": "Eerdere COP's herberekenen",
+          "restore_cop": "De COP's terugzetten zoals ze vóór de herberekening waren"
+        }
+      },
+      "heating_curves": {
+        "title": "Stooklijnen",
+        "description": "CSNet meldt welk soort stooklijn (weersafhankelijke regeling) elk circuit gebruikt ({circuits}), maar niet de waarden ervan. Neem de waarden over die je installateur op de bediening van de unit heeft ingesteld (Ruimteverwarming > Waterberekeningsmodus). Ze worden alleen gebruikt om de sensoren voor de watertemperatuur volgens de stooklijn te berekenen: er wordt niets naar de unit gestuurd. Laat een circuit leeg om er geen sensor voor te hebben.",
+        "data": {
+          "c1_low_ambient_temperature": "Circuit 1 – Lage buitentemperatuur",
+          "c1_water_at_low_ambient": "Circuit 1 – Waterinstelpunt bij lage buitentemperatuur",
+          "c1_high_ambient_temperature": "Circuit 1 – Hoge buitentemperatuur",
+          "c1_water_at_high_ambient": "Circuit 1 – Waterinstelpunt bij hoge buitentemperatuur",
+          "c1_gradient": "Circuit 1 – Helling",
+          "c1_vertex_offset": "Circuit 1 – Parallelverschuiving",
+          "c2_low_ambient_temperature": "Circuit 2 – Lage buitentemperatuur",
+          "c2_water_at_low_ambient": "Circuit 2 – Waterinstelpunt bij lage buitentemperatuur",
+          "c2_high_ambient_temperature": "Circuit 2 – Hoge buitentemperatuur",
+          "c2_water_at_high_ambient": "Circuit 2 – Waterinstelpunt bij hoge buitentemperatuur",
+          "c2_gradient": "Circuit 2 – Helling",
+          "c2_vertex_offset": "Circuit 2 – Parallelverschuiving"
+        },
+        "data_description": {
+          "c1_low_ambient_temperature": "Buitentemperatuur van het koude punt van de lijn",
+          "c1_water_at_low_ambient": "Watertemperatuur bij het koude punt",
+          "c1_high_ambient_temperature": "Buitentemperatuur van het milde punt van de lijn",
+          "c1_water_at_high_ambient": "Watertemperatuur bij het milde punt",
+          "c1_gradient": "Op de unit ingestelde waarde van de lijn (0,2 tot 2,2). De lijn begint bij 20 °C water voor 20 °C buiten",
+          "c1_vertex_offset": "Verschuiving van de hele lijn (-10 tot +10 °C). Laat leeg voor geen",
+          "c2_low_ambient_temperature": "Buitentemperatuur van het koude punt van de lijn",
+          "c2_water_at_low_ambient": "Watertemperatuur bij het koude punt",
+          "c2_high_ambient_temperature": "Buitentemperatuur van het milde punt van de lijn",
+          "c2_water_at_high_ambient": "Watertemperatuur bij het milde punt",
+          "c2_gradient": "Op de unit ingestelde waarde van de lijn (0,2 tot 2,2). De lijn begint bij 20 °C water voor 20 °C buiten",
+          "c2_vertex_offset": "Verschuiving van de hele lijn (-10 tot +10 °C). Laat leeg voor geen"
+        }
+      },
+      "recalculate_cop": {
+        "title": "Eerdere COP's herberekenen",
+        "description": "De COP's van {first} tot {last}, opnieuw berekend uit de statistieken van Home Assistant: de warmte van het berekende warmtevermogen van de integratie ({heat}) gedeeld door de elektriciteit die je meter heeft geteld ({meter}). Er wordt niets naar de unit gestuurd.\n\n| Dag | Warmte (kWh) | Elektriciteit (kWh) | COP vooraf | Herberekende COP |\n|---|---:|---:|---:|---:|\n{table}\n\n\"COP vooraf\" is wat COP vandaag aan het eind van de dag liet zien. Bevestigen herschrijft {hours} uurstatistieken van {sensors}: de geschiedenisgrafieken en statistieken tonen de herberekende waarden. De geregistreerde toestanden van de laatste dagen veranderen niet. De vervangen waarden worden bewaard: dit menu kan ze terugzetten.",
+        "data": {
+          "confirm": "De herberekende COP's wegschrijven"
+        }
+      },
+      "restore_cop": {
+        "title": "De COP's terugzetten zoals ze waren",
+        "description": "Zet de {hours} uurstatistieken van de COP-sensoren die de herberekening heeft vervangen terug zoals ze ervoor waren.",
+        "data": {
+          "confirm": "De waarden terugzetten"
+        }
+      }
+    },
+    "error": {
+      "incomplete_curve": "Vul elke waarde van de lijn van dit circuit in, of geen enkele.",
+      "high_ambient_not_above_low": "De hoge buitentemperatuur moet boven de lage buitentemperatuur liggen.",
+      "confirm_required": "Vink het vakje aan om te bevestigen."
+    },
+    "abort": {
+      "not_loaded": "De integratie moet geladen zijn om te lezen welke stooklijnen de unit gebruikt. Probeer het opnieuw zodra ze is gestart.",
+      "no_heating_curve": "Geen enkel circuit gebruikt een stooklijn met punten of helling, dus er valt niets te beschrijven. Een vaste watertemperatuur heeft al een eigen entiteit.",
+      "no_recorder": "De herberekening leest de statistieken van Home Assistant, en de recorder draait niet.",
+      "no_energy_meter": "De herberekening deelt door wat je elektriciteitsmeter heeft geteld. Kies eerst de elektriciteitsmeter van de warmtepomp in de instellingen van de integratie (Opnieuw configureren).",
+      "no_cop_sensors": "De sensor voor warmtevermogen of de COP-sensoren zijn niet gevonden.",
+      "no_statistics": "Home Assistant heeft nog geen uurstatistieken met zowel het warmtevermogen als de elektriciteitsmeter.",
+      "cop_history_unchanged": "De COP's in de statistieken komen al overeen met de herberekening: er valt niets te wijzigen.",
+      "cop_history_recalculated": "{hours} uurstatistieken van de COP-sensoren herschreven. Mogelijk moet de pagina opnieuw worden geladen om ze in de grafieken te zien.",
+      "cop_history_restored": "{hours} uurstatistieken van de COP-sensoren teruggezet zoals ze waren.",
+      "no_cop_backup": "Er valt niets terug te zetten."
+    }
+  },
+  "selector": {
+    "card_language": {
+      "options": {
+        "auto": "Automatisch (taal van het profiel)",
+        "en": "Engels",
+        "fr": "Frans",
+        "es": "Spaans",
+        "pl": "Pools",
+        "de": "Duits",
+        "it": "Italiaans",
+        "nl": "Nederlands",
+        "pt": "Portugees"
+      }
+    },
+    "heat_source": {
+      "options": {
+        "csnet": "Geregistreerd door CSNet",
+        "calculated": "Berekend door de integratie",
+        "auto": "Automatisch: CSNet, berekend waar CSNet uren mist"
+      }
+    }
+  },
+  "services": {
+    "delete_alarm": {
+      "name": "Alarm verwijderen",
+      "description": "Verwijdert een specifiek installatiealarm uit CSNet Home.",
+      "fields": {
+        "alarm_id": {
+          "name": "Alarm-ID",
+          "description": "De ID van het te verwijderen alarm. Kan een geheel getal zijn of een template zoals \"{{ trigger.event.data.notification_id.split('_')[-1] | int }}\"."
+        }
+      }
+    },
+    "start_sample_recording": {
+      "name": "Opname van voorbeelddata starten",
+      "description": "Registreert wat CSNet Manager verstuurt, geanonimiseerd zoals de diagnostische download, in een bestand in de map csnet_home_samples van de configuratiemap. Gedeelde voorbeelddata maken het mogelijk wijzigingen aan de integratie met jouw unit te testen: zie Sample Data in de documentatie van de integratie. Een herstart van Home Assistant beëindigt de opname; het bestand behoudt wat is opgenomen.",
+      "fields": {
+        "duration_hours": {
+          "name": "Duur",
+          "description": "Hoe lang er wordt opgenomen. Twee dagen of meer omvatten de dagtotalen."
+        },
+        "meter_energy_entity": {
+          "name": "Energie van de meter",
+          "description": "Energiesensor (kWh) van een meter op het circuit van de warmtepomp. Standaard de meter uit de instellingen van de integratie."
+        },
+        "meter_power_entity": {
+          "name": "Vermogen van de meter",
+          "description": "Vermogenssensor (W of kW) van dezelfde meter, om de momentane schatting te vergelijken. Standaard de vermogenssensor uit de instellingen wanneer de energiesensor niet is gekozen."
+        },
+        "notes": {
+          "name": "Notities",
+          "description": "Alles wat nuttig is om te weten over de unit of de periode (elektrisch bijverwarmingselement, vakantie…)."
+        }
+      }
+    },
+    "stop_sample_recording": {
+      "name": "Opname van voorbeelddata stoppen",
+      "description": "Beëindigt de opname van voorbeelddata nu en slaat het bestand op."
+    }
+  }
 }

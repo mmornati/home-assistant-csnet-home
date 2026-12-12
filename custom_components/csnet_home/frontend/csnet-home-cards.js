@@ -3439,7 +3439,7 @@ class CsnetDailyEnergyCard extends CsnetBaseCard {
     return [
       { name: "title", selector: { text: {} } },
       { name: "days", selector: { number: { min: 3, max: 90, step: 1, mode: "box" } } },
-      heatSourceField(false),
+      heatSourceField(),
     ];
   }
 

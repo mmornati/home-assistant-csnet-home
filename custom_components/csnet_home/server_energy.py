@@ -1067,7 +1067,7 @@ def unit_heat_descriptions(heat_uses: list[str] | None = None) -> list[ServerEne
     ]
     if heat_uses and len(heat_uses) > 1:
         descriptions += [
-            ServerEnergyDescription(key=f"unit_heat_today_{use.lower()}", name=f"Heat today {USES[use]} (unit counter)", use=use, **increasing)
+            ServerEnergyDescription(key=f"unit_heat_today_{use.lower()}", translation_key=f"unit_heat_today_{use.lower()}", use=use, **increasing)
             for use in heat_uses
             if use in USES
         ]
