@@ -660,5 +660,11 @@
             "name": "Parar gravação de amostras",
             "description": "Termina já a gravação de amostras e guarda o ficheiro."
         }
+    },
+    "issues": {
+        "central_control_not_total": {
+            "title": "{units} pode ignorar os comandos do CSNet Home",
+            "description": "O CSNet indica que o controlo central de {units} não está definido como **Total**. Nesse caso, a aplicação web CSNet avisa que os comandos enviados não serão aplicados, e a unidade também pode ignorar as alterações feitas no Home Assistant.\n\nSe as alterações de temperatura e de modo no Home Assistant continuarem a funcionar, pode ignorar esta mensagem. Caso contrário, defina o modo de controlo como **Total** no comando da unidade: os utilizadores encontram-no nas definições de instalador, na opção de controlo externo (os nomes dos menus variam conforme o comando). Esta mensagem desaparece sozinha quando o CSNet indicar Total."
+        }
     }
 }
