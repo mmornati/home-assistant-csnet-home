@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP poprzedni miesiąc (licznik pompy, szacowany)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Ciepło dzisiaj ogrzewanie (licznik pompy)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Ciepło dzisiaj chłodzenie (licznik pompy)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Ciepło dzisiaj ciepła woda (licznik pompy)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Ciepło dzisiaj basen (licznik pompy)"
             }
         },
         "binary_sensor": {

@@ -121,6 +121,7 @@ def test_card_file_ships_every_card_and_language():
         "csnet-energy-signature-card",
         "csnet-connection-card",
         "csnet-alarm-history-card",
+        "csnet-energy-kpi-card",
     ):
         assert f'"{tag}"' in source
     texts = source[source.index("const TEXTS = {") : source.index("function lang(")]
@@ -367,3 +368,39 @@ async def test_sync_lovelace_resource_creates_updates_and_deduplicates(hass: Hom
     items.append({"id": "dup-1", "type": "module", "url": f"http://example.local:8123{FRONTEND_URL}/{CARDS_FILE}"})
     await _async_sync_lovelace_resource(hass, "2.27.0")
     assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
+
+
+async def test_per_use_heat_sensors_are_roles(hass: HomeAssistant):
+    """Per-use daily heat sensors are exposed as unit roles for the Energy KPIs card."""
+    registry = er.async_get(hass)
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_spaceheating", "sensor.heat_heating")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_dhw", "sensor.heat_dhw")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_spacecooling", "sensor.heat_cooling")
+    _add(registry, "sensor", f"{DOMAIN}-server_heat_today_swp", "sensor.heat_pool")
+
+    unit = dashboard_entities(hass)["unit"]
+    assert unit["server_heat_today_heating"] == "sensor.heat_heating"
+    assert unit["server_heat_today_dhw"] == "sensor.heat_dhw"
+    assert unit["server_heat_today_cooling"] == "sensor.heat_cooling"
+    assert unit["server_heat_today_pool"] == "sensor.heat_pool"
+
+
+async def test_unit_counter_per_use_and_daily_cop_roles(hass: HomeAssistant):
+    """Per-use unit counter heat sensors and daily HVAC/DHW COP sensors are exposed as unit roles."""
+    from custom_components.csnet_home.server_energy import unit_heat_descriptions  # pylint: disable=import-outside-toplevel
+
+    keys = [desc.key for desc in unit_heat_descriptions(["spaceHeating", "dhw"])]
+    assert "unit_heat_today_spaceheating" in keys
+    assert "unit_heat_today_dhw" in keys
+
+    registry = er.async_get(hass)
+    _add(registry, "sensor", f"{DOMAIN}-unit_heat_today_spaceheating", "sensor.unit_heat_heating")
+    _add(registry, "sensor", f"{DOMAIN}-unit_heat_today_dhw", "sensor.unit_heat_dhw")
+    _add(registry, "sensor", f"{DOMAIN}-installation-daily_cop_hvac", "sensor.daily_cop_hvac")
+    _add(registry, "sensor", f"{DOMAIN}-installation-daily_cop_dhw", "sensor.daily_cop_dhw")
+
+    unit = dashboard_entities(hass)["unit"]
+    assert unit["unit_heat_today_heating"] == "sensor.unit_heat_heating"
+    assert unit["unit_heat_today_dhw"] == "sensor.unit_heat_dhw"
+    assert unit["daily_cop_hvac"] == "sensor.daily_cop_hvac"
+    assert unit["daily_cop_dhw"] == "sensor.daily_cop_dhw"

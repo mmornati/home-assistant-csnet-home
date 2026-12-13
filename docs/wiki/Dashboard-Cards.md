@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-The integration ships twelve dashboard cards. You don't need to install anything else: no HACS frontend download and no third-party card. After the integration is set up (and the browser page is reloaded once), the cards appear in the dashboard **Add card** picker. Search for **CSNet**.
+The integration ships fourteen dashboard cards. You don't need to install anything else: no HACS frontend download and no third-party card. After the integration is set up (and the browser page is reloaded once), the cards appear in the dashboard **Add card** picker. Search for **CSNet**.
 
 The cards find their entities themselves, so a card works as soon as you add it, even if you renamed the entities or use Home Assistant in another language. They follow your theme (light and dark) and are translated to English, French, Spanish, Polish, German, Italian, Dutch and Portuguese: by default in each user's profile language, or in the **Card language** chosen in the integration settings. Numbers and dates follow the same language (a French card writes 3 389 W and 8,01 €), unless the user chose a number format in their profile.
 
@@ -19,6 +19,7 @@ The cards find their entities themselves, so a card works as soon as you add it,
 | Energy signature | `custom:csnet-energy-signature-card` | Today's and tomorrow's electricity from the weather forecast, kWh per degree colder, 7-day average and base load |
 | Connection | `custom:csnet-connection-card` | Whether Home Assistant and the unit reach CSNet Manager: the last hours as timelines with the share of time connected, failed polls today and in a row, answer time, last data, last problem and why, the unit's last contact and Wi-Fi |
 | Alarms | `custom:csnet-alarm-history-card` | The last alarms in plain words, newest first and grouped: when, how often, where from, whether one is still going on, and the troubleshooting sheet |
+| Energy KPIs | `custom:csnet-energy-kpi-card` | Period KPIs (electricity, cost, heat, free kWh from air, average COP, outdoor temperature and defrosts), previous-period and year-over-year comparison chart (`week`, `14d`, `30d`, `month`, `year`), use breakdown and daily/monthly details table |
 
 Tap any value to open its entity's details.
 
@@ -106,6 +107,12 @@ Each bar shows its kWh over it when there is room for the number. When there isn
 
 It needs an electricity figure (your meter, or the electricity CSNet records with a pulse meter) and at least 7 days of history for the fit.
 
+### Energy KPIs
+
+Interactive energy overview with period navigation (**Week**, **14d**, **30d**, **Month**), metric switcher (**Electricity**, **Heat**, **COP**, **Cost**, **Heat + Elec + COP**), previous-period and year-over-year comparisons, a breakdown bar by use (heat by use out of the box, or electricity by use when optional per-use electricity sensors are configured), and a clickable daily details table.
+
+Cost uses `price` / `price_entity` when configured, or falls back automatically to the electricity price from Home Assistant's Energy dashboard. Daily defrosts are counted automatically from the integration's `defrost` binary sensor, or read from `defrosts_entity` when a dedicated daily counter is configured.
+
 ## Less to configure
 
 The cards take what the integration already knows:
@@ -167,6 +174,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heating curve | `days` | Days of history drawn as dots (default 30, 0 for none); the last 3 days are coloured |
 | System health | `pressure_min`, `pressure_max` | Normal water pressure range of your installation, in bar. Outside it, the pressure is flagged. Without them the pressure is only shown |
 | Alarms | `max_items`, `group_minutes` | Lines shown (default 10); alarms of the same code closer than this many minutes make one line (default 30, 0 to never group) |
+| Energy KPIs | `period`, `heat_source`, `price`, `price_entity`, `legacy_price`, `defrosts_entity` | Default period (`week`, `14d`, `30d`, `month`, `year`); heat source (`csnet` or `unit_counter`); electricity price or price entity (else Energy dashboard price); fallback price for past days without price history; optional daily defrost counter (otherwise counted from the `defrost` binary sensor). Optional `elec_heating_entity`, `elec_dhw_entity`, `elec_cooling_entity`, `elec_standby_entity` override per-use electricity (without them, per-use electricity and COP are derived from the integration's daily HVAC and DHW COP sensors, whether metered or estimated) |
 
 Any entity a card uses can be replaced with `<role>_entity`, for example `outdoor_entity: sensor.my_weather_station`. The roles:
 
@@ -175,9 +183,10 @@ Any entity a card uses can be replaced with `<role>_entity`, for example `outdoo
 | `power`, `heat_power`, `cop_now` | Power (your meter's power sensor when there is one, else the estimated consumption), output power, instant COP |
 | `meter_energy`, `meter_power` | The electricity meter chosen in the integration settings, and its power sensor (the one chosen in the settings, else the one on the meter's device) |
 | `energy_today`, `heat_today` | Daily consumption and heat (estimated) |
-| `server_heat_today` / `_yesterday` / `_month`, `server_electricity_yesterday` / `_month` | Heat today, yesterday and this month (recorded by CSNet or calculated, as chosen in the settings); electricity of yesterday and the month (your meter, or the estimate) |
+| `server_heat_today` / `_yesterday` / `_month`, `server_heat_today_heating` / `_cooling` / `_dhw` / `_pool`, `server_electricity_yesterday` / `_month` | Heat today (total and per use), yesterday and this month (recorded by CSNet or calculated, as chosen in the settings); electricity of yesterday and the month (your meter, or the estimate) |
 | `cop_today`, `cop_yesterday`, `cop_month`, `cop_last_month` | COP from your electricity meter |
-| `unit_heat_today` / `_yesterday` / `_month`, `unit_cop_today` / `_yesterday` / `_month` / `_last_month` | Heat and COPs from the unit's own heat counter |
+| `unit_heat_today` / `_yesterday` / `_month`, `unit_heat_today_heating` / `_cooling` / `_dhw` / `_pool`, `unit_cop_today` / `_yesterday` / `_month` / `_last_month` | Heat (total and per use) and COPs from the unit's own heat counter |
+| `daily_cop_hvac`, `daily_cop_dhw` | Daily heating/cooling and hot-water COP sensors (metered or estimated) |
 | `water_out`, `water_in`, `water_target`, `water_c2`, `water_flow`, `water_pressure`, `mix_valve` | Water side |
 | `outdoor`, `outdoor_average` | Outdoor temperature, and the average the unit uses for its curves |
 | `cloud_connection` | The CSNet Manager connection sensor |

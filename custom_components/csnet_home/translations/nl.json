@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP vorige maand (teller unit, geschat)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Warmte vandaag ruimteverwarming (teller unit)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Warmte vandaag ruimtekoeling (teller unit)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Warmte vandaag warm tapwater (teller unit)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Warmte vandaag zwembad (teller unit)"
             }
         },
         "binary_sensor": {

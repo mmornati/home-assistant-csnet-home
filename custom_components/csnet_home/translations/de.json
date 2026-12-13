@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP letzter Monat (Gerätezähler, geschätzt)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Wärme heute Raumheizung (Gerätezähler)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Wärme heute Raumkühlung (Gerätezähler)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Wärme heute Warmwasser (Gerätezähler)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Wärme heute Pool (Gerätezähler)"
             }
         },
         "binary_sensor": {

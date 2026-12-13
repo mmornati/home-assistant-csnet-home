@@ -482,6 +482,18 @@
             },
             "unit_cop_last_month_estimated": {
                 "name": "COP mês passado (contador da unidade, estimado)"
+            },
+            "unit_heat_today_spaceheating": {
+                "name": "Calor hoje aquecimento ambiente (contador da unidade)"
+            },
+            "unit_heat_today_spacecooling": {
+                "name": "Calor hoje arrefecimento ambiente (contador da unidade)"
+            },
+            "unit_heat_today_dhw": {
+                "name": "Calor hoje água quente (contador da unidade)"
+            },
+            "unit_heat_today_swp": {
+                "name": "Calor hoje piscina (contador da unidade)"
             }
         },
         "binary_sensor": {
