@@ -300,6 +300,26 @@ def _card_language(hass: HomeAssistant) -> dict[str, str]:
     return {"language": language} if language in CARD_LANGUAGES and language != "auto" else {}
 
 
+def _lovelace_resources(hass: HomeAssistant):
+    """Return the storage-mode Lovelace resources collection, or None (YAML mode, no Lovelace)."""
+    lovelace = hass.data.get("lovelace")
+    resources = getattr(lovelace, "resources", None) if lovelace is not None else None
+    if resources is None and isinstance(lovelace, Mapping):
+        resources = lovelace.get("resources")
+    if resources is None or not hasattr(resources, "async_create_item"):
+        return None
+    return resources
+
+
+async def _async_card_resources(resources) -> list[dict]:
+    """Return the resources that load the cards, whatever their ``?v=`` and relative or absolute."""
+    if not getattr(resources, "loaded", True):
+        await resources.async_load()
+        resources.loaded = True
+    base_url = f"{FRONTEND_URL}/{CARDS_FILE}"
+    return [item for item in (resources.async_items() or []) if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)]
+
+
 async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> None:
     """Keep a storage-mode Lovelace resource pointing at the current card version.
 
@@ -307,21 +327,13 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> No
     WebViews (Android Companion App) may cache aggressively. Keeping a matching
     storage resource ensures Lovelace always awaits the current version.
     """
-    lovelace = hass.data.get("lovelace")
-    resources = getattr(lovelace, "resources", None) if lovelace is not None else None
-    if resources is None and isinstance(lovelace, Mapping):
-        resources = lovelace.get("resources")
-    if resources is None or not hasattr(resources, "async_create_item"):
+    resources = _lovelace_resources(hass)
+    if resources is None:
         return
 
     try:
-        if not getattr(resources, "loaded", True):
-            await resources.async_load()
-            resources.loaded = True
-
-        base_url = f"{FRONTEND_URL}/{CARDS_FILE}"
-        target_url = f"{base_url}?v={version}"
-        existing = [item for item in (resources.async_items() or []) if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)]
+        target_url = f"{FRONTEND_URL}/{CARDS_FILE}?v={version}"
+        existing = await _async_card_resources(resources)
 
         if existing:
             first = existing[0]
@@ -334,6 +346,19 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> No
             await resources.async_create_item({"res_type": "module", "url": target_url})
     except Exception as err:  # pylint: disable=broad-except
         _LOGGER.debug("Could not sync Lovelace resource for %s: %s", DOMAIN, err)
+
+
+async def async_remove_lovelace_resource(hass: HomeAssistant) -> None:
+    """Delete the Lovelace resources of the cards: once the integration is removed, they point to nothing."""
+    resources = _lovelace_resources(hass)
+    if resources is None or not hasattr(resources, "async_delete_item"):
+        return
+
+    try:
+        for item in await _async_card_resources(resources):
+            await resources.async_delete_item(item["id"])
+    except Exception as err:  # pylint: disable=broad-except
+        _LOGGER.debug("Could not remove Lovelace resource for %s: %s", DOMAIN, err)
 
 
 async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
