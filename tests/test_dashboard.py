@@ -370,6 +370,104 @@ async def test_sync_lovelace_resource_creates_updates_and_deduplicates(hass: Hom
     assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
 
 
+class FakeLovelaceResources:
+    """Storage-mode Lovelace resources collection, as the sync and the cleanup use it."""
+
+    def __init__(self, items: list[dict] | None = None):
+        """Start with these resources, not loaded yet."""
+        self.items = list(items or [])
+        self.loaded = False
+
+    async def async_load(self):
+        """Load the resources from storage."""
+        self.loaded = True
+
+    def async_items(self):
+        """Return the resources."""
+        return list(self.items)
+
+    async def async_create_item(self, data):
+        """Add a resource."""
+        self.items.append({"id": f"id-{len(self.items) + 1}", "type": data["res_type"], "url": data["url"]})
+
+    async def async_update_item(self, item_id, data):
+        """Change a resource."""
+        for item in self.items:
+            if item["id"] == item_id:
+                item["type"] = data["res_type"]
+                item["url"] = data["url"]
+
+    async def async_delete_item(self, item_id):
+        """Delete a resource."""
+        self.items[:] = [item for item in self.items if item["id"] != item_id]
+
+
+async def test_remove_lovelace_resource_deletes_every_card_resource(hass: HomeAssistant):
+    """Every resource of the cards goes, whatever its version, relative or absolute; others stay."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL, async_remove_lovelace_resource  # pylint: disable=import-outside-toplevel
+
+    other = {"id": "other", "type": "module", "url": "/hacsfiles/mushroom/mushroom.js?v=4.0.0"}
+    resources = FakeLovelaceResources(
+        [
+            {"id": "a", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"},
+            other,
+            {"id": "b", "type": "module", "url": f"http://example.local:8123{FRONTEND_URL}/{CARDS_FILE}"},
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await async_remove_lovelace_resource(hass)
+
+    assert resources.loaded is True
+    assert resources.items == [other]
+
+
+async def test_remove_lovelace_resource_dict_form(hass: HomeAssistant):
+    """Older Home Assistant keeps the resources in a dict."""
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL, async_remove_lovelace_resource  # pylint: disable=import-outside-toplevel
+
+    resources = FakeLovelaceResources([{"id": "a", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}])
+    hass.data["lovelace"] = {"resources": resources}
+
+    await async_remove_lovelace_resource(hass)
+
+    assert not resources.items
+
+
+async def test_remove_lovelace_resource_without_storage_mode(hass: HomeAssistant):
+    """YAML mode (a collection that cannot change) or no Lovelace: nothing to do, nothing raised."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL, async_remove_lovelace_resource  # pylint: disable=import-outside-toplevel
+
+    yaml_items = [{"id": "a", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
+    hass.data["lovelace"] = SimpleNamespace(resources=SimpleNamespace(async_items=lambda: yaml_items))
+    await async_remove_lovelace_resource(hass)
+    assert len(yaml_items) == 1
+
+    hass.data.pop("lovelace")
+    await async_remove_lovelace_resource(hass)
+
+
+async def test_remove_lovelace_resource_errors_are_logged(hass: HomeAssistant, caplog):
+    """A failing collection does not break the removal of the entry."""
+    import logging  # pylint: disable=import-outside-toplevel
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL, async_remove_lovelace_resource  # pylint: disable=import-outside-toplevel
+
+    class _Failing(FakeLovelaceResources):
+        async def async_delete_item(self, item_id):
+            raise RuntimeError("storage locked")
+
+    hass.data["lovelace"] = SimpleNamespace(resources=_Failing([{"id": "a", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]))
+    with caplog.at_level(logging.DEBUG, logger="custom_components.csnet_home.dashboard"):
+        await async_remove_lovelace_resource(hass)
+    assert "Could not remove Lovelace resource" in caplog.text
+
+
 async def test_per_use_heat_sensors_are_roles(hass: HomeAssistant):
     """Per-use daily heat sensors are exposed as unit roles for the Energy KPIs card."""
     registry = er.async_get(hass)

@@ -256,3 +256,38 @@ async def test_removing_the_entry_deletes_its_estimated_electricity(hass, hass_s
     await async_remove_entry(hass, entry)
 
     assert not [key for key in keys if key in hass_storage]
+
+
+def _card_resources(hass):
+    """Put a storage-mode Lovelace resource of the cards in hass, and return the collection."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import CARDS_FILE, FRONTEND_URL  # pylint: disable=import-outside-toplevel
+    from tests.test_dashboard import FakeLovelaceResources  # pylint: disable=import-outside-toplevel
+
+    resources = FakeLovelaceResources([{"id": "cards", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}])
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+    return resources
+
+
+async def test_removing_the_last_entry_deletes_the_cards_resource(hass):
+    """Once the integration is gone, its dashboard resource would point to a file no longer served."""
+    resources = _card_resources(hass)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_USERNAME: "user", CONF_PASSWORD: "pass"})
+    # Home Assistant may still list the entry being removed: it does not count
+    entry.add_to_hass(hass)
+
+    await async_remove_entry(hass, entry)
+
+    assert not resources.items
+
+
+async def test_removing_one_of_two_entries_keeps_the_cards_resource(hass):
+    """Another entry still serves the cards: the resource stays."""
+    resources = _card_resources(hass)
+    MockConfigEntry(domain=DOMAIN, data={CONF_USERNAME: "other", CONF_PASSWORD: "pass"}).add_to_hass(hass)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_USERNAME: "user", CONF_PASSWORD: "pass"})
+
+    await async_remove_entry(hass, entry)
+
+    assert len(resources.items) == 1

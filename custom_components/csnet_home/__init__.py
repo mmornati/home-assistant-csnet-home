@@ -37,7 +37,7 @@ from custom_components.csnet_home.coordinator import (
     alarm_storage_key,
 )
 from custom_components.csnet_home.cop_history import BACKUP_STORAGE_VERSION, backup_storage_key
-from custom_components.csnet_home.dashboard import async_register_dashboard, meter_power_for
+from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, meter_power_for
 from custom_components.csnet_home.heat_calibration import HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key
 from custom_components.csnet_home.migration import async_migrate_zone_identifiers
 from custom_components.csnet_home.power_calibration import POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key
@@ -285,6 +285,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(hass, BACKUP_STORAGE_VERSION, backup_storage_key(entry.entry_id)).async_remove()
     await Store(hass, POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key(entry.entry_id)).async_remove()
     await Store(hass, HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key(entry.entry_id)).async_remove()
+    # the last entry gone, the cards are no longer served: their dashboard resource would answer 404
+    if not [other for other in hass.config_entries.async_entries(DOMAIN) if other.entry_id != entry.entry_id]:
+        await async_remove_lovelace_resource(hass)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry) -> bool:
