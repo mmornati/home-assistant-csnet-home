@@ -551,6 +551,8 @@ class EstimatedEnergyCounter:
         self.total_kwh = 0.0
         self._last_time: datetime | None = None
         self._loaded = False
+        # a delayed save is waiting: written at once when the entry is unloaded
+        self._unsaved = False
 
     async def async_load(self) -> None:
         """Load the total kept before the last restart."""
@@ -581,8 +583,23 @@ class EstimatedEnergyCounter:
             hours = min((now - self._last_time).total_seconds() / 3600.0, self._max_hours)
             if hours > 0:
                 self.total_kwh += watts * hours / 1000.0
-                self._store.async_delay_save(lambda: {"total_kwh": self.total_kwh}, ESTIMATE_SAVE_DELAY_S)
+                self._store.async_delay_save(self._data_to_save, ESTIMATE_SAVE_DELAY_S)
+                self._unsaved = True
         self._last_time = now
+
+    def _data_to_save(self) -> dict:
+        """Return what is kept across restarts."""
+        return {"total_kwh": self.total_kwh}
+
+    async def async_flush(self) -> None:
+        """Write the total now when a save is waiting.
+
+        A delayed save is written when Home Assistant stops, not when the entry
+        is reloaded: the figures counted in the last minute would be lost.
+        """
+        if self._unsaved:
+            self._unsaved = False
+            await self._store.async_save(self._data_to_save())
 
 
 class ProducedEnergyCounter:
@@ -607,6 +624,8 @@ class ProducedEnergyCounter:
         self._periods: dict = {}
         self._last_time: datetime | None = None
         self._loaded = False
+        # a delayed save is waiting: written at once when the entry is unloaded
+        self._unsaved = False
 
     async def async_load(self) -> None:
         """Load the figures kept before the last restart."""
@@ -655,8 +674,25 @@ class ProducedEnergyCounter:
             # after an outage the last reading says nothing about the gap
             self._add(watts * min(hours, self._max_hours) / 1000.0, use)
         self._last_time = now
-        # saved a minute later at most, and when Home Assistant stops
+        # saved a minute later at most, when Home Assistant stops, and when the entry is unloaded
+        self._delay_save()
+
+    def _delay_save(self) -> None:
+        """Save the figures a minute later at most."""
         self._store.async_delay_save(self._data_to_save, ESTIMATE_SAVE_DELAY_S)
+        self._unsaved = True
+
+    async def async_flush(self) -> None:
+        """Write the figures now when a save is waiting.
+
+        A delayed save is written when Home Assistant stops, not when the entry
+        is reloaded (settings changed, disabled then enabled): the heat counted
+        in the last minute would be lost, and the first reading after the
+        reload would count from an older one.
+        """
+        if self._unsaved:
+            self._unsaved = False
+            await self._store.async_save(self._data_to_save())
 
     def _data_to_save(self) -> dict:
         """Return what is kept across restarts."""
@@ -1045,7 +1081,7 @@ class UnitHeatCounter(ProducedEnergyCounter):
         self._dropped_to = None
         self._last_reading = reading
         self._last_time = now
-        self._store.async_delay_save(self._data_to_save, ESTIMATE_SAVE_DELAY_S)
+        self._delay_save()
 
     def _data_to_save(self) -> dict:
         """Return what is kept across restarts, with the last reading."""

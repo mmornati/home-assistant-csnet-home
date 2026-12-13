@@ -236,3 +236,20 @@ def test_the_heat_power_shows_what_was_learnt():
     """The factors and the windows behind them are on the heat power."""
     sensor = _heat_sensor(RUNNING | {"operationStatus": 6}, {"spaceHeating": 1.0544})
     assert sensor.extra_state_attributes == {"heat_calibration": {"spaceHeating": {"factor": 1.054, "windows": 3}}}
+
+
+async def test_a_reload_keeps_what_the_calibration_just_learnt(hass, hass_storage):
+    """A factor learnt less than a minute before an entry reload is written at the unload."""
+    from custom_components.csnet_home.heat_calibration import heat_calibration_storage_key  # pylint: disable=import-outside-toplevel
+
+    calibration = HeatCalibration(hass, "entry")
+    await calibration.async_flush()
+    assert heat_calibration_storage_key("entry") not in hass_storage  # nothing learnt: nothing written
+    calibration._learn("spaceHeating", 10, 10.0)  # pylint: disable=protected-access
+    calibration._learn("spaceHeating", 12, 10.0)  # pylint: disable=protected-access
+    assert heat_calibration_storage_key("entry") not in hass_storage  # still waiting for its delay
+    await calibration.async_flush()
+    reloaded = HeatCalibration(hass, "entry")
+    await reloaded.async_load()
+    assert reloaded.factors["spaceHeating"] == pytest.approx(calibration.factors["spaceHeating"])
+    assert reloaded.windows["spaceHeating"] == 2

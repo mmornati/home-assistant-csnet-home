@@ -1308,6 +1308,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
         follow = _power_reading_follower(coordinator, observer)
         follow()
         entry.async_on_unload(coordinator.async_add_listener(follow))
+        # delayed saves are written when Home Assistant stops, not when the entry is reloaded
+        for kept in (coordinator.estimated_energy, coordinator.produced_energy, unit_heat, heat_calibration):
+            if kept is not None:
+                entry.async_on_unload(kept.async_flush)
 
         # Sensors that are no more: Daily Output Energy gave way to the heat
         # sensors, and the Defrost sensor repeated the Defrost binary sensor
