@@ -20,6 +20,7 @@ from custom_components.csnet_home.server_energy import (
     EstimatedEnergyCounter,
     MeterTracker,
     ProducedEnergyCounter,
+    UnitHeatCounter,
     energy_in_month,
     energy_on_day,
     estimated_energy_storage_key,
@@ -31,6 +32,7 @@ from custom_components.csnet_home.server_energy import (
     meter_storage_key,
     produced_energy_storage_key,
     server_energy_descriptions,
+    unit_heat_storage_key,
 )
 from tests.entity_names import english_name
 
@@ -978,3 +980,56 @@ async def test_one_meter_tracker_for_every_sensor(hass, hass_storage):
     assert len(trackers) == 1
     again = _server_energy_sensors(hass, entry, coordinator)
     assert {id(s._tracker) for s in again if hasattr(s, "_tracker") and s._tracker is not None} == trackers
+
+
+async def test_a_reload_keeps_the_heat_of_the_last_minute(hass, hass_storage):
+    """A delayed save is only written when Home Assistant stops: the unload writes it at once.
+
+    Seen in the replay of a cold night: the entry reloaded at midnight came back
+    with the month's heat of 23:58, the heat counted at 23:59 was lost.
+    """
+    counter, heat = _produced(hass, 6000)
+    await counter.async_load()
+    counter.async_update(local(23, 23, 58), heat["watts"], heat["use"])
+    counter.async_update(local(23, 23, 59), heat["watts"], heat["use"])
+    assert produced_energy_storage_key("entry") not in hass_storage  # still waiting for its delay
+    await counter.async_flush()
+    reloaded, _ = _produced(hass, 6000)
+    await reloaded.async_load()
+    assert reloaded.energy("month", None, local(23, 23, 59)) == pytest.approx(0.1)
+    # the first reading after the reload counts from the last one before it
+    reloaded.async_update(local(24, 0, 0), heat["watts"], heat["use"])
+    assert reloaded.energy("month", None, local(24, 0, 0)) == pytest.approx(0.2)
+
+
+async def test_an_unload_without_new_figures_writes_nothing(hass, hass_storage):
+    """Nothing waiting to be saved: the storage is left as it was (also after a load that failed)."""
+    counter, _ = _produced(hass, 6000)
+    await counter.async_flush()
+    estimated, _ = _counter(hass, 1000)
+    await estimated.async_flush()
+    unit = UnitHeatCounter(hass, "entry")
+    await unit.async_flush()
+    await hass.async_block_till_done()
+    assert produced_energy_storage_key("entry") not in hass_storage
+    assert estimated_energy_storage_key("entry") not in hass_storage
+    assert unit_heat_storage_key("entry") not in hass_storage
+
+
+async def test_a_reload_keeps_the_estimated_electricity_and_the_unit_counter(hass, hass_storage):
+    """The estimated electricity and the unit's heat counter are written at the unload too."""
+    estimated, power = _counter(hass, 1000)
+    await estimated.async_load()
+    estimated.async_update(local(13, 10, 0), power["watts"])
+    estimated.async_update(local(13, 10, 6), power["watts"])
+    unit = UnitHeatCounter(hass, "entry")
+    await unit.async_load()
+    unit.async_update_reading(local(13, 10, 0), 100, "spaceHeating", True)
+    unit.async_update_reading(local(13, 10, 6), 101, "spaceHeating", True)
+    await estimated.async_flush()
+    await unit.async_flush()
+    assert hass_storage[estimated_energy_storage_key("entry")]["data"]["total_kwh"] == pytest.approx(0.1)
+    reloaded = UnitHeatCounter(hass, "entry")
+    await reloaded.async_load()
+    assert reloaded.energy("today", None, local(13, 10, 6)) == 1.0
+    assert hass_storage[unit_heat_storage_key("entry")]["data"]["last_reading"] == 101

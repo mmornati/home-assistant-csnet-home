@@ -68,6 +68,8 @@ class HeatCalibration:
         self._store = Store(hass, HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key(entry_id)) if hass and entry_id else None
         self._last_reading: int | None = None
         self._last_time: datetime | None = None
+        # a delayed save is waiting: written at once when the entry is unloaded
+        self._unsaved = False
         self._reset_window()
 
     def factor(self, use: str | None) -> float:
@@ -146,6 +148,13 @@ class HeatCalibration:
         self.windows[use] = windows + 1
         if self._store is not None:
             self._store.async_delay_save(self._data_to_save, SAVE_DELAY_S)
+            self._unsaved = True
+
+    async def async_flush(self) -> None:
+        """Write the factors now when a save is waiting (an entry reload does not write delayed saves)."""
+        if self._unsaved and self._store is not None:
+            self._unsaved = False
+            await self._store.async_save(self._data_to_save())
 
     def as_attributes(self) -> dict:
         """Return the learnt factors and the windows each one comes from, for display."""
