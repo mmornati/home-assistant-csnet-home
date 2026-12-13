@@ -7,6 +7,24 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.27.0
+
+*13 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.27.0)
+
+A new Energy KPIs card, a warning when the unit may ignore commands, cards that load in the Android app, and no more lost minute of heat when the integration is reloaded. Nothing new is sent to the unit, and no entity id changes.
+
+#### New
+
+- **Energy KPIs card** (`custom:csnet-energy-kpi-card`). Choose a week, 14 days, 30 days, a month or a year. The card shows the electricity and its cost, the heat produced and the free kWh taken from the air, the average COP, the outdoor temperature and the number of defrosts. A chart compares the period with the one before it, or with the same period last year. A bar splits the heat by use, and a table lists each day or month. The price comes from the Energy dashboard unless you set one. Units with more than one use (heating and hot water, for example) also get **Heat today … (unit counter)** sensors per use. Thanks [davigar1391](https://github.com/davigar1391) for the card. ([#313](https://github.com/mmornati/home-assistant-csnet-home/pull/313))
+- **Commands ignored by the unit:** when CSNet reports that a unit's central control is not set to Total (with an older controller, or on a Yutaki S80), Home Assistant shows a repair warning that commands may be ignored, with the steps to fix it. The System health card then shows the central control row in red. The *Central Control Enabled* sensor is now `unknown`, not `off`, before CSNet has answered. ([#272](https://github.com/mmornati/home-assistant-csnet-home/pull/272), [discussion #81](https://github.com/mmornati/home-assistant-csnet-home/discussions/81))
+
+#### Fixed
+
+- **Cards in the Android Companion App:** they could stay as "Custom element doesn't exist: csnet-…", even after clearing the cache. The integration now also keeps a dashboard resource for the cards, updated to each new version, so you no longer need to add one by hand. A resource you added yourself for the cards is updated or merged into it. It does nothing with YAML dashboards. Thanks [davigar1391](https://github.com/davigar1391). ([#314](https://github.com/mmornati/home-assistant-csnet-home/pull/314))
+- **Reloading the integration no longer loses the last minute of heat and electricity** (after saving its settings, or disabling then enabling it). The counters are now written when the integration is unloaded, not only when Home Assistant stops. ([#315](https://github.com/mmornati/home-assistant-csnet-home/pull/315))
+
+Cards 1.6.0: reload the dashboard page after updating.
+
 ## 2.26.2
 
 *6 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.26.2)
