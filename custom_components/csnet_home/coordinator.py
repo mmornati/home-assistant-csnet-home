@@ -23,7 +23,8 @@ from .alarm_codes import ALARM_DETAIL_FIELDS, AlarmDetails, AlarmUnit, alarm_mar
 from .api import set_alarm_fields
 from .cloud_connection import CloudConnection
 from .const import DOMAIN, MIN_SCAN_INTERVAL
-from .helpers import is_central_control_enabled
+from .health import HealthMonitor, HealthSettings, health_sample
+from .helpers import extract_indoor_data, is_central_control_enabled
 
 if TYPE_CHECKING:
     from .api import CSNetHomeAPI
@@ -311,6 +312,8 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         self.connection = CloudConnection()
         # True while the entities show the readings of an earlier poll, because the last one failed
         self.kept_last_readings = False
+        # Signs of trouble found in the unit's readings, for the monitoring binary sensors
+        self.health = HealthMonitor(HealthSettings.from_options(getattr(config_entry, "options", None) or {}))
         super().__init__(
             hass,
             _LOGGER,
@@ -414,6 +417,7 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         self._describe_zone_alarms(cloud_api, installation_devices_data)
 
         self._update_central_control_issue(installation_devices_data)
+        self._update_health(installation_devices_data)
 
         await self._async_load_alarm_state()
 
@@ -450,6 +454,19 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         except Exception as exc:  # pylint: disable=broad-except
             _LOGGER.debug("Could not update the central control repair issue: %s", exc)
+
+    def _update_health(self, installation_devices_data) -> None:
+        """Give the monitoring the unit status of this poll, unless the gateway went silent: CSNet then repeats old values."""
+        statuses = (self._device_data.get("common_data") or {}).get("device_status") or {}
+        heard = [
+            status["currentTimeMillis"] - status["lastComm"] <= GATEWAY_SILENT_MS
+            for status in statuses.values()
+            if isinstance(status, dict) and isinstance(status.get("lastComm"), (int, float)) and isinstance(status.get("currentTimeMillis"), (int, float))
+        ]
+        if heard and not any(heard):
+            return
+        heating_status = extract_indoor_data(installation_devices_data, "heatingStatus")
+        self.health.update(health_sample(heating_status, dt_util.utcnow().timestamp()))
 
     def _indoor_unit_names(self, indoor_ids) -> str:
         """Return the names CSNet gives the indoor units (their zones' device name), joined."""

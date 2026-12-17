@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "CSNet Manager-Verbindung"
+            },
+            "health_pressure_low": {
+                "name": "Wasserdruck niedrig"
+            },
+            "health_pressure_drop": {
+                "name": "Wasserdruck fällt"
+            },
+            "health_pressure_high": {
+                "name": "Wasserdruck hoch"
+            },
+            "health_circulation": {
+                "name": "Wasserumlauf"
+            },
+            "health_no_heat": {
+                "name": "Keine Wärmeerzeugung"
+            },
+            "health_slow_heating": {
+                "name": "Langsames Aufheizen"
+            },
+            "health_short_cycling": {
+                "name": "Kurze Taktung"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "CSNet Home-Optionen",
                 "menu_options": {
                     "heating_curves": "Heizkurven",
+                    "monitoring": "Überwachung der Wärmepumpe",
                     "recalculate_cop": "Vergangene COPs neu berechnen",
                     "restore_cop": "COPs auf den Stand vor der Neuberechnung zurücksetzen"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Werte wiederherstellen"
                 }
+            },
+            "monitoring": {
+                "title": "Überwachung der Wärmepumpe",
+                "description": "Die binären Überwachungssensoren schalten ein, wenn die Messwerte des Geräts ein anhaltendes Anzeichen für ein Problem zeigen. Stellen Sie die Schwellenwerte passend zu Ihrer Anlage ein; leeren Sie ein Feld, um zum Standardwert zurückzukehren. Um eine Prüfung abzuschalten, deaktivieren Sie ihren Sensor. Es wird nichts an das Gerät gesendet.",
+                "data": {
+                    "health_pressure_min": "Niedrigster Wasserdruck",
+                    "health_pressure_max": "Höchster Wasserdruck",
+                    "health_pressure_drop": "Druckabfall",
+                    "health_flow_min": "Niedrigster Wasserdurchfluss",
+                    "health_starts_per_hour": "Verdichterstarts pro Stunde"
+                },
+                "data_description": {
+                    "health_pressure_min": "5 Minuten lang darunter: der Druck ist niedrig (Standard 1 bar)",
+                    "health_pressure_max": "10 Minuten lang darüber: der Druck ist hoch (Standard 2,5 bar)",
+                    "health_pressure_drop": "Ein Abfall um diesen Wert innerhalb von 3 Stunden, bei vergleichbarer Wassertemperatur, kann ein Leck sein (Standard 0,2 bar)",
+                    "health_flow_min": "5 Minuten lang darunter bei laufendem Verdichter: das Wasser zirkuliert schlecht (Standard 0,3 m³/h)",
+                    "health_starts_per_hour": "Mehr Starts als dieser Wert innerhalb einer Stunde sind kurze Takte (Standard 6)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Füllen Sie alle Werte der Kurve dieses Kreises aus oder keinen.",
             "high_ambient_not_above_low": "Die hohe Außentemperatur muss über der niedrigen Außentemperatur liegen.",
-            "confirm_required": "Setzen Sie das Häkchen zur Bestätigung."
+            "confirm_required": "Setzen Sie das Häkchen zur Bestätigung.",
+            "pressure_max_not_above_min": "Der höchste Druck muss über dem niedrigsten Druck liegen."
         },
         "abort": {
             "not_loaded": "Die Integration muss geladen sein, um zu lesen, welche Heizkurven das Gerät verwendet. Versuchen Sie es erneut, sobald sie gestartet ist.",

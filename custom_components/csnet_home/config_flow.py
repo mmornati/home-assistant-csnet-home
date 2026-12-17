@@ -382,10 +382,57 @@ class CsnetHomeOptionsFlow(_OptionsFlowBase):
         """Offer the heating curves and the recalculation of past COPs (and putting them back, after one)."""
         from .cop_history import async_backup_hours  # pylint: disable=import-outside-toplevel
 
-        options = ["heating_curves", "recalculate_cop"]
+        options = ["heating_curves", "monitoring", "recalculate_cop"]
         if await async_backup_hours(self.hass, self.config_entry):
             options.append("restore_cop")
         return self.async_show_menu(step_id="init", menu_options=options)
+
+    async def async_step_monitoring(self, user_input=None):
+        """Ask for the thresholds of the heat pump monitoring; an emptied field goes back to its default."""
+        from .health import (  # pylint: disable=import-outside-toplevel
+            CONF_FLOW_MIN,
+            CONF_PRESSURE_DROP,
+            CONF_PRESSURE_MAX,
+            CONF_PRESSURE_MIN,
+            CONF_STARTS_PER_HOUR,
+            HealthSettings,
+        )
+
+        selectors = {
+            CONF_PRESSURE_MIN: _number_selector((0.1, 3), 0.05, "bar"),
+            CONF_PRESSURE_MAX: _number_selector((1, 4), 0.05, "bar"),
+            CONF_PRESSURE_DROP: _number_selector((0.05, 2), 0.05, "bar"),
+            CONF_FLOW_MIN: _number_selector((0, 5), 0.1, "m³/h"),
+            CONF_STARTS_PER_HOUR: _number_selector((1, 60), 1, None),
+        }
+        current = dict(self.config_entry.options)
+        errors = {}
+        if user_input is not None:
+            low, high = user_input.get(CONF_PRESSURE_MIN), user_input.get(CONF_PRESSURE_MAX)
+            defaults = HealthSettings()
+            if (defaults.pressure_min if low is None else low) >= (defaults.pressure_max if high is None else high):
+                errors[CONF_PRESSURE_MAX] = "pressure_max_not_above_min"
+            else:
+                options = dict(current)
+                for key in selectors:
+                    # the frontend leaves an emptied field out of what it sends
+                    if user_input.get(key) is None:
+                        options.pop(key, None)
+                    else:
+                        options[key] = float(user_input[key])
+                return self.async_create_entry(data=options)
+
+        settings = HealthSettings.from_options(current)
+        shown = {
+            CONF_PRESSURE_MIN: settings.pressure_min,
+            CONF_PRESSURE_MAX: settings.pressure_max,
+            CONF_PRESSURE_DROP: settings.pressure_drop,
+            CONF_FLOW_MIN: settings.flow_min,
+            CONF_STARTS_PER_HOUR: settings.starts_per_hour,
+        }
+        schema = vol.Schema({vol.Optional(key): selector for key, selector in selectors.items()})
+        schema = self.add_suggested_values_to_schema(schema, user_input if user_input is not None else shown)
+        return self.async_show_form(step_id="monitoring", data_schema=schema, errors=errors)
 
     async def async_step_recalculate_cop(self, user_input=None):
         """Show what the recalculated COPs would be, and write them once the user confirms."""

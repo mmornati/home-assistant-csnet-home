@@ -234,7 +234,7 @@ async def test_options_offer_to_put_back_after_a_recalculation(hass, hass_storag
         "data": {"statistics": {"sensor.cop_today": {"2026-11-20T10:00:00+00:00": [1.0, 0.5, 1.5]}}},
     }
     result = await _options_menu(hass, entry)
-    assert result["menu_options"] == ["heating_curves", "recalculate_cop", "restore_cop"]
+    assert result["menu_options"] == ["heating_curves", "monitoring", "recalculate_cop", "restore_cop"]
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "restore_cop"})
     assert result["description_placeholders"] == {"hours": "1"}
     with patch("custom_components.csnet_home.cop_history.async_restore", return_value=1) as restore:

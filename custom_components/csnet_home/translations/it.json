@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "Connessione a CSNet Manager"
+            },
+            "health_pressure_low": {
+                "name": "Pressione dell'acqua bassa"
+            },
+            "health_pressure_drop": {
+                "name": "Pressione dell'acqua in calo"
+            },
+            "health_pressure_high": {
+                "name": "Pressione dell'acqua alta"
+            },
+            "health_circulation": {
+                "name": "Circolazione dell'acqua"
+            },
+            "health_no_heat": {
+                "name": "Nessun calore prodotto"
+            },
+            "health_slow_heating": {
+                "name": "Riscaldamento lento"
+            },
+            "health_short_cycling": {
+                "name": "Cicli brevi"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "Opzioni di CSNet Home",
                 "menu_options": {
                     "heating_curves": "Curve climatiche",
+                    "monitoring": "Monitoraggio della pompa di calore",
                     "recalculate_cop": "Ricalcola i COP passati",
                     "restore_cop": "Ripristina i COP com'erano prima del ricalcolo"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Ripristina i valori"
                 }
+            },
+            "monitoring": {
+                "title": "Monitoraggio della pompa di calore",
+                "description": "I sensori binari di monitoraggio si attivano quando le letture dell'unità mostrano un segno di problema che persiste. Imposta le soglie adatte al tuo impianto; svuota un campo per tornare al valore predefinito. Per fermare un controllo, disattiva il suo sensore. Nulla viene inviato all'unità.",
+                "data": {
+                    "health_pressure_min": "Pressione dell'acqua minima",
+                    "health_pressure_max": "Pressione dell'acqua massima",
+                    "health_pressure_drop": "Calo di pressione",
+                    "health_flow_min": "Portata d'acqua minima",
+                    "health_starts_per_hour": "Avvii del compressore all'ora"
+                },
+                "data_description": {
+                    "health_pressure_min": "Al di sotto per 5 minuti, la pressione è bassa (predefinito 1 bar)",
+                    "health_pressure_max": "Al di sopra per 10 minuti, la pressione è alta (predefinito 2,5 bar)",
+                    "health_pressure_drop": "Un calo di questo valore in 3 ore, a temperatura dell'acqua simile, può essere una perdita (predefinito 0,2 bar)",
+                    "health_flow_min": "Al di sotto per 5 minuti con il compressore in funzione, l'acqua circola male (predefinito 0,3 m³/h)",
+                    "health_starts_per_hour": "Più avvii di questo numero in un'ora sono cicli brevi (predefinito 6)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Compila tutti i valori della curva di questo circuito, oppure nessuno.",
             "high_ambient_not_above_low": "La temperatura esterna alta deve essere superiore a quella bassa.",
-            "confirm_required": "Spunta la casella per confermare."
+            "confirm_required": "Spunta la casella per confermare.",
+            "pressure_max_not_above_min": "La pressione massima deve essere superiore alla pressione minima."
         },
         "abort": {
             "not_loaded": "L'integrazione deve essere caricata per leggere quali curve climatiche usa l'unità. Riprova quando è avviata.",
