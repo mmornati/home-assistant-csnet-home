@@ -124,7 +124,7 @@ jobs:
     outputs:
       result: ${{ steps.result.outputs.result }}
       has_patch: ${{ steps.patch.outputs.has_patch }}
-      tests_version: ${{ steps.ha.outputs.latest }}
+      tests_version: ${{ steps.install.outputs.ha_version }}
       python: ${{ steps.ha.outputs.latest_python }}
     steps:
       - name: Checkout
@@ -147,8 +147,11 @@ jobs:
         with:
           python-version: ${{ steps.ha.outputs.latest_python }}
 
-      - name: Install Home Assistant ${{ steps.ha.outputs.latest }}
-        run: scripts/ci/install_ha.sh "${{ steps.ha.outputs.latest }}" tests
+      # While the latest HA has no test harness, this installs the newest HA
+      # that has one. From here on, ha_version is the version tests run on.
+      - name: Install Home Assistant and its test harness
+        id: install
+        run: scripts/ci/install_ha.sh "${{ steps.ha.outputs.latest }}" tests-newest
 
       - name: Download approved issue
         uses: actions/download-artifact@v8
@@ -157,12 +160,13 @@ jobs:
           path: ${{ runner.temp }}
 
       # Claude reads the source of the HA version the review was about (often a
-      # beta); tests run on the latest stable, the newest the harness supports.
+      # beta); tests run on the newest stable release that has a test harness.
       # ha_fix.py reads this source itself: the sandbox does not need it.
       - name: Download reviewed Home Assistant source
         id: source
         env:
           TARGET: ${{ needs.gate.outputs.target }}
+          INSTALLED: ${{ steps.install.outputs.ha_version }}
         run: |
           if [ -n "$TARGET" ] && python -m pip download --no-deps --quiet \
               -d "$RUNNER_TEMP/ha-target" "homeassistant==$TARGET"; then
@@ -173,7 +177,7 @@ jobs:
             echo "::warning::Reviewed HA version unknown or unavailable; using the installed one"
             python -c 'import homeassistant, os; print("ha_src=" + os.path.dirname(homeassistant.__file__))' \
               >> "$GITHUB_OUTPUT"
-            echo "version=${{ steps.ha.outputs.latest }}" >> "$GITHUB_OUTPUT"
+            echo "version=$INSTALLED" >> "$GITHUB_OUTPUT"
           fi
 
       # run_tests runs Claude's code as another user, without network, so that
@@ -192,7 +196,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HA_SRC: ${{ steps.source.outputs.ha_src }}
           SOURCE_VERSION: ${{ steps.source.outputs.version }}
-          TESTS_VERSION: ${{ steps.ha.outputs.latest }}
+          TESTS_VERSION: ${{ steps.install.outputs.ha_version }}
         run: |
           if ! [[ "$HA_REVIEW_MODEL" =~ ^claude-[a-z0-9.-]+$ ]]; then
             echo "::error::Invalid model id '$HA_REVIEW_MODEL'"; exit 1
@@ -282,7 +286,18 @@ jobs:
         id: install
         env:
           VERSION: ${{ needs.fix.outputs.tests_version }}
-        run: scripts/ci/install_ha.sh "$VERSION" tests
+        run: scripts/ci/install_ha.sh "$VERSION" tests-newest
+
+      # tests-newest falls back to another version when the install fails: the
+      # result would then not be about the version the fix job and the PR name.
+      - name: Check that it is the version of the fix job
+        env:
+          EXPECTED: ${{ needs.fix.outputs.tests_version }}
+          INSTALLED: ${{ steps.install.outputs.ha_version }}
+        run: |
+          if [ -z "$EXPECTED" ] || [ "$INSTALLED" != "$EXPECTED" ]; then
+            echo "::error::The fix job used Home Assistant '$EXPECTED' but '$INSTALLED' is installed"; exit 1
+          fi
 
       - name: Download fix
         uses: actions/download-artifact@v8
@@ -297,7 +312,6 @@ jobs:
           "$RUNNER_TEMP/ci/check_patch_paths.sh"
 
       - name: Set up the sandbox
-        if: steps.install.outputs.harness == 'ready'
         run: |
           "$RUNNER_TEMP/ci/sandbox.sh" setup
           "$RUNNER_TEMP/ci/sandbox.sh" run "$(command -v python)" -c \
@@ -305,15 +319,7 @@ jobs:
 
       - name: Unit tests
         id: tests
-        env:
-          HARNESS: ${{ steps.install.outputs.harness }}
         run: |
-          if [ "$HARNESS" != "ready" ]; then
-            echo "tests=not run" >> "$GITHUB_OUTPUT"
-            echo "summary=no test harness for this Home Assistant version yet" >> "$GITHUB_OUTPUT"
-            echo "::warning::No test harness for this Home Assistant version; tests not run"
-            exit 0
-          fi
           set +e
           "$RUNNER_TEMP/ci/sandbox.sh" run "$(command -v python)" -m pytest tests/ -q --tb=short -p no:cacheprovider \
             > "$RUNNER_TEMP/pytest.log" 2>&1
