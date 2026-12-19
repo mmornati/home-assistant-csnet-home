@@ -139,11 +139,12 @@ jobs:
           watch-start: replay
 
       # One replay per CPU: each test has its own Home Assistant and clock, and
-      # each worker writes its own report file (head.gw0.json...).
+      # each worker writes its own report file (head.gw0.json...). Pytest looks at every file
+      # next to the replay's: without --ignore-glob, editing any unit test would replay again.
       - name: Replay with this change
         env:
           CSNET_REPLAY_REPORT: ${{ runner.temp }}/head.json
-        run: pytest tests/replay -m replay -q -p no:cacheprovider -n auto
+        run: pytest tests/replay -m replay -q -p no:cacheprovider -n auto --ignore-glob='tests/test_*.py'
 
       - name: Replay with the base branch
         id: base
