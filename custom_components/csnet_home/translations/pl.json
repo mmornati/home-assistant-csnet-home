@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "Połączenie z CSNet Manager"
+            },
+            "health_pressure_low": {
+                "name": "Niskie ciśnienie wody"
+            },
+            "health_pressure_drop": {
+                "name": "Spadek ciśnienia wody"
+            },
+            "health_pressure_high": {
+                "name": "Wysokie ciśnienie wody"
+            },
+            "health_circulation": {
+                "name": "Obieg wody"
+            },
+            "health_no_heat": {
+                "name": "Brak produkcji ciepła"
+            },
+            "health_slow_heating": {
+                "name": "Powolne nagrzewanie"
+            },
+            "health_short_cycling": {
+                "name": "Krótkie cykle"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "Opcje CSNet Home",
                 "menu_options": {
                     "heating_curves": "Krzywe grzewcze",
+                    "monitoring": "Nadzór pompy ciepła",
                     "recalculate_cop": "Przelicz wcześniejsze COP",
                     "restore_cop": "Przywróć COP sprzed przeliczenia"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Przywróć wartości"
                 }
+            },
+            "monitoring": {
+                "title": "Nadzór pompy ciepła",
+                "description": "Binarne czujniki nadzoru włączają się, gdy odczyty jednostki pokazują utrzymujący się objaw problemu. Ustaw progi odpowiednie dla swojej instalacji; wyczyść pole, aby wrócić do wartości domyślnej. Aby zatrzymać jedną kontrolę, wyłącz jej czujnik. Nic nie jest wysyłane do jednostki.",
+                "data": {
+                    "health_pressure_min": "Najniższe ciśnienie wody",
+                    "health_pressure_max": "Najwyższe ciśnienie wody",
+                    "health_pressure_drop": "Spadek ciśnienia",
+                    "health_flow_min": "Najniższy przepływ wody",
+                    "health_starts_per_hour": "Uruchomienia sprężarki na godzinę"
+                },
+                "data_description": {
+                    "health_pressure_min": "Poniżej tej wartości przez 5 minut ciśnienie jest niskie (domyślnie 1 bar)",
+                    "health_pressure_max": "Powyżej tej wartości przez 10 minut ciśnienie jest wysokie (domyślnie 2,5 bara)",
+                    "health_pressure_drop": "Spadek o tę wartość w ciągu 3 godzin, przy porównywalnej temperaturze wody, może oznaczać wyciek (domyślnie 0,2 bara)",
+                    "health_flow_min": "Poniżej tej wartości przez 5 minut przy pracującej sprężarce woda słabo krąży (domyślnie 0,3 m³/h)",
+                    "health_starts_per_hour": "Więcej uruchomień niż ta liczba w ciągu godziny to krótkie cykle (domyślnie 6)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Wypełnij wszystkie wartości tej krzywej dla obiegu albo żadnej z nich.",
             "high_ambient_not_above_low": "Wysoka temperatura otoczenia musi być wyższa niż niska.",
-            "confirm_required": "Zaznacz pole, aby potwierdzić."
+            "confirm_required": "Zaznacz pole, aby potwierdzić.",
+            "pressure_max_not_above_min": "Najwyższe ciśnienie musi być wyższe od najniższego."
         },
         "abort": {
             "not_loaded": "Integracja musi być załadowana, aby odczytać, z jakich krzywych grzewczych korzysta urządzenie. Spróbuj ponownie, gdy już wystartuje.",

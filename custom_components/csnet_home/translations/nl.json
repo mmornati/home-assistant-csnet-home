@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "Verbinding met CSNet Manager"
+            },
+            "health_pressure_low": {
+                "name": "Waterdruk laag"
+            },
+            "health_pressure_drop": {
+                "name": "Waterdruk daalt"
+            },
+            "health_pressure_high": {
+                "name": "Waterdruk hoog"
+            },
+            "health_circulation": {
+                "name": "Watercirculatie"
+            },
+            "health_no_heat": {
+                "name": "Geen warmteproductie"
+            },
+            "health_slow_heating": {
+                "name": "Trage opwarming"
+            },
+            "health_short_cycling": {
+                "name": "Korte cycli"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "Opties CSNet Home",
                 "menu_options": {
                     "heating_curves": "Stooklijnen",
+                    "monitoring": "Bewaking van de warmtepomp",
                     "recalculate_cop": "Eerdere COP's herberekenen",
                     "restore_cop": "De COP's terugzetten zoals ze vóór de herberekening waren"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "De waarden terugzetten"
                 }
+            },
+            "monitoring": {
+                "title": "Bewaking van de warmtepomp",
+                "description": "De binaire bewakingssensoren gaan aan wanneer de metingen van de unit een aanhoudend teken van een probleem tonen. Stel de drempels in die bij uw installatie passen; maak een veld leeg om terug te gaan naar de standaardwaarde. Schakel de sensor van een controle uit om die controle te stoppen. Er wordt niets naar de unit gestuurd.",
+                "data": {
+                    "health_pressure_min": "Laagste waterdruk",
+                    "health_pressure_max": "Hoogste waterdruk",
+                    "health_pressure_drop": "Drukdaling",
+                    "health_flow_min": "Laagste waterdebiet",
+                    "health_starts_per_hour": "Compressorstarts per uur"
+                },
+                "data_description": {
+                    "health_pressure_min": "5 minuten daaronder: de druk is laag (standaard 1 bar)",
+                    "health_pressure_max": "10 minuten daarboven: de druk is hoog (standaard 2,5 bar)",
+                    "health_pressure_drop": "Een daling van deze waarde binnen 3 uur, bij vergelijkbare watertemperatuur, kan een lek zijn (standaard 0,2 bar)",
+                    "health_flow_min": "5 minuten daaronder terwijl de compressor draait: het water circuleert slecht (standaard 0,3 m³/h)",
+                    "health_starts_per_hour": "Meer starts dan dit aantal binnen een uur zijn korte cycli (standaard 6)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Vul elke waarde van de lijn van dit circuit in, of geen enkele.",
             "high_ambient_not_above_low": "De hoge buitentemperatuur moet boven de lage buitentemperatuur liggen.",
-            "confirm_required": "Vink het vakje aan om te bevestigen."
+            "confirm_required": "Vink het vakje aan om te bevestigen.",
+            "pressure_max_not_above_min": "De hoogste druk moet boven de laagste druk liggen."
         },
         "abort": {
             "not_loaded": "De integratie moet geladen zijn om te lezen welke stooklijnen de unit gebruikt. Probeer het opnieuw zodra ze is gestart.",

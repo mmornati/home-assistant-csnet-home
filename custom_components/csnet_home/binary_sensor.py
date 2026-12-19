@@ -3,7 +3,9 @@
 They decode ``heatingStatus.systemStatus2Flags`` the way the CSNet web app
 does, plus the defrost state, and sit on the same device as the unit's
 other sensors. The connection sensor says whether the last poll of CSNet
-Manager brought the readings, and what went wrong when it did not.
+Manager brought the readings, and what went wrong when it did not. The
+monitoring sensors turn on when the readings show a sign of trouble (see
+health.py).
 """
 
 from __future__ import annotations
@@ -16,9 +18,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import CIRCUIT_1_ZONES, CIRCUIT_2_ZONES, DHW_ZONES, DOMAIN, OPST_DHW_ON
 from .coordinator import CSNetHomeConfigEntry, CSNetHomeCoordinator
+from .health import HEALTH_CHECKS
 from .sensor import SYSTEM_STATUS_FLAG_BITS, _get_heating_status_from_installation_data, unit_device_info
 
 _LOGGER = logging.getLogger(__name__)
@@ -167,7 +171,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry, as
         Runs at setup and after every poll, so a unit status that was missing
         at setup (a failed request) does not leave the sensors out until a reload.
         """
-        if len(created) == len(BINARY_SENSOR_DESCRIPTIONS):
+        health = getattr(coordinator, "health", None)
+        if health is not None:
+            # a check gets its sensor once the unit has reported the readings it needs
+            checks = [check for check in HEALTH_CHECKS if check in health.supported and f"health_{check}" not in created]
+            created.update(f"health_{check}" for check in checks)
+            if checks:
+                async_add_entities([CSNetHomeHealthSensor(coordinator, check) for check in checks])
+        if all(description.key in created for description in BINARY_SENSOR_DESCRIPTIONS):
             return
         heating_status = _get_heating_status_from_installation_data(coordinator.get_installation_devices_data())
         if not isinstance(heating_status, dict):
@@ -213,6 +224,39 @@ class CSNetHomeBinarySensor(CoordinatorEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Return True when the unit reports this as running or active."""
         return _read(self._heating_status(), self.entity_description)
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return the device of the unit, the one its sensors are on."""
+        return unit_device_info(self.coordinator)
+
+
+class CSNetHomeHealthSensor(CoordinatorEntity, BinarySensorEntity):
+    """A sign of trouble the monitoring found in the unit's readings: on while it lasts."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: CSNetHomeCoordinator, check: str) -> None:
+        """Initialize the sensor of one check."""
+        super().__init__(coordinator)
+        self._check = check
+        self.entity_description = BinarySensorEntityDescription(key=f"health_{check}", translation_key=f"health_{check}")
+        self._attr_unique_id = f"{DOMAIN}-health-{check}"
+
+    @property
+    def is_on(self) -> bool:
+        """Return True while the problem goes on."""
+        return self.coordinator.health.is_raised(self._check)
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Return the values that tell the problem and since when, nothing while there is none."""
+        issue = self.coordinator.health.active.get(self._check)
+        if issue is None:
+            return {}
+        return {**issue.values, "since": dt_util.utc_from_timestamp(issue.since).isoformat()}
 
     @property
     def device_info(self) -> DeviceInfo:

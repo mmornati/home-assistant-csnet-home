@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "CSNet Manager connection"
+            },
+            "health_pressure_low": {
+                "name": "Water pressure low"
+            },
+            "health_pressure_drop": {
+                "name": "Water pressure falling"
+            },
+            "health_pressure_high": {
+                "name": "Water pressure high"
+            },
+            "health_circulation": {
+                "name": "Water circulation"
+            },
+            "health_no_heat": {
+                "name": "No heat produced"
+            },
+            "health_slow_heating": {
+                "name": "Slow heating"
+            },
+            "health_short_cycling": {
+                "name": "Short cycling"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "CSNet Home options",
                 "menu_options": {
                     "heating_curves": "Heating curves",
+                    "monitoring": "Heat pump monitoring",
                     "recalculate_cop": "Recalculate past COPs",
                     "restore_cop": "Put back the COPs as they were before the recalculation"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Put the values back"
                 }
+            },
+            "monitoring": {
+                "title": "Heat pump monitoring",
+                "description": "The monitoring binary sensors turn on when the unit's readings show a sign of trouble that lasts. Set the thresholds that suit your installation; empty a field to go back to its default. To stop one check, disable its sensor. Nothing is sent to the unit.",
+                "data": {
+                    "health_pressure_min": "Lowest water pressure",
+                    "health_pressure_max": "Highest water pressure",
+                    "health_pressure_drop": "Pressure drop",
+                    "health_flow_min": "Lowest water flow",
+                    "health_starts_per_hour": "Compressor starts per hour"
+                },
+                "data_description": {
+                    "health_pressure_min": "Below this for 5 minutes, the pressure is low (default 1 bar)",
+                    "health_pressure_max": "Above this for 10 minutes, the pressure is high (default 2.5 bar)",
+                    "health_pressure_drop": "A fall of this much within 3 hours, at a comparable water temperature, may be a leak (default 0.2 bar)",
+                    "health_flow_min": "Below this for 5 minutes while the compressor runs, the water does not circulate well (default 0.3 m³/h)",
+                    "health_starts_per_hour": "More starts than this within an hour are short cycles (default 6)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Fill in every value of this circuit's curve, or none of them.",
             "high_ambient_not_above_low": "The high ambient temperature must be above the low ambient temperature.",
-            "confirm_required": "Tick the box to confirm."
+            "confirm_required": "Tick the box to confirm.",
+            "pressure_max_not_above_min": "The highest pressure must be above the lowest pressure."
         },
         "abort": {
             "not_loaded": "The integration must be loaded to read which heating curves the unit uses. Try again once it has started.",

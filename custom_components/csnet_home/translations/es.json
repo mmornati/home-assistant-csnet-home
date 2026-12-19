@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "Conexión CSNet Manager"
+            },
+            "health_pressure_low": {
+                "name": "Presión de agua baja"
+            },
+            "health_pressure_drop": {
+                "name": "Presión de agua en descenso"
+            },
+            "health_pressure_high": {
+                "name": "Presión de agua alta"
+            },
+            "health_circulation": {
+                "name": "Circulación de agua"
+            },
+            "health_no_heat": {
+                "name": "Sin producción de calor"
+            },
+            "health_slow_heating": {
+                "name": "Calentamiento lento"
+            },
+            "health_short_cycling": {
+                "name": "Ciclos cortos"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "Opciones de CSNet Home",
                 "menu_options": {
                     "heating_curves": "Curvas de calefacción",
+                    "monitoring": "Supervisión de la bomba de calor",
                     "recalculate_cop": "Recalcular los COP pasados",
                     "restore_cop": "Volver a los COP de antes del recálculo"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Restaurar los valores"
                 }
+            },
+            "monitoring": {
+                "title": "Supervisión de la bomba de calor",
+                "description": "Los sensores binarios de supervisión se activan cuando las lecturas de la unidad muestran un indicio de problema que se mantiene. Ajuste los umbrales que convengan a su instalación; vacíe un campo para volver a su valor predeterminado. Para detener una comprobación, desactive su sensor. No se envía nada a la unidad.",
+                "data": {
+                    "health_pressure_min": "Presión de agua mínima",
+                    "health_pressure_max": "Presión de agua máxima",
+                    "health_pressure_drop": "Caída de presión",
+                    "health_flow_min": "Caudal de agua mínimo",
+                    "health_starts_per_hour": "Arranques del compresor por hora"
+                },
+                "data_description": {
+                    "health_pressure_min": "Por debajo durante 5 minutos, la presión es baja (1 bar por defecto)",
+                    "health_pressure_max": "Por encima durante 10 minutos, la presión es alta (2,5 bar por defecto)",
+                    "health_pressure_drop": "Una bajada de este valor en 3 horas, a una temperatura de agua comparable, puede ser una fuga (0,2 bar por defecto)",
+                    "health_flow_min": "Por debajo durante 5 minutos con el compresor en marcha, el agua circula mal (0,3 m³/h por defecto)",
+                    "health_starts_per_hour": "Más arranques que este número en una hora son ciclos cortos (6 por defecto)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Rellene todos los valores de la curva de este circuito, o ninguno.",
             "high_ambient_not_above_low": "La temperatura exterior alta debe ser superior a la temperatura exterior baja.",
-            "confirm_required": "Marque la casilla para confirmar."
+            "confirm_required": "Marque la casilla para confirmar.",
+            "pressure_max_not_above_min": "La presión máxima debe ser superior a la presión mínima."
         },
         "abort": {
             "not_loaded": "La integración debe estar cargada para leer qué curvas usa la unidad. Inténtelo de nuevo cuando haya arrancado.",

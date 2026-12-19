@@ -226,7 +226,7 @@ async def _open_options(hass, status, options=None, loaded=True):
         entry.runtime_data = SimpleNamespace(coordinator=_coordinator_with(status))
     menu = await hass.config_entries.options.async_init(entry.entry_id)
     assert menu["type"] == data_entry_flow.FlowResultType.MENU
-    assert menu["menu_options"] == ["heating_curves", "recalculate_cop"]
+    assert menu["menu_options"] == ["heating_curves", "monitoring", "recalculate_cop"]
     return entry, await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "heating_curves"})
 
 
@@ -307,8 +307,8 @@ def test_every_options_field_has_a_text_in_each_language():
     }
     assert set(reference["step"]["heating_curves"]["data"]) == fields
     assert set(reference["step"]["heating_curves"]["data_description"]) == fields
-    assert set(reference["step"]["init"]["menu_options"]) == {"heating_curves", "recalculate_cop", "restore_cop"}
-    assert set(reference["error"]) == {"incomplete_curve", "high_ambient_not_above_low", "confirm_required"}
+    assert set(reference["step"]["init"]["menu_options"]) == {"heating_curves", "monitoring", "recalculate_cop", "restore_cop"}
+    assert set(reference["error"]) == {"incomplete_curve", "high_ambient_not_above_low", "confirm_required", "pressure_max_not_above_min"}
     assert {"not_loaded", "no_heating_curve"} <= set(reference["abort"])
 
     def keys(node, prefix=""):

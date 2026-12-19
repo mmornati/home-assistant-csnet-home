@@ -535,6 +535,27 @@
             },
             "cloud_connection": {
                 "name": "Connexion CSNet Manager"
+            },
+            "health_pressure_low": {
+                "name": "Pression d'eau basse"
+            },
+            "health_pressure_drop": {
+                "name": "Pression d'eau en baisse"
+            },
+            "health_pressure_high": {
+                "name": "Pression d'eau haute"
+            },
+            "health_circulation": {
+                "name": "Circulation d'eau"
+            },
+            "health_no_heat": {
+                "name": "Aucune chaleur produite"
+            },
+            "health_slow_heating": {
+                "name": "Chauffe lente"
+            },
+            "health_short_cycling": {
+                "name": "Cycles courts"
             }
         }
     },
@@ -544,6 +565,7 @@
                 "title": "Options de CSNet Home",
                 "menu_options": {
                     "heating_curves": "Lois d'eau",
+                    "monitoring": "Surveillance de la pompe à chaleur",
                     "recalculate_cop": "Recalculer les COP passés",
                     "restore_cop": "Remettre les COP d'avant le recalcul"
                 }
@@ -593,12 +615,31 @@
                 "data": {
                     "confirm": "Remettre les valeurs"
                 }
+            },
+            "monitoring": {
+                "title": "Surveillance de la pompe à chaleur",
+                "description": "Les capteurs binaires de surveillance s'activent quand les relevés de l'unité montrent un signe de problème qui dure. Réglez les seuils qui conviennent à votre installation ; videz un champ pour revenir à sa valeur par défaut. Pour arrêter un contrôle, désactivez son capteur. Rien n'est envoyé à l'unité.",
+                "data": {
+                    "health_pressure_min": "Pression d'eau minimale",
+                    "health_pressure_max": "Pression d'eau maximale",
+                    "health_pressure_drop": "Chute de pression",
+                    "health_flow_min": "Débit d'eau minimal",
+                    "health_starts_per_hour": "Démarrages du compresseur par heure"
+                },
+                "data_description": {
+                    "health_pressure_min": "En dessous pendant 5 minutes, la pression est basse (1 bar par défaut)",
+                    "health_pressure_max": "Au-dessus pendant 10 minutes, la pression est haute (2,5 bar par défaut)",
+                    "health_pressure_drop": "Une baisse de cette valeur en 3 heures, à température d'eau comparable, peut être une fuite (0,2 bar par défaut)",
+                    "health_flow_min": "En dessous pendant 5 minutes quand le compresseur tourne, l'eau circule mal (0,3 m³/h par défaut)",
+                    "health_starts_per_hour": "Au-delà de ce nombre de démarrages en une heure, ce sont des cycles courts (6 par défaut)"
+                }
             }
         },
         "error": {
             "incomplete_curve": "Renseignez toutes les valeurs de la courbe de ce circuit, ou aucune.",
             "high_ambient_not_above_low": "La température extérieure haute doit être supérieure à la température extérieure basse.",
-            "confirm_required": "Cochez la case pour confirmer."
+            "confirm_required": "Cochez la case pour confirmer.",
+            "pressure_max_not_above_min": "La pression maximale doit être supérieure à la pression minimale."
         },
         "abort": {
             "not_loaded": "L'intégration doit être chargée pour lire le type de loi d'eau utilisé. Réessayez une fois qu'elle a démarré.",

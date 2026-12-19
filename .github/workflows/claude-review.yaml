@@ -92,8 +92,7 @@ jobs:
           prompt: &review_prompt |
             Review pull request #${{ github.event.pull_request.number }} of ${{ github.repository }}.
 
-            1. Read the repository guidance (AGENTS.md, CONTRIBUTING.md; the Nexus-Dev RAG tools it
-               mentions are not available here, ignore that part), then the diff:
+            1. Read the repository guidance (AGENTS.md, CONTRIBUTING.md), then the diff:
                `gh pr diff ${{ github.event.pull_request.number }}`. Open the changed files when you need context.
             2. Look for what matters: bugs, regressions, missed edge cases (missing or null fields in
                CSNet API responses, C1/C2 zones, units without DHW), blocking I/O in the event loop,

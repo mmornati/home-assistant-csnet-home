@@ -443,6 +443,36 @@ The state is `unknown` until CSNet reports the unit's central config, and while 
 
 ---
 
+## Monitoring Sensors
+
+Binary sensors of the unit's device (diagnostic, device class `problem`) that turn `on` when the readings show a sign of trouble that lasts, and `off` once it is over. They read what the integration already polls: nothing is asked of CSNet or sent to the unit. Use them in an automation to be told, for example when the water pressure falls.
+
+| Entity | On when | For how long first |
+|--------|---------|--------------------|
+| `binary_sensor.system_controller_water_pressure_low` | The water pressure is under the lowest pressure (1 bar) | 5 minutes |
+| `binary_sensor.system_controller_water_pressure_falling` | The pressure fell by 0.2 bar or more within 3 hours, compared with readings at a return water temperature within 3 °C (a possible leak) | 10 minutes |
+| `binary_sensor.system_controller_water_pressure_high` | The water pressure is over the highest pressure (2.5 bar) | 10 minutes |
+| `binary_sensor.system_controller_water_circulation` | The compressor runs with a water flow under the lowest flow (0.3 m³/h) | 5 minutes |
+| `binary_sensor.system_controller_no_heat_produced` | The compressor runs, outside defrosting and cooling, with less than 1 °C between the outgoing and the return water | 45 minutes |
+| `binary_sensor.system_controller_slow_heating` | The compressor runs for the circuits and the outgoing water stays more than 5 °C under its target | 2 hours |
+| `binary_sensor.system_controller_short_cycling` | The compressor started more than 6 times within an hour | at once |
+
+While a sensor is `on`, its attributes give the values that tell the problem (`pressure`, `limit`, `drop`, `flow`, `delta`, `starts`…) and `since`, when it was raised.
+
+**Thresholds**: the pressures, the flow and the number of starts are set in the integration's **Configure** menu, under **Heat pump monitoring**. The defaults suit most installations, but the right pressure depends on yours: check the gauge and what your installer recommends. To stop one check, disable its entity.
+
+**Good to know**:
+
+- A sensor is created once the unit has reported the readings its check needs, so a unit without a water flow reading has no circulation sensor.
+- A unit without a pressure sensor reports a placeholder instead of a pressure (see [Water Pressure](#water-pressure)). Values above 4 bar are ignored, but a placeholder under that can still create the three pressure sensors: disable them if the water pressure sensor does not follow your gauge.
+- Nothing is judged while the unit's gateway is silent (see [Connectivity](#connectivity)): CSNet then repeats old values.
+- The problems are not kept through a restart of Home Assistant or a reload of the integration: one that still goes on is raised again after its delay.
+- These checks are hints drawn from a reading every minute, not a diagnosis, and they do not replace the unit's own alarms.
+
+The checks were ported from the monitoring of the Homey app [homey-csnet](https://github.com/Volfieldd/homey-csnet) by Volfieldd, and adjusted to the recorded samples of real units.
+
+---
+
 ## Configuration Sensors
 
 System configuration details.
