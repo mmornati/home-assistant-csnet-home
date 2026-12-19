@@ -82,8 +82,9 @@ The CSNet Home integration uses a multi-layered testing approach to ensure compa
    from PyPI on every run (`scripts/ci/ha_versions.py`). HA is installed with
    `scripts/ci/install_ha.sh`, which pins the exact version, installs the matching
    `pytest-homeassistant-custom-component`, and fails if pip ends up with a different
-   HA version. If the test harness for a brand-new HA release is not published yet,
-   the job warns and skips pytest instead of testing the wrong version.
+   HA version. While the test harness for a new HA release is not published, the job
+   warns and runs pytest on the newest HA release that has one; the smoke test covers
+   the latest release in the meantime.
 5. **Security scan** - Bandit (informational)
 
 ---
@@ -149,7 +150,7 @@ HA versions: [2025.9.0, 2025.10.0, latest]
 **Triggers**: every night at 2 AM UTC, manual dispatch
 
 **What it does**:
-1. **Unit tests on latest stable** - full pytest suite on the newest HA release.
+1. **Unit tests on latest stable** - full pytest suite on the newest HA release that has a test harness.
 2. **Import smoke on recent releases** - last 4 monthly releases.
 3. **Import smoke on the next beta** - when PyPI has a pre-release newer than the latest
    stable (usually about a week before each monthly release). New HA deprecation
@@ -220,7 +221,8 @@ it has write access.
    verifies each finding against the code and the installed Home Assistant source,
    fixes the confirmed ones, adds tests and runs them. Its summary starts with
    `Result: FIXED`, `NO_CHANGE` or `NEEDS_HUMAN`.
-2. The workflow formats the code (black, isort) and re-runs the tests itself.
+2. The workflow formats the code (black, isort) and re-runs the tests itself, on the same
+   HA version: the newest release that has a test harness. The PR names that version.
 3. A separate job without an LLM checks that only `custom_components/csnet_home/` and
    `tests/` changed (never `manifest.json`), pushes `claude/ha-fix-<issue>-<run>` and
    opens a PR with Claude's summary and the test result. Nothing is merged.

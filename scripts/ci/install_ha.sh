@@ -1,50 +1,83 @@
 #!/usr/bin/env bash
 # Install an exact Home Assistant version for CI and fail if pip picked another.
 #
-# Usage: scripts/ci/install_ha.sh <ha_version> [runtime|tests]
+# Usage: scripts/ci/install_ha.sh <ha_version> [runtime|tests|tests-newest]
 #
-#   runtime  HA only (enough for import smoke tests). Default.
-#   tests    HA plus the matching pytest-homeassistant-custom-component.
-#            That package pins an exact HA version and is usually published a
-#            day or so after a HA release. Until it exists this prints
-#            "harness=pending" to $GITHUB_OUTPUT and exits 0 instead of letting
-#            pip fall back to an ancient harness or a different HA version.
+#   runtime       HA only (enough for import smoke tests). Default.
+#   tests         HA plus the matching pytest-homeassistant-custom-component.
+#                 That package pins an exact HA version and can be published
+#                 weeks after a HA release. Until it exists this prints
+#                 "harness=pending" to $GITHUB_OUTPUT and exits 0 instead of
+#                 letting pip fall back to an ancient harness or a different HA
+#                 version. The caller must then say the tests did not run.
+#   tests-newest  Like tests, but while the matching harness does not exist,
+#                 install the newest harness and the HA version it pins. The
+#                 tests can always run: "harness" is always "ready".
+#
+# With tests and tests-newest, $GITHUB_OUTPUT also gets "ha_version", the Home
+# Assistant version that is installed.
 
 set -euo pipefail
 
-HA_VERSION="${1:?usage: install_ha.sh <ha_version> [runtime|tests]}"
+HA_VERSION="${1:?usage: install_ha.sh <ha_version> [runtime|tests|tests-newest]}"
 MODE="${2:-runtime}"
 OUTPUT="${GITHUB_OUTPUT:-/dev/null}"
 
+case "$MODE" in
+  runtime | tests | tests-newest) ;;
+  *) echo "::error::Unknown mode '${MODE}'"; exit 1 ;;
+esac
+
 python -m pip install --upgrade pip
 
-if [ "$MODE" = "tests" ]; then
+if [ "$MODE" != "runtime" ]; then
   # The newest harness pins the newest HA it supports. If the requested HA is
   # newer, no harness exists yet: say so now instead of letting pip backtrack
   # through hundreds of harness releases before failing.
-  HARNESS_HA=$(python - <<'EOF'
+  NEWEST_HARNESS=$(python - <<'EOF'
 import json, re, urllib.request
 url = "https://pypi.org/pypi/pytest-homeassistant-custom-component/json"
 with urllib.request.urlopen(url, timeout=30) as resp:  # nosec B310 - fixed https URL
-    reqs = json.load(resp)["info"]["requires_dist"] or []
-print(next((m.group(1) for r in reqs if (m := re.match(r"homeassistant==(\S+)", r))), ""))
+    info = json.load(resp)["info"]
+reqs = info["requires_dist"] or []
+print(info["version"], next((m.group(1) for r in reqs if (m := re.match(r"homeassistant==([^\s;]+)", r))), ""))
 EOF
   )
+  read -r HARNESS HARNESS_HA <<< "$NEWEST_HARNESS"
   NEWEST=$(printf '%s\n%s\n' "$HARNESS_HA" "$HA_VERSION" | sort -V | tail -1)
   if [ -n "$HARNESS_HA" ] && [ "$HARNESS_HA" != "$HA_VERSION" ] && [ "$NEWEST" = "$HA_VERSION" ]; then
-    echo "::warning::pytest-homeassistant-custom-component supports up to HA ${HARNESS_HA}; unit tests for ${HA_VERSION} skipped until it is published"
-    echo "harness=pending" >> "$OUTPUT"
-    python -m pip install "homeassistant==${HA_VERSION}"
-  elif ! python -m pip install \
+    READY=false
+  elif python -m pip install \
       "homeassistant==${HA_VERSION}" \
       "pytest-homeassistant-custom-component>=0.13" \
       pytest-asyncio pytest-cov; then
-    echo "::warning::No pytest-homeassistant-custom-component release for HA ${HA_VERSION} yet; unit tests skipped"
+    READY=true
+  else
+    READY=false
+  fi
+
+  if [ "$READY" = "false" ] && [ "$MODE" = "tests-newest" ]; then
+    if [ -z "$HARNESS_HA" ]; then
+      echo "::error::pytest-homeassistant-custom-component ${HARNESS} does not say which Home Assistant it pins"
+      exit 1
+    fi
+    echo "::warning::No test harness for HA ${HA_VERSION} yet; unit tests run on HA ${HARNESS_HA}, the newest with one"
+    HA_VERSION="$HARNESS_HA"
+    python -m pip install \
+      "homeassistant==${HA_VERSION}" \
+      "pytest-homeassistant-custom-component==${HARNESS}" \
+      pytest-asyncio pytest-cov
+    READY=true
+  fi
+
+  if [ "$READY" = "true" ]; then
+    echo "harness=ready" >> "$OUTPUT"
+  else
+    echo "::warning::No test harness for HA ${HA_VERSION} yet (the newest supports HA ${HARNESS_HA:-unknown}); unit tests skipped"
     echo "harness=pending" >> "$OUTPUT"
     python -m pip install "homeassistant==${HA_VERSION}"
-  else
-    echo "harness=ready" >> "$OUTPUT"
   fi
+  echo "ha_version=${HA_VERSION}" >> "$OUTPUT"
 else
   python -m pip install "homeassistant==${HA_VERSION}"
 fi

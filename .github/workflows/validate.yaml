@@ -98,13 +98,14 @@ jobs:
           cache: 'pip'
 
       # Pinning HA and letting pip pick the matching test harness avoids the
-      # dependency conflicts that made pytest unreliable here before.
-      - name: Install Home Assistant ${{ steps.ha.outputs.latest }}
+      # dependency conflicts that made pytest unreliable here before. While the
+      # latest HA has no harness, the newest harness and the HA it pins are used:
+      # pytest always runs. The smoke test covers the latest HA in the meantime.
+      - name: Install Home Assistant and its test harness
         id: install
-        run: scripts/ci/install_ha.sh "${{ steps.ha.outputs.latest }}" tests
+        run: scripts/ci/install_ha.sh "${{ steps.ha.outputs.latest }}" tests-newest
 
-      - name: Run pytest
-        if: steps.install.outputs.harness == 'ready'
+      - name: Run pytest on Home Assistant ${{ steps.install.outputs.ha_version }}
         run: pytest tests/ -q --cov=custom_components/csnet_home --cov-report=term-missing
 
   security:
