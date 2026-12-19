@@ -315,6 +315,9 @@ async def test_coordinator_describes_alarms_with_the_unit_model(hass, french):
     api.async_get_installation_devices_data = AsyncMock(return_value=devices)
     alarm = {"id": 905203, "unitId": 6996, "code": 18, "createdAt": 1, "createdAtString": "2026-11-29 18:26:33", "recoveredAtString": "1980-01-01 00:00:00"}
     api.async_get_installation_alarms = AsyncMock(return_value={"status": "success", "data": [alarm]})
+    # also read by each poll, and not mocked they would open a connection
+    api.async_get_installations = AsyncMock(return_value=None)
+    api.async_get_power_data = AsyncMock(return_value=None)
     api.load_translations = AsyncMock()
 
     hass.services = MagicMock()

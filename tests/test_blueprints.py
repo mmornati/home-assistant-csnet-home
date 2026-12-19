@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -14,6 +13,19 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 BLUEPRINTS = Path(__file__).parent.parent / "blueprints" / "automation" / "csnet_home"
 ZONE = "climate.house_living_room"
 SCHEDULE = "schedule.living_room_heating"
+
+
+@pytest.fixture
+def hass_config_dir(tmp_path):
+    """Copy the blueprints to a temporary folder, not to the one installed with the test harness."""
+    return str(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+async def _remove_automation(hass):
+    """Turn the automation off after each test: its time triggers would outlive the test."""
+    yield
+    await hass.services.async_call("automation", "turn_off", {"entity_id": "automation.test"}, blocking=True)
 
 
 async def _setup(hass: HomeAssistant, blueprint: str, inputs: dict) -> None:
@@ -35,9 +47,8 @@ async def _setup(hass: HomeAssistant, blueprint: str, inputs: dict) -> None:
 
 
 async def _start(hass: HomeAssistant) -> None:
-    """Finish a Home Assistant start: automations set up during it get their start trigger."""
-    hass.set_state(CoreState.running)
-    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    """Start Home Assistant: automations set up before it get their start trigger."""
+    await hass.async_start()
     await hass.async_block_till_done()
 
 

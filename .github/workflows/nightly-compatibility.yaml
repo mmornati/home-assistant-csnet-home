@@ -34,12 +34,16 @@ jobs:
         id: resolve
         run: python3 scripts/ci/ha_versions.py --months 4
 
-  # Full unit test suite against the newest stable release. No
-  # continue-on-error: a failure here must turn the run (and the issue) red.
+  # Full unit test suite against the newest stable release, or the newest one
+  # with a test harness until its own is published (smoke-recent imports the
+  # newest release in any case). No continue-on-error: a failure here must turn
+  # the run (and the issue) red.
   test-latest-stable:
-    name: Unit Tests - HA ${{ needs.versions.outputs.latest }}
+    name: Unit Tests (latest HA)
     runs-on: ubuntu-latest
     needs: versions
+    outputs:
+      ha_version: ${{ steps.install.outputs.ha_version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -49,15 +53,14 @@ jobs:
         with:
           python-version: ${{ needs.versions.outputs.latest_python }}
 
-      - name: Install Home Assistant ${{ needs.versions.outputs.latest }}
+      - name: Install Home Assistant and its test harness
         id: install
-        run: scripts/ci/install_ha.sh "${{ needs.versions.outputs.latest }}" tests
+        run: scripts/ci/install_ha.sh "${{ needs.versions.outputs.latest }}" tests-newest
 
       - name: Import smoke test
         run: python scripts/ci/import_smoke.py
 
-      - name: Run unit tests
-        if: steps.install.outputs.harness == 'ready'
+      - name: Run unit tests on Home Assistant ${{ steps.install.outputs.ha_version }}
         run: pytest tests/ --tb=short -q
 
   # Import every module on each recent monthly release.
@@ -121,7 +124,7 @@ jobs:
     steps:
       - name: Build report
         env:
-          LATEST: ${{ needs.versions.outputs.latest }}
+          TESTED: ${{ needs.test-latest-stable.outputs.ha_version || needs.versions.outputs.latest }}
           BETA: ${{ needs.versions.outputs.beta }}
           MATRIX: ${{ needs.versions.outputs.matrix }}
           R_VERSIONS: ${{ needs.versions.result }}
@@ -140,7 +143,7 @@ jobs:
             echo "| Check | Version(s) | Result |"
             echo "|---|---|---|"
             echo "| Resolve versions | PyPI | $(icon "$R_VERSIONS") ${R_VERSIONS} |"
-            echo "| Unit tests (latest stable) | ${LATEST} | $(icon "$R_LATEST") ${R_LATEST} |"
+            echo "| Unit tests (latest stable with a test harness) | ${TESTED} | $(icon "$R_LATEST") ${R_LATEST} |"
             echo "| Import smoke (recent) | ${RECENT} | $(icon "$R_RECENT") ${R_RECENT} |"
             echo "| Import smoke (beta) | ${BETA:-none} | $(icon "$R_BETA") ${R_BETA} |"
           } > report.md
