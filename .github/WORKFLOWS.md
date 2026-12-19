@@ -194,6 +194,8 @@ Instead of testing arbitrary version counts, the workflow selects the latest ver
 
 **How it works:**
 - `review`: Claude reads the diff against `AGENTS.md`, `CONTRIBUTING.md` and Home Assistant conventions, posts inline comments and one summary, and returns a structured verdict (`approve` / `changes`). It changes nothing and runs no test.
+- When the safeguards of the model block the review (it happens on harmless pull requests), it runs once more with another model.
+- `not-reviewed`: no LLM. Without a verdict (blocked twice, no credit, or a PR that changes this workflow, for which the action does not run), says so in a comment of the PR.
 - `approve`: no LLM. On an `approve` verdict, waits for every other check of the PR, checks that the reviewed commit is still the PR head, then approves with the `GITHUB_TOKEN`.
 - Merging and releasing stay manual.
 
@@ -203,7 +205,7 @@ Instead of testing arbitrary version counts, the workflow selects the latest ver
 - ✅ The approval is decided by a job without an LLM, gated on CI and on the head commit
 - ✅ Fork PRs get no secret and are never approved automatically: use `@claude review` instead
 
-**Requires:** `ANTHROPIC_API_KEY` secret, the Claude GitHub App, and Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests". Model: `CLAUDE_MODEL` variable, else `HA_REVIEW_MODEL`, else `claude-opus-5-5`.
+**Requires:** `ANTHROPIC_API_KEY` secret, the Claude GitHub App, and Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests". Model: `CLAUDE_MODEL` variable, else `HA_REVIEW_MODEL`, else `claude-opus-5-5`; second attempt: `CLAUDE_FALLBACK_MODEL`, else `claude-sonnet-5-5`.
 
 ### 10. Claude Code (`claude.yaml`)
 
