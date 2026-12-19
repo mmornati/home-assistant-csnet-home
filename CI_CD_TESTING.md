@@ -221,7 +221,8 @@ it has write access.
    verifies each finding against the code and the installed Home Assistant source,
    fixes the confirmed ones, adds tests and runs them. Its summary starts with
    `Result: FIXED`, `NO_CHANGE` or `NEEDS_HUMAN`.
-2. The workflow formats the code (black, isort) and re-runs the tests itself.
+2. The workflow formats the code (black, isort) and re-runs the tests itself, on the same
+   HA version: the newest release that has a test harness. The PR names that version.
 3. A separate job without an LLM checks that only `custom_components/csnet_home/` and
    `tests/` changed (never `manifest.json`), pushes `claude/ha-fix-<issue>-<run>` and
    opens a PR with Claude's summary and the test result. Nothing is merged.
