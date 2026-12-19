@@ -5,6 +5,7 @@ name: "Pull Request Labeler"
   # Not pull_request_target: GitHub blocks it by default on public repositories.
   # On pull requests from forks the token is read-only, so they get no label.
   pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 jobs:
   labeler:
