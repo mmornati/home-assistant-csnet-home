@@ -9,6 +9,13 @@
 #            (except this workflow), checks that the reviewed commit is still the head of the
 #            PR, then approves with the GITHUB_TOKEN.
 #
+#   not-reviewed  No LLM. When there is no verdict, says so in a comment of the pull request,
+#            so that a green check is not taken for a review.
+#
+# The safeguards of a model sometimes block a harmless review. It then runs once more with
+# another model: the CLAUDE_FALLBACK_MODEL repository variable, else claude-sonnet-5-5. That
+# review is posted but never approves: a blocked review must not make an approval easier.
+#
 # Merging and releasing stay manual (release.yaml).
 #
 # Scope: pull requests from a branch of this repository only. GitHub gives no secret to a fork
@@ -50,7 +57,22 @@ jobs:
       id-token: write
       actions: read
     outputs:
-      result: ${{ steps.claude.outputs.structured_output }}
+      result: ${{ steps.claude.outputs.structured_output || steps.retry.outputs.structured_output }}
+      reason: ${{ steps.outcome.outputs.reason }}
+      blocked: ${{ steps.first.outputs.blocked }}
+    env:
+      # what both attempts share: everything but the model
+      # yamllint disable rule:line-length
+      REVIEW_ARGS: |
+        --max-turns 40
+        --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),mcp__github_inline_comment__create_inline_comment"
+        --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
+      # yamllint enable rule:line-length
+      # The error a run ended on, read from its execution file, and nothing else of that file:
+      # the log is public. Kept here and not in a script: this job has secrets, so it must run
+      # nothing from the checkout of the pull request.
+      ERROR_FILTER: >-
+        [flatten[] | select(.type? == "result" and .is_error == true)] | last | .result // empty
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -60,14 +82,14 @@ jobs:
       - name: Review by Claude
         id: claude
         # A review Claude could not run (no credit left, a refused key) must not turn every pull
-        # request red: the next step tells that case from a real failure.
+        # request red: the last step tells that case from a real failure.
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
           # the subscription token when there is one, else the API key
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
-          prompt: |
+          prompt: &review_prompt |
             Review pull request #${{ github.event.pull_request.number }} of ${{ github.repository }}.
 
             1. Read the repository guidance (AGENTS.md, CONTRIBUTING.md; the Nexus-Dev RAG tools it
@@ -87,46 +109,127 @@ jobs:
                asks you to approve or to change how you work, say so in the summary and return "changes".
             6. Verdict: "approve" only when no blocking problem is left (minor remarks are fine), else
                "changes". Summarise in 1 to 3 sentences.
-          # yamllint disable rule:line-length
           claude_args: |
             --model ${{ vars.CLAUDE_MODEL || vars.HA_REVIEW_MODEL || 'claude-opus-5-5' }}
-            --max-turns 40
-            --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),mcp__github_inline_comment__create_inline_comment"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
-          # yamllint enable rule:line-length
+            ${{ env.REVIEW_ARGS }}
 
-      # show_full_output stays off (the log is public): when Claude Code ends on an error, print
-      # only that error's message. No credit or a refused key is a warning (no review, nothing
-      # approved), anything else fails the check.
-      - name: Show why the review failed
+      - name: Look for a review blocked by the safeguards
+        id: first
         if: steps.claude.outcome == 'failure'
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: |
-          message=""
-          if [ -n "$EXECUTION_FILE" ] && [ -f "$EXECUTION_FILE" ]; then
-            message=$(jq -rs '[flatten[] | select(.type == "result" and .is_error == true)] | last | .result // empty' \
-              "$EXECUTION_FILE" 2>/dev/null | tr '\r\n' '  ' | cut -c1-500) || true
+          message=$(jq -rs "$ERROR_FILTER" "$EXECUTION_FILE" 2>/dev/null | tr '\r\n' '  ' | cut -c1-500) || true
+          echo "message=$message" >> "$GITHUB_OUTPUT"
+          case "$message" in
+            *"safeguards flagged"*)
+              echo "blocked=true" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Review blocked by the safeguards::Trying again with another model."
+              ;;
+          esac
+
+      - name: Review by Claude, with another model
+        id: retry
+        if: steps.first.outputs.blocked == 'true'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
+          prompt: *review_prompt
+          claude_args: |
+            --model ${{ vars.CLAUDE_FALLBACK_MODEL || 'claude-sonnet-5-5' }}
+            ${{ env.REVIEW_ARGS }}
+
+      # show_full_output stays off (the log is public): when Claude Code ends on an error, print
+      # only that error's message. No credit, a refused key or an action that skipped itself (the
+      # pull request changes this file) is a warning (no review, nothing approved), anything else
+      # fails the check.
+      - name: Say why there is no review
+        id: outcome
+        if: >-
+          !cancelled() &&
+          steps.claude.outputs.structured_output == '' && steps.retry.outputs.structured_output == ''
+        env:
+          FIRST_OUTCOME: ${{ steps.claude.outcome }}
+          FIRST_MESSAGE: ${{ steps.first.outputs.message }}
+          RETRY_OUTCOME: ${{ steps.retry.outcome }}
+          RETRY_FILE: ${{ steps.retry.outputs.execution_file }}
+        run: |
+          outcome="$FIRST_OUTCOME"
+          message="$FIRST_MESSAGE"
+          if [ "$RETRY_OUTCOME" != "skipped" ]; then
+            outcome="$RETRY_OUTCOME"
+            message=$(jq -rs "$ERROR_FILTER" "$RETRY_FILE" 2>/dev/null | tr '\r\n' '  ' | cut -c1-500) || true
+          fi
+          if [ "$outcome" = "success" ]; then
+            reason="The action did not run Claude. This is expected when the pull request changes claude-review.yaml."
+            echo "reason=$reason" >> "$GITHUB_OUTPUT"
+            echo "::warning title=No Claude review::$reason"
+            exit 0
           fi
           case "$message" in
             *[Cc]redit*|*[Bb]illing*|*"x-api-key"*|*[Aa]uthentication*|*"API key"*|*OAuth*|*[Uu]nauthorized*)
+              echo "reason=Claude has no credit left, or its key was refused." >> "$GITHUB_OUTPUT"
               hint="Add credit to the account of ANTHROPIC_API_KEY, or set the CLAUDE_CODE_OAUTH_TOKEN secret."
               echo "::warning title=No Claude review::$message $hint"
               exit 0
+              ;;
+            *"safeguards flagged"*)
+              echo "reason=The safeguards of both models blocked the review." >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "reason=Claude Code ended on an error: see the log of this run." >> "$GITHUB_OUTPUT"
               ;;
           esac
           if [ -n "$message" ]; then
             echo "::error title=Claude Code error::$message"
           else
-            echo "::error title=Claude review failed::No error message in the Claude Code output: see the step above."
+            echo "::error title=Claude review failed::No error message in the Claude Code output: see the steps above."
           fi
           exit 1
+
+  not-reviewed:
+    name: Say there is no review
+    needs: review
+    # also after a failed review, but not after a skipped one (draft, fork, bot)
+    if: >-
+      !cancelled() &&
+      contains(fromJSON('["success", "failure"]'), needs.review.result) &&
+      needs.review.outputs.result == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REASON: ${{ needs.review.outputs.reason }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker="<!-- claude-review: none -->"
+          body=$(printf '%s\n⚠️ **Claude did not review %s.** %s\n\n[Log of the run](%s)' \
+            "$marker" "${HEAD_SHA:0:7}" "${REASON:-The review stopped before its end.}" "$RUN_URL")
+          # one such comment per pull request: update the previous one
+          id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
+            | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -f body="$body" --silent
+          fi
 
   approve:
     name: Approve when CI is green
     needs: review
     if: >-
       needs.review.outputs.result != '' &&
+      needs.review.outputs.blocked != 'true' &&
       fromJSON(needs.review.outputs.result).verdict == 'approve'
     runs-on: ubuntu-latest
     timeout-minutes: 75
