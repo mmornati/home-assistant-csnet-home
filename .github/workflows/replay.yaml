@@ -3,12 +3,17 @@
 # with this pull request and with its base branch, and shows each day's figures
 # before -> after in the job summary. A replay that logs an error or shows an
 # impossible figure fails the job.
+#
+# Ichnos (https://github.com/mmornati/ichnos) decides whether the replay starts. It
+# remembers which files a passing replay read, and the plan job skips the replay while
+# none of them changed. Run the workflow by hand to replay whatever is remembered.
 name: Replay samples
 
 "on":
   pull_request:
     # The cards, the translations and the docs never change a replayed figure
     # (the harness reads the entities by unique id, not by their names).
+    # This looks at the whole pull request; Ichnos then decides push by push.
     paths:
       - "custom_components/csnet_home/**"
       - "tests/replay/**"
@@ -26,15 +31,80 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    name: Plan (Ichnos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.ichnos.outputs.skip }}
+      key: ${{ steps.inputs.outputs.key }}
+      harness: ${{ steps.inputs.outputs.harness }}
+      samples: ${{ steps.inputs.outputs.samples }}
+    env:
+      PYTHONSAFEPATH: "1"  # Ichnos must not import a module from the checkout
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2  # the merge commit and its parents: the first one is the base branch
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # What the replay depends on and Ichnos cannot see. The replay job installs and
+      # fetches exactly these versions, so what is remembered is what was replayed.
+      - name: Versions of the samples, the test harness and the base branch
+        id: inputs
+        shell: bash  # with pipefail: a version that cannot be read stops the plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          samples=$(git ls-remote --exit-code https://github.com/mmornati/csnet-home-samples refs/heads/main | cut -f1)
+          # The harness is published a few days after each Home Assistant release: take the
+          # newest harness and the Home Assistant version it pins, not the newest Home Assistant.
+          python -m pip install --quiet --dry-run --ignore-installed --no-deps \
+            --report "$RUNNER_TEMP/harness.json" pytest-homeassistant-custom-component
+          harness=$(jq -er '.install[0].metadata.version' "$RUNNER_TEMP/harness.json")
+          ha=$(jq -er '.install[0].metadata.requires_dist[] | select(startswith("homeassistant=="))' \
+            "$RUNNER_TEMP/harness.json")
+          # The base branch is replayed from a folder Ichnos does not watch: name what it reads there.
+          base=none
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse HEAD^1:custom_components HEAD^1:tests HEAD^1:pyproject.toml | paste -sd ' ' -)
+          fi
+          {
+            echo "samples=$samples"
+            echo "harness=$harness"
+            echo "key<<END_OF_KEY"
+            echo "samples $samples"
+            echo "harness $harness, $ha"
+            echo "base $base"
+            echo "END_OF_KEY"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Does the replay have anything to do
+        id: ichnos
+        uses: mmornati/ichnos@v0
+        with:
+          plan-watched: replay
+          key: ${{ steps.inputs.outputs.key }}
+          signing-key: ${{ secrets.ICHNOS_SIGNING_KEY }}
+
   replay:
     name: Replay samples
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' || fromJSON(needs.plan.outputs.skip).replay != true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 2  # the merge commit and its parents: the first one is the base branch
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -42,33 +112,49 @@ jobs:
           python-version: "3.14"
           cache: 'pip'
 
-      # The replay needs the test harness, which is published a few days after
-      # each Home Assistant release: take the newest harness and the Home
-      # Assistant version it pins, not the newest Home Assistant.
+      # The harness pins Home Assistant, pytest-asyncio and pytest-xdist.
       - name: Install Home Assistant and its test harness
+        env:
+          HARNESS: ${{ needs.plan.outputs.harness }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest-homeassistant-custom-component pytest-asyncio pytest-xdist
+          python -m pip install "pytest-homeassistant-custom-component==$HARNESS" pytest-asyncio pytest-xdist
           python -c 'from homeassistant.const import __version__; print("Home Assistant", __version__)'
 
+      # Not scripts/fetch_samples.py: the catalog it reads is published some time after the
+      # commit, so the samples could be older than the version the plan named.
       - name: Fetch the samples
-        run: python3 scripts/fetch_samples.py --all
+        uses: actions/checkout@v7
+        with:
+          repository: mmornati/csnet-home-samples
+          ref: ${{ needs.plan.outputs.samples }}
+          path: tests/samples
+          persist-credentials: false
+
+      # From here to the last step, Ichnos notes which files of the repository are read. The
+      # steps above use none, but setup-python searches every folder, which would count.
+      - name: Watch what the replay reads
+        uses: mmornati/ichnos@v0
+        with:
+          watch-start: replay
 
       # One replay per CPU: each test has its own Home Assistant and clock, and
-      # each worker writes its own report file (head.gw0.json...).
+      # each worker writes its own report file (head.gw0.json...). Pytest looks at every file
+      # next to the replay's: without --ignore-glob, editing any unit test would replay again.
       - name: Replay with this change
         env:
           CSNET_REPLAY_REPORT: ${{ runner.temp }}/head.json
-        run: pytest tests/replay -m replay -q -p no:cacheprovider -n auto
+        run: pytest tests/replay -m replay -q -p no:cacheprovider -n auto --ignore-glob='tests/test_*.py'
 
       - name: Replay with the base branch
+        id: base
         if: always() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
           CSNET_REPLAY_REPORT: ${{ runner.temp }}/base.json
-          BASE_REF: ${{ github.base_ref }}
         run: |
-          git worktree add "$RUNNER_TEMP/base" "origin/$BASE_REF"
+          # the base this pull request is merged with here, and the one the plan looked at
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           # the base branch is replayed with this branch's harness and samples
           rm -rf "$RUNNER_TEMP/base/tests/replay" "$RUNNER_TEMP/base/tests/samples"
           cp -r tests/replay tests/samples "$RUNNER_TEMP/base/tests/"
@@ -78,6 +164,8 @@ jobs:
           # calculated heat with its calibration (factor and windows of each use)
           pytest "tests/replay/test_replay.py::test_replay" "tests/replay/test_replay.py::test_replay_calculated_heat" \
             -m replay -q -p no:cacheprovider -n auto || true
+          # its checks may fail, but without any figure there was no comparison: see the last step
+          ls "$RUNNER_TEMP"/base.*json
 
       - name: Summary
         if: always()
@@ -87,3 +175,37 @@ jobs:
             echo
             python3 -m tests.replay.report "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Not reached when a step failed: a failed replay is never remembered. Neither is one
+      # whose summary could not be compared with the base branch.
+      - name: Remember what the replay read
+        if: success() && (github.event_name != 'pull_request' || steps.base.outcome == 'success')
+        uses: mmornati/ichnos@v0
+        with:
+          watch-stop: replay
+          key: ${{ needs.plan.outputs.key }}
+          publish: artifact
+
+  # The only job that can write: it publishes refs/ichnos/memo and runs none of the code.
+  # A pull request from a fork replays like any other, and remembers nothing.
+  memory:
+    name: Remember (Ichnos)
+    needs: replay
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      PYTHONSAFEPATH: "1"  # Ichnos must not import a module from the checkout
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Publish what the replay remembered
+        uses: mmornati/ichnos@v0
+        with:
+          collect: true
+          signing-key: ${{ secrets.ICHNOS_SIGNING_KEY }}
