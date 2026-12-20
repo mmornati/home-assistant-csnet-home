@@ -37,7 +37,7 @@ from custom_components.csnet_home.coordinator import (
     alarm_storage_key,
 )
 from custom_components.csnet_home.cop_history import BACKUP_STORAGE_VERSION, backup_storage_key
-from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, meter_power_for
+from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, async_restore_lovelace_resource, meter_power_for
 from custom_components.csnet_home.heat_calibration import HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key
 from custom_components.csnet_home.migration import async_migrate_zone_identifiers
 from custom_components.csnet_home.power_calibration import POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key
@@ -132,6 +132,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
         # do not leave this one's session open
         await api.close()
         raise
+
+    await async_restore_lovelace_resource(hass)
 
     async def async_handle_delete_alarm(call: ServiceCall):
         """Handle the delete alarm service call."""

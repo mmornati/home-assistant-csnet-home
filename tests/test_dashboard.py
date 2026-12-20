@@ -533,3 +533,30 @@ async def test_unit_counter_per_use_and_daily_cop_roles(hass: HomeAssistant):
     assert unit["unit_heat_today_dhw"] == "sensor.unit_heat_dhw"
     assert unit["daily_cop_hvac"] == "sensor.daily_cop_hvac"
     assert unit["daily_cop_dhw"] == "sensor.daily_cop_dhw"
+
+
+async def test_cards_resource_comes_back_after_a_removal(hass: HomeAssistant):
+    """Removing the integration and adding it again without a restart brings the cards' resource back, once."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    from custom_components.csnet_home.dashboard import (  # pylint: disable=import-outside-toplevel
+        async_remove_lovelace_resource,
+        async_restore_lovelace_resource,
+    )
+
+    hass.config.components.add("frontend")
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    resources = FakeLovelaceResources()
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    # the cards are not served yet: nothing to point to
+    await async_restore_lovelace_resource(hass)
+    assert not resources.items
+
+    await async_register_dashboard(hass, "2.27.0")
+    await async_remove_lovelace_resource(hass)
+    assert not resources.items
+    await async_restore_lovelace_resource(hass)
+    await async_restore_lovelace_resource(hass)
+
+    assert [item["url"] for item in resources.items] == [f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"]
