@@ -83,14 +83,11 @@ async def test_websocket_command_answers_the_roles(hass: HomeAssistant, hass_ws_
 
 async def test_card_file_is_served_and_loaded_with_the_version(hass: HomeAssistant):
     """The file is served from the integration and falls back to add_extra_js_url when Lovelace has no storage resources."""
-    from homeassistant.const import EVENT_HOMEASSISTANT_STARTED  # pylint: disable=import-outside-toplevel
-
     hass.config.components.add("frontend")
     hass.http = MagicMock(async_register_static_paths=AsyncMock())
     with patch("homeassistant.components.frontend.add_extra_js_url") as add_js:
         await async_register_dashboard(hass, "2.14.0")
         await async_register_dashboard(hass, "2.14.0")
-        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
         await hass.async_block_till_done()
     hass.http.async_register_static_paths.assert_awaited_once()
     config = hass.http.async_register_static_paths.await_args.args[0][0]

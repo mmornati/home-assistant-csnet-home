@@ -17,9 +17,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import voluptuous as vol
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.start import async_at_started
 
 from .const import CARD_LANGUAGES, CONF_CARD_LANGUAGE, CONF_ENERGY_METER, CONF_ENERGY_METER_POWER, DOMAIN
 
@@ -395,8 +395,8 @@ async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
             add_extra_js_url(hass, card_url)
     else:
 
-        async def _on_started(_event) -> None:
+        async def _on_started(_hass: HomeAssistant) -> None:
             if not await _async_sync_lovelace_resource(hass, version):
                 add_extra_js_url(hass, card_url)
 
-        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)
+        async_at_started(hass, _on_started)
