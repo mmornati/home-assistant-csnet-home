@@ -16,6 +16,18 @@ def firmware_version(value):
     return value if isinstance(value, str) else str(value)
 
 
+def status_flags(value) -> int | None:
+    """Return systemStatus2Flags as its 16 bits, or None when it is not a reading.
+
+    CSNet sends the flags as a signed 16-bit number: once the unit sets
+    bit 15, they arrive negative (-8148 for 0xE02C, issue #329). -1 is the
+    marker CSNet uses for a value it does not have, not every bit set.
+    """
+    if not isinstance(value, int) or isinstance(value, bool) or value == -1 or not -0x8000 <= value <= 0xFFFF:
+        return None
+    return value & 0xFFFF
+
+
 def poll_brought_readings(coordinator) -> bool:
     """Return whether the coordinator's last poll brought new readings.
 

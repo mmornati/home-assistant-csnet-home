@@ -28,6 +28,7 @@ import logging
 from dataclasses import dataclass, field
 
 from .const import OPST_DHW_ON
+from .helpers import status_flags
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -179,8 +180,8 @@ def health_sample(heating_status, now: float) -> HealthSample | None:
     if frequency is not None and frequency >= 0:
         compressor_running = frequency > 0
     else:
-        flags = heating_status.get("systemStatus2Flags")
-        compressor_running = bool(flags & (1 << 5)) if isinstance(flags, int) and not isinstance(flags, bool) and flags >= 0 else None
+        flags = status_flags(heating_status.get("systemStatus2Flags"))
+        compressor_running = bool(flags & (1 << 5)) if flags is not None else None
     defrosting = _number(heating_status.get("defrosting"))
     target = _temperature(heating_status.get("waterTempSetting"))
     outlets = [value for value in (_temperature(heating_status.get(key)) for key in ("waterOutletTemp", "waterOutletHPTemp")) if value is not None]

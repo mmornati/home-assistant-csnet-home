@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from .const import CIRCUIT_1_ZONES, CIRCUIT_2_ZONES, DHW_ZONES, DOMAIN, OPST_DHW_ON
 from .coordinator import CSNetHomeConfigEntry, CSNetHomeCoordinator
 from .health import HEALTH_CHECKS
+from .helpers import status_flags
 from .sensor import SYSTEM_STATUS_FLAG_BITS, _get_heating_status_from_installation_data, unit_device_info
 
 _LOGGER = logging.getLogger(__name__)
@@ -147,8 +148,8 @@ def _read(heating_status, description: CSNetHomeBinarySensorDescription) -> bool
     if not isinstance(heating_status, dict):
         return None
     if description.flag is not None:
-        flags = heating_status.get("systemStatus2Flags")
-        if not isinstance(flags, int) or isinstance(flags, bool) or flags < 0:
+        flags = status_flags(heating_status.get("systemStatus2Flags"))
+        if flags is None:
             return None
         return bool(flags & (1 << SYSTEM_STATUS_FLAG_BITS[description.flag]))
     value = heating_status.get(description.status_key)
