@@ -351,6 +351,18 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> bo
         return False
 
 
+async def async_restore_lovelace_resource(hass: HomeAssistant) -> None:
+    """Put the cards' Lovelace resource back if it is gone.
+
+    Removing the last entry deletes it, and ``async_setup`` does not run again
+    when the integration is added back without a restart. Before Lovelace is
+    there (a normal start), ``async_register_dashboard`` takes care of it.
+    """
+    version = hass.data.get(_REGISTERED)
+    if version and hass.data.get("lovelace") is not None:
+        await _async_sync_lovelace_resource(hass, version)
+
+
 async def async_remove_lovelace_resource(hass: HomeAssistant) -> None:
     """Delete the Lovelace resources of the cards: once the integration is removed, they point to nothing."""
     resources = _lovelace_resources(hass)
@@ -368,7 +380,7 @@ async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
     """Serve the cards, load them in the browsers and register the websocket command; once per start."""
     if hass.data.get(_REGISTERED):
         return
-    hass.data[_REGISTERED] = True
+    hass.data[_REGISTERED] = version
 
     # imported here: these components are only needed when the frontend runs
     from homeassistant.components import websocket_api  # pylint: disable=import-outside-toplevel
