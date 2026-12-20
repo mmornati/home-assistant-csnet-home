@@ -82,12 +82,13 @@ async def test_websocket_command_answers_the_roles(hass: HomeAssistant, hass_ws_
 
 
 async def test_card_file_is_served_and_loaded_with_the_version(hass: HomeAssistant):
-    """The file is served from the integration and loaded in every browser, once."""
+    """The file is served from the integration and falls back to add_extra_js_url when Lovelace has no storage resources."""
     hass.config.components.add("frontend")
     hass.http = MagicMock(async_register_static_paths=AsyncMock())
     with patch("homeassistant.components.frontend.add_extra_js_url") as add_js:
         await async_register_dashboard(hass, "2.14.0")
         await async_register_dashboard(hass, "2.14.0")
+        await hass.async_block_till_done()
     hass.http.async_register_static_paths.assert_awaited_once()
     config = hass.http.async_register_static_paths.await_args.args[0][0]
     assert config.url_path == FRONTEND_URL
@@ -361,13 +362,43 @@ async def test_sync_lovelace_resource_creates_updates_and_deduplicates(hass: Hom
     resources = _FakeResources()
     hass.data["lovelace"] = SimpleNamespace(resources=resources)
 
-    await _async_sync_lovelace_resource(hass, "2.26.1")
+    assert await _async_sync_lovelace_resource(hass, "2.26.1") is True
     assert resources.loaded is True
     assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.26.1"}]
 
     items.append({"id": "dup-1", "type": "module", "url": f"http://example.local:8123{FRONTEND_URL}/{CARDS_FILE}"})
-    await _async_sync_lovelace_resource(hass, "2.27.0")
+    assert await _async_sync_lovelace_resource(hass, "2.27.0") is True
     assert items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
+
+
+async def test_register_dashboard_skips_extra_js_url_in_storage_mode(hass: HomeAssistant):
+    """In storage mode, the cards load only via Lovelace resources (no duplicate add_extra_js_url)."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    hass.config.components.add("frontend")
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    resources = FakeLovelaceResources()
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    with patch("homeassistant.components.frontend.add_extra_js_url") as add_js:
+        await async_register_dashboard(hass, "2.27.0")
+
+    add_js.assert_not_called()
+    assert resources.items == [{"id": "id-1", "type": "module", "url": f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0"}]
+
+
+async def test_register_dashboard_falls_back_to_extra_js_url_in_yaml_mode(hass: HomeAssistant):
+    """In YAML mode (non-mutable Lovelace resources), async_register_dashboard falls back to add_extra_js_url."""
+    from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+
+    hass.config.components.add("frontend")
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    hass.data["lovelace"] = SimpleNamespace(resources=SimpleNamespace(async_items=lambda: []))
+
+    with patch("homeassistant.components.frontend.add_extra_js_url") as add_js:
+        await async_register_dashboard(hass, "2.27.0")
+
+    add_js.assert_called_once_with(hass, f"{FRONTEND_URL}/{CARDS_FILE}?v=2.27.0")
 
 
 class FakeLovelaceResources:
