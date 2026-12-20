@@ -7,6 +7,23 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.28.0
+
+*20 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.28.0)
+
+The integration now watches the heat pump for signs of trouble, and the dashboard cards load more reliably in the Android app. Nothing new is sent to the unit, and no entity id changes.
+
+#### New
+
+- **Heat pump monitoring.** Up to seven problem sensors turn on when the unit's readings show a sign of trouble that lasts: water pressure low, high or falling, poor water circulation, no heat produced, slow heating, and short cycling. A sensor is created once the unit has reported the readings it needs. The thresholds for pressure, flow and compressor starts are in **Configure → Heat pump monitoring**; to stop a check, disable its sensor. The sensors are meant for your automations: the integration sends no notification for them. Thanks [Volfieldd](https://github.com/Volfieldd), whose Homey app [homey-csnet](https://github.com/Volfieldd/homey-csnet) these checks are ported from. ([#319](https://github.com/mmornati/home-assistant-csnet-home/pull/319))
+
+#### Fixed
+
+- **Cards in the Android Companion App:** they could still show "Custom element doesn't exist" a few hours after clearing the cache, because the card file was loaded twice. With dashboards managed in the UI it is now loaded only once, as a dashboard resource. YAML dashboards load it as before. Thanks [davigar1391](https://github.com/davigar1391) for the fix. ([#326](https://github.com/mmornati/home-assistant-csnet-home/pull/326))
+- **Removing the integration** now also removes the dashboard resource of its cards, so dashboards no longer ask for a file that is gone. The resource comes back if you add the integration again, without a restart. ([#316](https://github.com/mmornati/home-assistant-csnet-home/pull/316), [#327](https://github.com/mmornati/home-assistant-csnet-home/pull/327))
+
+Reload the dashboard page after updating.
+
 ## 2.27.0
 
 *13 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.27.0)
