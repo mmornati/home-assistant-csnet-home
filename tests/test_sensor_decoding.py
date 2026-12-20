@@ -141,6 +141,19 @@ def _flags_sensor(heating_status):
     return CSNetHomeCompressorSensor(_coordinator(heating_status), DEVICE_DATA, {}, _description(COMPRESSOR_SENSOR_DESCRIPTIONS, "system_status_flags"))
 
 
+def test_negative_status_flags_are_shown_as_their_16_bits():
+    """Issue #329: CSNet sends the flags signed once bit 15 is set."""
+    sensor = _flags_sensor({"systemStatus2Flags": -8148, "systemConfigBits": 0})
+    attrs = sensor.extra_state_attributes
+
+    assert sensor.native_value == "0xE02C"
+    assert attrs["raw_value"] == -8148
+    assert attrs["hex_value"] == "0xE02C"
+    assert attrs["compressor_on"] is True
+    assert attrs["c2_demand"] is True
+    assert attrs["water_pump_3"] is False
+
+
 def test_status_flags_are_decoded_as_running_components():
     """0x603C: pumps 1-3 and compressor on, both circuits calling for heat."""
     attrs = _flags_sensor({"systemStatus2Flags": 0x603C, "systemConfigBits": 0x0FC3}).extra_state_attributes

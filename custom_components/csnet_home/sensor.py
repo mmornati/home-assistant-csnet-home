@@ -55,6 +55,7 @@ from .helpers import (
     firmware_version,
     is_central_control_enabled,
     poll_brought_readings,
+    status_flags,
     zone_device_identifier,
     zone_key,
 )
@@ -2188,8 +2189,8 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         # outlet is not in that flow), and while a backup heater or a boiler
         # runs, so their heat is not counted as the heat pump's. A probe the
         # unit does not send, or reports failed, gives way to the other one.
-        flags = heating_status.get("systemStatus2Flags") or 0
-        other_heat_source = isinstance(flags, int) and any(flags & (1 << SYSTEM_STATUS_FLAG_BITS[flag]) for flag in OTHER_HEAT_SOURCE_FLAGS)
+        flags = status_flags(heating_status.get("systemStatus2Flags")) or 0
+        other_heat_source = any(flags & (1 << SYSTEM_STATUS_FLAG_BITS[flag]) for flag in OTHER_HEAT_SOURCE_FLAGS)
         probes = ("waterOutletTemp", "waterOutletHPTemp")
         if op_status == 8 or other_heat_source:
             probes = probes[::-1]
@@ -2995,7 +2996,8 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
         },
         "system_status_flags": {
             "key": "systemStatus2Flags",
-            "transform": lambda x: f"0x{x:04X}" if x is not None else None,
+            # negative once bit 15 is set: shown as the 16 bits it stands for (issue #329)
+            "transform": lambda x: f"0x{status_flags(x):04X}" if status_flags(x) is not None else None,
         },
         "ou_code": {
             "key": "ouCode",
@@ -3174,10 +3176,11 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
         if self._key == "system_status_flags":
             heating_status = self._get_heating_status()
             if heating_status:
-                flags = heating_status.get("systemStatus2Flags") or 0
+                raw_flags = heating_status.get("systemStatus2Flags")
+                flags = status_flags(raw_flags) or 0
                 config_bits = heating_status.get("systemConfigBits") or 0
                 attrs = {
-                    "raw_value": flags,
+                    "raw_value": raw_flags if raw_flags is not None else 0,
                     "hex_value": f"0x{flags:04X}",
                 }
                 # What is running, from the status flags

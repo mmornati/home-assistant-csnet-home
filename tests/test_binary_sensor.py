@@ -89,6 +89,36 @@ def test_missing_or_odd_flags_are_unknown_not_off(status):
     assert _read(status, BY_KEY["compressor"]) is None
 
 
+@pytest.mark.parametrize(
+    ("flags", "running"),
+    [
+        # issue #329: the usual 0x602C and 0x600C with bit 15 set, sent as signed 16-bit numbers
+        (-8148, {"water_pump_1", "water_pump_2", "compressor", "circuit_1_demand", "circuit_2_demand"}),
+        (-8180, {"water_pump_1", "water_pump_2", "circuit_1_demand", "circuit_2_demand"}),
+        (0xE02C, {"water_pump_1", "water_pump_2", "compressor", "circuit_1_demand", "circuit_2_demand"}),
+    ],
+)
+def test_flags_with_bit_15_set_are_read(flags, running):
+    """A negative value is the same 16 bits, not a missing reading."""
+    status = {"systemStatus2Flags": flags, "defrosting": 0}
+    flag_keys = {key for key, description in BY_KEY.items() if description.flag is not None}
+    assert {key for key in flag_keys if _read(status, BY_KEY[key])} == running
+    assert all(_read(status, BY_KEY[key]) is not None for key in flag_keys)
+
+
+@pytest.mark.parametrize("flags", [-0x8001, 0x10000])
+def test_flags_beyond_16_bits_are_not_a_reading(flags):
+    """Only what fits a 16-bit number is a reading."""
+    assert _read({"systemStatus2Flags": flags}, BY_KEY["compressor"]) is None
+
+
+async def test_negative_flags_still_create_the_sensors():
+    """Issue #329: the running sensors disappeared once the flags turned negative."""
+    entities = await _setup(_coordinator({"systemStatus2Flags": -8148, "defrosting": 0}))
+
+    assert {"compressor", "water_pump_1", "water_pump_2", "water_pump_3", "circuit_1_demand", "circuit_2_demand"} <= set(entities)
+
+
 async def test_setup_on_a_unit_with_two_circuits_and_no_hot_water():
     """The maintainer's unit: no hot water entities; installer equipment is there but disabled."""
     entities = await _setup(_coordinator({"systemStatus2Flags": LIVE_FLAGS, "defrosting": 0}))
