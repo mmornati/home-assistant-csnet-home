@@ -320,16 +320,17 @@ async def _async_card_resources(resources) -> list[dict]:
     return [item for item in (resources.async_items() or []) if isinstance(item.get("url"), str) and item["url"].split("?", 1)[0].endswith(base_url)]
 
 
-async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> None:
+async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> bool:
     """Keep a storage-mode Lovelace resource pointing at the current card version.
 
-    ``add_extra_js_url`` loads the cards from the initial HTML page, which mobile
-    WebViews (Android Companion App) may cache aggressively. Keeping a matching
-    storage resource ensures Lovelace always awaits the current version.
+    Returns True when a storage-mode Lovelace resource is synced so callers can
+    skip ``add_extra_js_url``: loading the same module from both ``index.html``
+    and Lovelace resources races with Home Assistant's scoped custom element
+    registry polyfill on warm mobile WebView caches (Android Companion App).
     """
     resources = _lovelace_resources(hass)
     if resources is None:
-        return
+        return False
 
     try:
         target_url = f"{FRONTEND_URL}/{CARDS_FILE}?v={version}"
@@ -344,8 +345,10 @@ async def _async_sync_lovelace_resource(hass: HomeAssistant, version: str) -> No
                     await resources.async_delete_item(duplicate["id"])
         else:
             await resources.async_create_item({"res_type": "module", "url": target_url})
+        return True
     except Exception as err:  # pylint: disable=broad-except
         _LOGGER.debug("Could not sync Lovelace resource for %s: %s", DOMAIN, err)
+        return False
 
 
 async def async_remove_lovelace_resource(hass: HomeAssistant) -> None:
@@ -385,13 +388,15 @@ async def async_register_dashboard(hass: HomeAssistant, version: str) -> None:
 
     await hass.http.async_register_static_paths([StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), True)])
     # the version makes browsers fetch the new file after an update
-    add_extra_js_url(hass, f"{FRONTEND_URL}/{CARDS_FILE}?v={version}")
+    card_url = f"{FRONTEND_URL}/{CARDS_FILE}?v={version}"
 
     if hass.data.get("lovelace") is not None:
-        await _async_sync_lovelace_resource(hass, version)
+        if not await _async_sync_lovelace_resource(hass, version):
+            add_extra_js_url(hass, card_url)
     else:
 
         async def _on_started(_event) -> None:
-            await _async_sync_lovelace_resource(hass, version)
+            if not await _async_sync_lovelace_resource(hass, version):
+                add_extra_js_url(hass, card_url)
 
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)
