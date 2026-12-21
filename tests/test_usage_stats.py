@@ -31,7 +31,7 @@ def test_second_run_of_the_day_replaces_the_first():
     assert [reading["total"] for reading in second["history"]] == [58, 70]
 
 
-@pytest.mark.parametrize("published", [{}, {"csnet_home": {}}, _published(0), {"csnet_home": {"total": 5}}])
+@pytest.mark.parametrize("published", [{}, {"csnet_home": {}}, _published(0), {"csnet_home": {"total": 5}}, {"csnet_home": {"total": 5, "versions": {}}}])
 def test_refuses_an_answer_without_figures(published):
     """A missing entry fails the run rather than recording a drop to zero."""
     with pytest.raises(ValueError):

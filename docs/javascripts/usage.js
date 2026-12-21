@@ -16,7 +16,7 @@
       if (!r.ok) throw new Error(url + ": " + r.status);
       return r.json();
     }).then(function (d) {
-      if (!d.total || !d.versions || !d.history || !d.history.length) throw new Error(url + ": no figures");
+      if (!d.total || !d.versions || !Object.keys(d.versions).length || !d.history || !d.history.length) throw new Error(url + ": no figures");
       return d;
     });
   }
