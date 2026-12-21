@@ -548,7 +548,7 @@ async def test_energy_sensors_through_home_assistant_and_added_when_data_arrives
     # ENERGY holds November 2026 records: the sensors must read them on a day of that month
     freezer.move_to(NOW)
     from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.csnet_home.const import DOMAIN
 

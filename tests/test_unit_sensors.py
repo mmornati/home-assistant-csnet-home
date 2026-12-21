@@ -189,7 +189,7 @@ async def test_unit_sensor_is_added_when_its_value_arrives_on_a_later_poll(hass,
     from unittest.mock import AsyncMock, patch
 
     from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.csnet_home.const import DOMAIN
 

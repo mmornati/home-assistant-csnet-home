@@ -63,10 +63,10 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           samples=$(git ls-remote --exit-code https://github.com/mmornati/csnet-home-samples refs/heads/main | cut -f1)
-          # The harness is published a few days after each Home Assistant release: take the
-          # newest harness and the Home Assistant version it pins, not the newest Home Assistant.
+          # The harness is published with each Home Assistant release and pins it: take the
+          # newest harness and the Home Assistant version it names.
           python -m pip install --quiet --dry-run --ignore-installed --no-deps \
-            --report "$RUNNER_TEMP/harness.json" pytest-homeassistant-custom-component
+            --report "$RUNNER_TEMP/harness.json" pytest-homeassistant
           harness=$(jq -er '.install[0].metadata.version' "$RUNNER_TEMP/harness.json")
           ha=$(jq -er '.install[0].metadata.requires_dist[] | select(startswith("homeassistant=="))' \
             "$RUNNER_TEMP/harness.json")
@@ -118,7 +118,7 @@ jobs:
           HARNESS: ${{ needs.plan.outputs.harness }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pytest-homeassistant-custom-component==$HARNESS" pytest-asyncio pytest-xdist
+          python -m pip install "pytest-homeassistant[bluetooth]==$HARNESS" pytest-asyncio pytest-xdist
           python -c 'from homeassistant.const import __version__; print("Home Assistant", __version__)'
 
       # Not scripts/fetch_samples.py: the catalog it reads is published some time after the
