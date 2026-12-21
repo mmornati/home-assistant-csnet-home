@@ -40,16 +40,16 @@ This document describes all GitHub Actions workflows in this repository and thei
 **Security Measures:**
 - ✅ Read-only permissions
 - ✅ Dependency caching
-- ✅ Security scanning (Bandit, Safety)
 - ✅ Matrix testing (Python 3.11, 3.12)
 
 **Jobs:**
 - **validate**: Home Assistant integration validation
 - **hacs_validation**: HACS compliance check
 - **style**: Code formatting (Black)
-- **lint**: Static analysis (Pylint)
 - **pytest**: Unit tests with coverage
-- **security**: Security vulnerability scanning
+
+Pylint (**lint**) and the vulnerability scan (**security**: Bandit, Safety) are in `static-analysis.yaml`. It runs when
+the integration's Python code, its requirements or the settings of these tools change, and every Monday.
 
 ### 3. PR Preview Workflow (`pr-preview.yaml`)
 
@@ -86,8 +86,7 @@ This document describes all GitHub Actions workflows in this repository and thei
 **Purpose:** Quick import and basic compatibility validation
 
 **Triggers:**
-- Push to main branch
-- Pull requests
+- Push to main branch and pull requests, when the integration or the scripts of this test change
 - Manual workflow dispatch
 
 **Security Measures:**
@@ -101,7 +100,7 @@ This document describes all GitHub Actions workflows in this repository and thei
 - ✅ Module import validation
 - ✅ Manifest validation
 - ✅ HA API compatibility checks
-- 💨 Runs on every PR for quick feedback
+- 💨 Quick feedback on every PR that changes the integration
 - 📅 **Year-Agnostic**: Works in any year automatically
 
 **Why Last 2 Months?**
@@ -112,8 +111,7 @@ Smoke tests are meant to be fast. Testing the latest version from each of the la
 **Purpose:** Full Docker-based integration testing with real Home Assistant
 
 **Triggers:**
-- Push to main branch
-- Pull requests
+- Push to main branch and pull requests, when the integration or `test_config/` changes
 - Manual workflow dispatch (with optional version override)
 
 **Security Measures:**
@@ -228,6 +226,8 @@ The repository uses a multi-layered testing approach for Home Assistant compatib
 | **Smoke Test** | Every PR/Push | Last 2 months (latest per month) | ⚡ Fast | Quick import validation |
 | **Integration Test** | Every PR/Push | Last 2 months + "latest" | 🐳 Medium | Real Docker environment |
 | **Nightly Check** | Scheduled | Last 2 months + next beta | 🌙 Comprehensive | Full compatibility scan |
+
+The smoke and integration tests start only when a pull request or a push changes what they read: see their `paths`.
 
 ### Version Selection Philosophy
 

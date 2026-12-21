@@ -99,10 +99,11 @@ Stop the test instance when nothing is being checked: it polls the same CSNet ac
 
 ## CI and releases
 
-- `validate.yaml` runs on every pull request: hassfest and HACS validation, black, isort, pylint, the tests on the latest Home Assistant, bandit.
+- `validate.yaml` runs on every pull request: hassfest and HACS validation, black, isort, the tests on the latest Home Assistant.
+- `static-analysis.yaml` runs pylint and bandit when the integration's Python code changes, and every Monday.
 - `replay.yaml` replays the shared samples on the base and the head of a pull request and shows the figures before and after.
 - `pr-preview.yaml` builds a ZIP of the pull request for users who want to try it. There are no pre-releases.
-- `smoke-test.yaml` and `nightly-compatibility.yaml` check several Home Assistant versions.
+- `smoke-test.yaml` and `integration-test.yaml` (Docker) check several Home Assistant versions when the integration changes; `nightly-compatibility.yaml` does every night.
 - `release.yaml` is started by the maintainer: it sets the version in `manifest.json`, tags, and builds the HACS ZIP.
 
 ## Pull requests

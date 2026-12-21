@@ -2,10 +2,19 @@
 name: Integration Test
 
 'on':
+  # Only what the container mounts: the integration and its test configuration.
   push:
     branches:
       - main
+    paths:
+      - 'custom_components/csnet_home/**'
+      - 'test_config/**'
+      - '.github/workflows/integration-test.yaml'
   pull_request:
+    paths:
+      - 'custom_components/csnet_home/**'
+      - 'test_config/**'
+      - '.github/workflows/integration-test.yaml'
   workflow_dispatch:
     inputs:
       ha_version:

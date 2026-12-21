@@ -2,10 +2,23 @@
 name: Smoke Test - HA Compatibility
 
 'on':
+  # Only what these jobs read. The nightly check imports the integration on recent releases whatever changed.
   push:
     branches:
       - main
+    paths:
+      - 'custom_components/csnet_home/**'
+      - 'scripts/ci/ha_versions.py'
+      - 'scripts/ci/install_ha.sh'
+      - 'scripts/ci/import_smoke.py'
+      - '.github/workflows/smoke-test.yaml'
   pull_request:
+    paths:
+      - 'custom_components/csnet_home/**'
+      - 'scripts/ci/ha_versions.py'
+      - 'scripts/ci/install_ha.sh'
+      - 'scripts/ci/import_smoke.py'
+      - '.github/workflows/smoke-test.yaml'
   workflow_dispatch:
 
 permissions:

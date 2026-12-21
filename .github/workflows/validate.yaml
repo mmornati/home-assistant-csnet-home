@@ -58,28 +58,6 @@ jobs:
       - name: Check imports with isort
         run: isort --check-only --diff .
 
-  lint:
-    name: Lint with Pylint
-    runs-on: "ubuntu-latest"
-    steps:
-      - name: Checkout
-        uses: "actions/checkout@v7"
-
-      - name: Setup Python
-        uses: "actions/setup-python@v7"
-        with:
-          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
-          cache: 'pip'
-
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
-
-      - name: Run Pylint
-        run: pylint custom_components/csnet_home
-        continue-on-error: true
-
   tests:
     name: Unit Tests (latest HA)
     runs-on: "ubuntu-latest"
@@ -106,30 +84,3 @@ jobs:
 
       - name: Run pytest on Home Assistant ${{ steps.install.outputs.ha_version }}
         run: pytest tests/ -q --cov=custom_components/csnet_home --cov-report=term-missing
-
-  security:
-    name: Security Scan
-    runs-on: "ubuntu-latest"
-    steps:
-      - name: Checkout
-        uses: "actions/checkout@v7"
-
-      - name: Setup Python
-        uses: "actions/setup-python@v7"
-        with:
-          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
-          cache: 'pip'
-
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
-          python3 -m pip install bandit safety
-
-      - name: Run Bandit security scan
-        run: bandit -r custom_components/csnet_home -c tests/bandit.yaml
-        continue-on-error: true
-
-      - name: Check dependencies for vulnerabilities
-        run: safety check --json || true
-        continue-on-error: true

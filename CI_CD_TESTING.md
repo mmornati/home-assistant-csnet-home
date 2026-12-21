@@ -77,15 +77,26 @@ The CSNet Home integration uses a multi-layered testing approach to ensure compa
 **What it does**:
 1. **Hassfest** and **HACS** validation
 2. **Code style** - Black and isort
-3. **Lint** - Pylint (informational)
-4. **Unit tests** - the full pytest suite against the **latest stable HA**, resolved
+3. **Unit tests** - the full pytest suite against the **latest stable HA**, resolved
    from PyPI on every run (`scripts/ci/ha_versions.py`). HA is installed with
    `scripts/ci/install_ha.sh`, which pins the exact version, installs
    `pytest-homeassistant` (Home Assistant's own test harness, published with each release
    and beta under the same version number), and fails if pip ends up with a different HA
    version. Should the harness be missing, the job warns and runs pytest on the newest HA
    release that has one; the smoke test covers the latest release in the meantime.
-5. **Security scan** - Bandit (informational)
+
+---
+
+### Static Analysis
+
+**File**: `.github/workflows/static-analysis.yaml`
+
+**Triggers**: push to main and pull requests that change the integration's Python code, its
+requirements or the settings of these tools; every Monday; manual dispatch
+
+**What it does**:
+1. **Lint** - Pylint (informational)
+2. **Security scan** - Bandit and Safety (informational)
 
 ---
 
@@ -93,7 +104,8 @@ The CSNet Home integration uses a multi-layered testing approach to ensure compa
 
 **File**: `.github/workflows/smoke-test.yaml`
 
-**Triggers**: push to main, pull requests, manual dispatch
+**Triggers**: push to main and pull requests that change the integration or the scripts of
+this test, manual dispatch
 
 **Purpose**: fast check that every module imports on recent HA releases.
 
@@ -109,8 +121,7 @@ the job on any error (no `continue-on-error`).
 **File**: `.github/workflows/integration-test.yaml`
 
 **Triggers**:
-- Push to main
-- Pull requests
+- Push to main and pull requests that change the integration or `test_config/`
 - Manual dispatch (with custom HA version)
 
 **Purpose**: Test integration in a real Home Assistant environment
