@@ -35,7 +35,7 @@ def update(stats: dict, published: dict, today: str) -> dict:
     """
     entry = published.get(DOMAIN) or {}
     total, versions = entry.get("total"), entry.get("versions")
-    if not isinstance(total, int) or total <= 0 or not isinstance(versions, dict):
+    if not isinstance(total, int) or total <= 0 or not isinstance(versions, dict) or not versions:
         raise ValueError(f"No usable figures for {DOMAIN} in {SOURCE_URL}")
     history = [reading for reading in stats.get("history", []) if reading["date"] != today]
     history.append({"date": today, "total": total})
