@@ -6,7 +6,6 @@ pytest-cov
 pylint
 pylint-strict-informational
 pytest-homeassistant-custom-component
-habluetooth<10
 pytest-asyncio
 homeassistant
 bandit
