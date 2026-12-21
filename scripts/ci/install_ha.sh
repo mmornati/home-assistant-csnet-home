@@ -22,6 +22,10 @@ set -euo pipefail
 HA_VERSION="${1:?usage: install_ha.sh <ha_version> [runtime|tests|tests-newest]}"
 MODE="${2:-runtime}"
 OUTPUT="${GITHUB_OUTPUT:-/dev/null}"
+# The harness replaces habluetooth.util.recover_adapter, gone in habluetooth 10
+# (20 Dec 2026), and Home Assistant only asks for >=4.0: every test failed at
+# setup. To remove once the newest harness works with habluetooth 10.
+HABLUETOOTH="habluetooth<10"
 
 case "$MODE" in
   runtime | tests | tests-newest) ;;
@@ -50,7 +54,7 @@ EOF
   elif python -m pip install \
       "homeassistant==${HA_VERSION}" \
       "pytest-homeassistant-custom-component>=0.13" \
-      pytest-asyncio pytest-cov; then
+      pytest-asyncio pytest-cov "$HABLUETOOTH"; then
     READY=true
   else
     READY=false
@@ -66,7 +70,7 @@ EOF
     python -m pip install \
       "homeassistant==${HA_VERSION}" \
       "pytest-homeassistant-custom-component==${HARNESS}" \
-      pytest-asyncio pytest-cov
+      pytest-asyncio pytest-cov "$HABLUETOOTH"
     READY=true
   fi
 
