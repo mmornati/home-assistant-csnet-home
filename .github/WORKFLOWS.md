@@ -96,7 +96,7 @@ This document describes all GitHub Actions workflows in this repository and thei
 - ✅ Automatic Python version selection
 
 **Key Features:**
-- 🚀 **Fast Testing**: Tests latest version from last 3 months (month-based selection)
+- 🚀 **Fast Testing**: Tests latest version from last 2 months (month-based selection)
 - 🐍 **Smart Python Detection**: Auto-selects Python 3.12 or 3.13 based on HA requirements
 - ✅ Module import validation
 - ✅ Manifest validation
@@ -104,8 +104,8 @@ This document describes all GitHub Actions workflows in this repository and thei
 - 💨 Runs on every PR for quick feedback
 - 📅 **Year-Agnostic**: Works in any year automatically
 
-**Why Last 3 Months?**
-Smoke tests are meant to be fast. Testing the latest version from each of the last 3 months provides good coverage of recent releases without slowing down PR feedback. If there are multiple patches in a month (e.g., 2025.10.1, 2025.10.2, 2025.10.4), only the latest is tested.
+**Why Last 2 Months?**
+Smoke tests are meant to be fast. Testing the latest version from each of the last 2 months provides good coverage of recent releases without slowing down PR feedback. If there are multiple patches in a month (e.g., 2025.10.1, 2025.10.2, 2025.10.4), only the latest is tested.
 
 ### 6. Integration Test Workflow (`integration-test.yaml`)
 
@@ -164,12 +164,12 @@ Docker tests are slower than smoke tests. Testing the latest version from each o
 - ✅ Continue-on-error for non-critical failures
 
 **Key Features:**
-- 🎯 **Month-Based Version Selection**: Automatically fetches latest version from the last 4 months (by major release)
+- 🎯 **Month-Based Version Selection**: Automatically fetches latest version of the current monthly release and the one before
 - 🐍 **Smart Python Detection**: Detects Python requirements for each HA version and uses the correct Python version
   - Python 3.12 for HA versions up to 2025.5.x
   - Python 3.13 for HA versions 2025.6.0+
 - ✅ Tests against latest stable HA version with full test suite
-- 🔬 Tests against HA dev branch for upcoming breaking changes
+- 🔬 Imports and unit tests on the next release's beta, when there is one
 - 💨 Smoke tests across multiple recent HA versions (import verification)
 - 📊 Skips tests for versions that fail to install (version not available)
 - 🚨 Creates GitHub issues on failure (scheduled runs only)
@@ -225,9 +225,9 @@ The repository uses a multi-layered testing approach for Home Assistant compatib
 
 | Workflow | Trigger | HA Versions Tested | Speed | Purpose |
 |----------|---------|-------------------|-------|---------|
-| **Smoke Test** | Every PR/Push | Last 3 months (latest per month) | ⚡ Fast | Quick import validation |
+| **Smoke Test** | Every PR/Push | Last 2 months (latest per month) | ⚡ Fast | Quick import validation |
 | **Integration Test** | Every PR/Push | Last 2 months + "latest" | 🐳 Medium | Real Docker environment |
-| **Nightly Check** | Scheduled | Last 4 months + dev branch | 🌙 Comprehensive | Full compatibility scan |
+| **Nightly Check** | Scheduled | Last 2 months + next beta | 🌙 Comprehensive | Full compatibility scan |
 
 ### Version Selection Philosophy
 

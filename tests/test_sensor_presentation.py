@@ -145,7 +145,7 @@ def _installation_sensor(heating_status):
 def test_unit_device_shows_the_commercial_model(code, name):
     """The device of the unit carries the same name the unit model sensor shows."""
     entity = _installation_sensor({"unitModel": code})
-    assert entity.device_info["model"] == name
+    assert entity.device_info.model == name
     assert entity.native_value == name
 
 
@@ -155,4 +155,4 @@ def test_unit_device_shows_the_commercial_model(code, name):
 )
 def test_unit_device_keeps_the_generic_model_when_the_unit_is_unknown(heating_status):
     """Without a known model the device is described as before."""
-    assert _installation_sensor(heating_status).device_info["model"] == "HVAC System"
+    assert _installation_sensor(heating_status).device_info.model == "HVAC System"

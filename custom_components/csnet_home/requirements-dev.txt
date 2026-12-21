@@ -5,7 +5,9 @@ pytest
 pytest-cov
 pylint
 pylint-strict-informational
-pytest-homeassistant-custom-component
+# Released with each Home Assistant, which it pins. Without the minimum, an older
+# Python than Home Assistant needs gets an unrelated package of that name from 2020.
+pytest-homeassistant[bluetooth]>=2026.11
 pytest-asyncio
 homeassistant
 bandit

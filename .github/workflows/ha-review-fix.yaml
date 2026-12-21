@@ -186,7 +186,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/ci/sandbox.sh" setup
           "$RUNNER_TEMP/ci/sandbox.sh" run "$(command -v python)" -c \
-            'import homeassistant, pytest_homeassistant_custom_component'
+            'import homeassistant, pytest_homeassistant'
 
       # Separate venv for the SDK; pytest runs in the Home Assistant env above,
       # inside the sandbox. Its results only inform Claude: the verify job below
@@ -288,7 +288,7 @@ jobs:
           VERSION: ${{ needs.fix.outputs.tests_version }}
         run: scripts/ci/install_ha.sh "$VERSION" tests-newest
 
-      # tests-newest falls back to another version when the install fails: the
+      # tests-newest falls back to another version when it finds no harness: the
       # result would then not be about the version the fix job and the PR name.
       - name: Check that it is the version of the fix job
         env:
@@ -315,7 +315,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/ci/sandbox.sh" setup
           "$RUNNER_TEMP/ci/sandbox.sh" run "$(command -v python)" -c \
-            'import homeassistant, pytest_homeassistant_custom_component'
+            'import homeassistant, pytest_homeassistant'
 
       - name: Unit tests
         id: tests

@@ -109,8 +109,8 @@ def test_metadata_and_identity():
     assert s.name.endswith("current_temperature")
 
     info = s.device_info
-    assert info["manufacturer"] == "Hitachi"
-    assert common["firmware"] in info["sw_version"]
+    assert info.manufacturer == "Hitachi"
+    assert common["firmware"] in info.sw_version
 
 
 def test_sensor_device_info_with_complete_data():
@@ -120,10 +120,10 @@ def test_sensor_device_info_with_complete_data():
 
     device_info = s.device_info
     assert device_info is not None
-    assert device_info["name"] == "Hitachi PAC-Living"
-    assert device_info["manufacturer"] == "Hitachi"
-    assert device_info["model"] == "Hitachi PAC Remote Controller"
-    assert device_info["sw_version"] == "1.0.0"
+    assert device_info.name == "Hitachi PAC-Living"
+    assert device_info.manufacturer == "Hitachi"
+    assert device_info.model == "Hitachi PAC Remote Controller"
+    assert device_info.sw_version == "1.0.0"
 
 
 def test_sensor_device_info_with_missing_firmware():
@@ -136,7 +136,7 @@ def test_sensor_device_info_with_missing_firmware():
     device_info = s.device_info
     # Should not raise KeyError, firmware should be None
     assert device_info is not None
-    assert device_info["sw_version"] is None
+    assert device_info.sw_version is None
 
 
 def test_sensor_device_info_after_update_with_nested_structure():
@@ -149,8 +149,8 @@ def test_sensor_device_info_after_update_with_nested_structure():
 
     device_info = s.device_info
     assert device_info is not None
-    assert device_info["model"] == "Hitachi PAC Remote Controller"
-    assert device_info["sw_version"] == "2.0.0"
+    assert device_info.model == "Hitachi PAC Remote Controller"
+    assert device_info.sw_version == "2.0.0"
 
 
 def test_sensor_device_info_with_missing_device_status():
@@ -164,8 +164,8 @@ def test_sensor_device_info_with_missing_device_status():
     device_info = s.device_info
     # Should not raise KeyError, should use defaults
     assert device_info is not None
-    assert device_info["model"] == "Unknown Remote Controller"
-    assert device_info["sw_version"] is None
+    assert device_info.model == "Unknown Remote Controller"
+    assert device_info.sw_version is None
 
 
 def test_sensor_device_info_with_missing_sensor_data_keys():
@@ -192,7 +192,7 @@ def test_sensor_device_info_with_missing_sensor_data_keys():
     device_info = s.device_info
     # Should not raise KeyError, should use defaults
     assert device_info is not None
-    assert device_info["name"] == "Unknown Device-Unknown Room"
+    assert device_info.name == "Unknown Device-Unknown Room"
 
 
 def test_handle_coordinator_update():
@@ -591,9 +591,9 @@ def test_installation_sensor_metadata():
 
     # Test device info
     device_info = s.device_info
-    assert device_info["manufacturer"] == "Hitachi"
-    assert device_info["model"] == "HVAC System"
-    assert device_info["sw_version"] == "1.0.0"
+    assert device_info.manufacturer == "Hitachi"
+    assert device_info.model == "HVAC System"
+    assert device_info.sw_version == "1.0.0"
 
     # Test unique id
     assert s.unique_id == "csnet_home-installation-pump_speed"
@@ -1454,9 +1454,9 @@ def test_device_sensor_metadata():
 
     # Test device info
     device_info = s.device_info
-    assert device_info["manufacturer"] == "Hitachi"
-    assert "Remote Controller" in device_info["model"]
-    assert device_info["sw_version"] == "1234"
+    assert device_info.manufacturer == "Hitachi"
+    assert "Remote Controller" in device_info.model
+    assert device_info.sw_version == "1234"
 
     # Test unique id
     assert "csnet_home" in s.unique_id
@@ -3469,8 +3469,8 @@ def test_compressor_device_info_outdoor_software(ou_pcb_soft, expected):
     )
 
     info = s.device_info
-    assert info["sw_version"] == expected
-    assert info["model"] == "Yutaki Outdoor Unit"
+    assert info.sw_version == expected
+    assert info.model == "Yutaki Outdoor Unit"
 
 
 def test_central_control_enabled_null_central_config():
