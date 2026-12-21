@@ -107,8 +107,6 @@ def mock_deps():
         sys.modules["homeassistant.helpers.update_coordinator"].CoordinatorEntity = MockCoordinatorEntity
         sys.modules["homeassistant.components.number"].NumberEntity = MockNumberEntity
         sys.modules["homeassistant.components.number"].NumberMode = SimpleNamespace(AUTO="auto")
-        # Ensure DeviceInfo is a dict for property testing
-        sys.modules["homeassistant.helpers.device_registry"].DeviceInfo = dict
         # Ensure callback is an identity function (decorator)
         sys.modules["homeassistant.core"].callback = lambda x: x
 
@@ -336,9 +334,9 @@ def test_number_entity_properties(mock_deps, mock_hass_instance, mock_entry, moc
 
     # Verify device_info
     info = entity.device_info
-    assert info["manufacturer"] == "Hitachi"
-    assert info["name"] == "Controller-Living Room"
-    assert info["sw_version"] == "1.0"
+    assert info.manufacturer == "Hitachi"
+    assert info.name == "Controller-Living Room"
+    assert info.sw_version == "1.0"
 
 
 def test_number_entity_cooling_mode_properties(mock_deps, mock_hass_instance, mock_entry, mock_coordinator):

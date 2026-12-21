@@ -68,7 +68,7 @@ jobs:
       - name: Setup Python
         uses: "actions/setup-python@v7"
         with:
-          python-version: "3.12"
+          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
           cache: 'pip'
 
       - name: Install dependencies
@@ -97,9 +97,8 @@ jobs:
           python-version: ${{ steps.ha.outputs.latest_python }}
           cache: 'pip'
 
-      # Pinning HA and letting pip pick the matching test harness avoids the
-      # dependency conflicts that made pytest unreliable here before. While the
-      # latest HA has no harness, the newest harness and the HA it pins are used:
+      # HA and its test harness are published together, under one version number.
+      # Should the harness be missing, the newest one and the HA it pins are used:
       # pytest always runs. The smoke test covers the latest HA in the meantime.
       - name: Install Home Assistant and its test harness
         id: install
@@ -118,7 +117,7 @@ jobs:
       - name: Setup Python
         uses: "actions/setup-python@v7"
         with:
-          python-version: "3.12"
+          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
           cache: 'pip'
 
       - name: Install dependencies

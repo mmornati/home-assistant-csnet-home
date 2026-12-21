@@ -9,7 +9,7 @@ import pytest
 from homeassistant import data_entry_flow
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry, MockEntityPlatform
+from pytest_homeassistant.common import MockConfigEntry, MockEntityPlatform
 
 from custom_components.csnet_home.binary_sensor import CSNetHomeHealthSensor, async_setup_entry
 from custom_components.csnet_home.const import CARD_LANGUAGES, DOMAIN

@@ -407,7 +407,7 @@ This project includes comprehensive automated testing across multiple Home Assis
 - ✅ Smoke tests for quick compatibility validation (12 combinations)
 - ✅ Docker-based integration tests (HA 2025.9, 2025.10, latest)
 - ✅ 🔥 **Nightly auto-detection** of latest HA version (no manual updates needed!)
-- ✅ Nightly compatibility checks with HA dev branch (preview future changes)
+- ✅ Nightly compatibility checks with the next HA beta (preview future changes)
 - ✅ Automatic alerts for breaking changes
 - ✅ 32+ test combinations across 7+ HA versions (dynamic latest adjusts automatically)
 

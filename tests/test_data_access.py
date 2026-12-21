@@ -518,7 +518,7 @@ def test_device_sensor_has_a_value_before_the_first_coordinator_update():
     sensor = _device_sensor(device_entry, "wifi_signal")
 
     assert sensor.native_value == -57
-    assert sensor.device_info["sw_version"] == "H-0302"
+    assert sensor.device_info.sw_version == "H-0302"
 
 
 def test_device_sensor_reads_the_full_common_data_after_an_update():
@@ -535,4 +535,4 @@ def test_device_sensor_without_status_is_unknown():
     sensor = _device_sensor({"name": "Home", "device_status": {}}, "wifi_signal")
 
     assert sensor.native_value is None
-    assert sensor.device_info["sw_version"] is None
+    assert sensor.device_info.sw_version is None
