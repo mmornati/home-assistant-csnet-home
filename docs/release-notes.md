@@ -7,6 +7,17 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.28.1
+
+*21 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.28.1)
+
+Two fixes: the running sensors come back on units that report their status flags as a negative number, and an electricity meter built on the integration's own sensors is refused. Nothing new is sent to the unit, and no entity id changes.
+
+#### Fixed
+
+- **Running sensors no longer provided:** on some units, the compressor, water pump, circuit demand, DHW heater and DHW recirculation sensors disappeared, because CSNet can send the unit's status flags as a negative number and the integration took it as "not reported". They come back under the same entity ids after the update. Thanks [p4c00](https://github.com/p4c00) for the report and the diagnostics. ([#329](https://github.com/mmornati/home-assistant-csnet-home/issues/329), [#330](https://github.com/mmornati/home-assistant-csnet-home/pull/330))
+- **An electricity meter that comes from the integration itself is refused.** A helper built on *Instant Consumption*, chosen as the electricity meter, froze the power and falsified the electricity and the COPs. The settings now refuse it. Where it is already set, it is ignored and a repair message says what to do; the *(estimated)* period COP sensors then replace the *(metered)* ones, so dashboards that use those need to be updated. Template sensors and helpers written in YAML cannot be checked. Thanks [p4c00](https://github.com/p4c00) for the detailed report and for confirming the cause on their unit. ([#328](https://github.com/mmornati/home-assistant-csnet-home/issues/328), [#332](https://github.com/mmornati/home-assistant-csnet-home/pull/332))
+
 ## 2.28.0
 
 *20 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.28.0)
