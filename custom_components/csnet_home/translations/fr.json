@@ -721,7 +721,7 @@
             "description": "CSNet indique que le réglage de la commande centrale de {units} n'est pas défini sur **Total**. Dans ce cas, l'application web CSNet prévient que les commandes envoyées ne seront pas appliquées, et les changements faits depuis Home Assistant peuvent aussi être ignorés par l'unité.\n\nSi les changements de température et de mode depuis Home Assistant fonctionnent, vous pouvez ignorer ce message. Sinon, réglez le mode de contrôle sur **Total** sur la commande de l'unité : les utilisateurs le trouvent dans les réglages installateur, sous l'option de commande externe (les noms des menus varient selon la commande). Ce message disparaît de lui-même dès que CSNet indique Total."
         },
         "meter_loop": {
-            "title": "Le compteur électrique des réglages ne mesure rien",
+            "title": "Les réglages du compteur électrique utilisent les chiffres de CSNet Home",
             "description": "Les réglages de CSNet Home utilisent {sensors} pour l'électricité de la pompe à chaleur. Cette valeur vient de CSNet Home, ou d'une entrée d'aide construite sur l'un de ses capteurs : l'intégration relirait ses propres chiffres. La puissance reste alors figée, et l'électricité et les COP sont faux.\n\nCSNet Home l'ignore : si c'est le compteur électrique qui est ignoré, l'estimation sert pour l'énergie et pour la puissance, même avec un vrai capteur de puissance à côté. Si seul le capteur de puissance est ignoré, le compteur électrique reste utilisé. Les capteurs de COP *(mesuré)* n'existent qu'avec un vrai compteur.\n\nPour retirer ce message, ouvrez **Reconfigurer** dans le menu de l'intégration, puis choisissez un vrai compteur ou videz le champ."
         }
     }

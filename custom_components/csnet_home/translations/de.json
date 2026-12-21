@@ -721,7 +721,7 @@
             "description": "CSNet meldet, dass die zentrale Steuerung von {units} nicht auf **Total** steht. In diesem Fall warnt die CSNet-Web-App, dass ihre Befehle nicht ausgeführt werden, und auch Änderungen aus Home Assistant können vom Gerät ignoriert werden.\n\nWenn Temperatur- und Modusänderungen aus Home Assistant weiterhin funktionieren, können Sie diese Meldung ignorieren. Andernfalls stellen Sie den Steuermodus am Regler des Geräts auf **Total**: Nutzer finden ihn in den Installateureinstellungen unter der Option für externe Steuerung (die Menünamen unterscheiden sich je nach Regler). Diese Meldung verschwindet von selbst, sobald CSNet Total meldet."
         },
         "meter_loop": {
-            "title": "Der Stromzähler in den Einstellungen misst nichts",
+            "title": "Die Stromzähler-Einstellungen verwenden die eigenen Werte von CSNet Home",
             "description": "Die Einstellungen von CSNet Home verwenden {sensors} für den Strom der Wärmepumpe. Dieser Wert stammt von CSNet Home selbst oder von einem Helfer, der auf einem seiner Sensoren beruht. Die Integration würde also ihre eigenen Werte zurücklesen: Die Leistung bleibt eingefroren, und der Strom und die COPs sind falsch.\n\nCSNet Home ignoriert ihn: Wird der Stromzähler selbst ignoriert, gilt die Schätzung für Energie und Leistung, auch wenn daneben ein echter Leistungssensor gewählt ist. Wird nur der Leistungssensor ignoriert, bleibt der Stromzähler in Verwendung. Die COP-Sensoren mit *(gemessen)* gibt es nur mit einem echten Zähler.\n\nUm diese Meldung zu entfernen, öffnen Sie **Neu konfigurieren** im Menü der Integration und wählen Sie einen echten Zähler, oder leeren Sie das Feld."
         }
     }

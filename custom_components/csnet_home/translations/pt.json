@@ -721,7 +721,7 @@
             "description": "O CSNet indica que o controlo central de {units} não está definido como **Total**. Nesse caso, a aplicação web CSNet avisa que os comandos enviados não serão aplicados, e a unidade também pode ignorar as alterações feitas no Home Assistant.\n\nSe as alterações de temperatura e de modo no Home Assistant continuarem a funcionar, pode ignorar esta mensagem. Caso contrário, defina o modo de controlo como **Total** no comando da unidade: os utilizadores encontram-no nas definições de instalador, na opção de controlo externo (os nomes dos menus variam conforme o comando). Esta mensagem desaparece sozinha quando o CSNet indicar Total."
         },
         "meter_loop": {
-            "title": "O contador de eletricidade das definições não mede nada",
+            "title": "As definições do contador de eletricidade usam os próprios valores do CSNet Home",
             "description": "As definições do CSNet Home usam {sensors} para a eletricidade da bomba de calor. Esse valor vem do próprio CSNet Home, ou de um auxiliar baseado num dos seus sensores, pelo que a integração leria os seus próprios valores: a potência fica congelada, e a eletricidade e os COP ficam errados.\n\nO CSNet Home ignora-o: se for o próprio contador de eletricidade a ser ignorado, a estimativa serve para a energia e para a potência, mesmo com um sensor de potência real ao lado. Se só o sensor de potência for ignorado, o contador de eletricidade continua a ser usado. Os sensores de COP *(medido)* só existem com um contador real.\n\nPara remover esta mensagem, abra **Reconfigurar** no menu da integração e escolha um contador real ou esvazie o campo."
         }
     }

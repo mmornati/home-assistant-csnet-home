@@ -721,7 +721,7 @@
             "description": "CSNet indica che il controllo centrale di {units} non è impostato su **Total**. In questo caso l'app web CSNet avvisa che i comandi inviati non verranno applicati, e anche le modifiche fatte da Home Assistant potrebbero essere ignorate dall'unità.\n\nSe le modifiche di temperatura e modalità da Home Assistant funzionano ancora, puoi ignorare questo messaggio. Altrimenti imposta la modalità di controllo su **Total** sul comando dell'unità: gli utenti la trovano nelle impostazioni installatore, sotto l'opzione di controllo esterno (i nomi dei menu variano secondo il comando). Questo messaggio scompare da solo quando CSNet indica Total."
         },
         "meter_loop": {
-            "title": "Il contatore elettrico delle impostazioni non misura nulla",
+            "title": "Le impostazioni del contatore elettrico usano i valori di CSNet Home stesso",
             "description": "Le impostazioni di CSNet Home usano {sensors} per l'elettricità della pompa di calore. Questo valore proviene da CSNet Home, o da un helper basato su uno dei suoi sensori, quindi l'integrazione rileggerebbe i propri valori: la potenza resta bloccata, e l'elettricità e i COP sono sbagliati.\n\nCSNet Home lo ignora: se a essere ignorato è il contatore elettrico, la stima vale per l'energia e per la potenza, anche con un sensore di potenza reale accanto. Se è ignorato solo il sensore di potenza, il contatore elettrico resta in uso. I sensori COP *(misurato)* esistono solo con un contatore reale.\n\nPer rimuovere questo messaggio, apri **Riconfigura** nel menu dell'integrazione e scegli un contatore reale o svuota il campo."
         }
     }

@@ -721,7 +721,7 @@
             "description": "CSNet meldt dat de centrale besturing van {units} niet op **Total** staat. In dat geval waarschuwt de CSNet-webapp dat de opdrachten die ze stuurt niet worden uitgevoerd, en kan het toestel ook wijzigingen vanuit Home Assistant negeren.\n\nAls temperatuur- en standwijzigingen vanuit Home Assistant nog werken, kunt u dit bericht negeren. Zet anders de besturingsmodus op **Total** op de bediening van het toestel: gebruikers vinden die in de installateursinstellingen, onder de optie voor externe besturing (menunamen verschillen per bediening). Dit bericht verdwijnt vanzelf zodra CSNet Total meldt."
         },
         "meter_loop": {
-            "title": "De elektriciteitsmeter in de instellingen meet niets",
+            "title": "De instellingen van de elektriciteitsmeter gebruiken de eigen cijfers van CSNet Home",
             "description": "De instellingen van CSNet Home gebruiken {sensors} voor de elektriciteit van de warmtepomp. Die waarde komt van CSNet Home zelf, of van een helper die op een van zijn sensoren is gebouwd. De integratie zou dus haar eigen cijfers teruglezen: het vermogen blijft bevroren, en de elektriciteit en de COP's kloppen niet.\n\nCSNet Home negeert hem: wordt de elektriciteitsmeter zelf genegeerd, dan geldt de schatting voor de energie en het vermogen, ook met een echte vermogenssensor ernaast. Wordt alleen de vermogenssensor genegeerd, dan blijft de elektriciteitsmeter in gebruik. De COP-sensoren met *(gemeten)* bestaan alleen met een echte meter.\n\nOm dit bericht te verwijderen, opent u **Opnieuw configureren** in het menu van de integratie en kiest u een echte meter, of maakt u het veld leeg."
         }
     }

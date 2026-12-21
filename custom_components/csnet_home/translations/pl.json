@@ -721,7 +721,7 @@
             "description": "CSNet zgłasza, że ustawienie sterowania centralnego {units} nie jest ustawione na **Total**. W takim przypadku aplikacja webowa CSNet ostrzega, że wysyłane polecenia nie zostaną wykonane, a jednostka może też ignorować zmiany wprowadzone z Home Assistant.\n\nJeśli zmiany temperatury i trybu z Home Assistant nadal działają, możesz zignorować ten komunikat. W przeciwnym razie ustaw tryb sterowania na **Total** na sterowniku jednostki: użytkownicy znajdują go w ustawieniach instalatora, w opcji sterowania zewnętrznego (nazwy menu różnią się w zależności od sterownika). Ten komunikat zniknie sam, gdy CSNet zgłosi Total."
         },
         "meter_loop": {
-            "title": "Licznik energii w ustawieniach niczego nie mierzy",
+            "title": "Ustawienia licznika energii używają własnych danych CSNet Home",
             "description": "Ustawienia CSNet Home używają {sensors} do pomiaru energii pompy ciepła. Ta wartość pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników, więc integracja odczytywałaby własne dane: moc pozostaje zamrożona, a energia i COP są błędne.\n\nCSNet Home go ignoruje: jeśli pomijany jest sam licznik energii, szacunek służy zarówno do energii, jak i mocy, nawet gdy obok wybrano prawdziwy czujnik mocy. Jeśli pomijany jest tylko czujnik mocy, licznik energii jest nadal używany. Czujniki COP *(zmierzony)* istnieją tylko z prawdziwym licznikiem.\n\nAby usunąć ten komunikat, otwórz **Skonfiguruj ponownie** w menu integracji i wybierz prawdziwy licznik lub wyczyść pole."
         }
     }
