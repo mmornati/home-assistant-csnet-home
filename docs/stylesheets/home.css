@@ -266,6 +266,22 @@ body { background: var(--tx-ink-0); }
 .tx-hero__honest:hover { color: var(--tx-hot); }
 @media (max-aspect-ratio: 21/20) { .tx-hero__honest { display: none; } }
 
+/* ---------- installations strip, shown once the figures are read ---------- */
+.tx-usage { display: block; background: var(--tx-ink-2); border-block: 1px solid var(--tx-line); text-decoration: none; transition: background-color 0.25s var(--tx-ease); }
+.tx-usage[hidden] { display: none; }
+.tx-usage:hover { background: #26104a; }
+.tx-usage__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem 1.5rem; padding-block: 1.75rem; }
+.tx-usage__total { font-family: var(--tx-display); font-weight: 900; font-size: clamp(4rem, 9vw, 6.5rem); line-height: 0.85; color: var(--tx-amber); }
+.tx-usage__text b { display: block; color: var(--tx-hot); font-size: 1.2rem; line-height: 1.3; }
+.tx-usage__text > span { color: var(--tx-text-2); font-size: 0.92rem; }
+.tx-usage__spark svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tx-usage__spark polyline { fill: none; stroke: var(--tx-orange); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tx-usage__spark circle { fill: var(--tx-amber); }
+.tx-usage .tx-link { margin: 0; white-space: nowrap; }
+.tx-usage:hover .tx-link { color: var(--tx-accent); }
+@media (max-width: 59.99em) { .tx-usage__spark { display: none; } .tx-usage .tx-link { grid-column: 2; justify-self: start; } }
+@media (min-width: 60em) { .tx-usage__row { grid-template-columns: auto minmax(0, 1fr) 16rem auto; gap: 2.5rem; } }
+
 /* ---------- bands ---------- */
 .tx-band { padding-block: clamp(5rem, 11vw, 9rem); }
 .tx-h2 {

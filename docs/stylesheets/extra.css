@@ -112,3 +112,43 @@
 /* Narrated video embedded in a page (docs/videos) */
 .csnet-video { container-type: inline-size; margin: 1.5rem 0 0.5rem; }
 .csnet-video iframe { display: block; width: 100%; height: calc(56.25cqw + 40px); border: 0; border-radius: 4px; }
+
+/* Installations page (docs/usage.md, drawn by javascripts/usage.js) */
+.usage { --usage-mark: #c5376f; margin: 2rem 0 3rem; }
+[data-md-color-scheme="slate"] .usage { --usage-mark: #ffd24a; }
+.usage__top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.5rem 3rem; }
+.md-typeset .usage__hero { margin: 0; display: grid; gap: 0.4rem; color: var(--md-default-fg-color--light); }
+.usage__hero strong { font-family: var(--tx-display); font-weight: 900; font-size: 6.5rem; line-height: 0.8; color: var(--usage-mark); }
+.md-typeset .usage__tiles { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 0; }
+.usage__tile { display: flex; flex-direction: column-reverse; }
+.md-typeset .usage__tile dt { font-size: 0.7rem; color: var(--md-default-fg-color--light); }
+.md-typeset .usage__tile dd { margin: 0; font-family: var(--tx-display); font-weight: 800; font-size: 1.8rem; line-height: 1.1; }
+.usage__plot { position: relative; min-height: 280px; touch-action: pan-y; }
+.usage__plot:focus-visible { outline: 2px solid var(--usage-mark); outline-offset: 4px; }
+.usage__plot svg { display: block; }
+.usage__grid { stroke: var(--md-default-fg-color--lightest); }
+.usage__axis { fill: var(--md-default-fg-color--light); font-size: 11px; font-variant-numeric: tabular-nums; }
+.usage__end { fill: var(--md-default-fg-color); font-size: 14px; font-weight: 700; }
+.usage__area { fill: var(--usage-mark); opacity: 0.1; }
+.usage__line { fill: none; stroke: var(--usage-mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.usage__dot { fill: var(--usage-mark); stroke: var(--md-default-bg-color); stroke-width: 2; }
+.usage__cursor { stroke: var(--md-default-fg-color--light); }
+.usage__tip {
+  position: absolute; top: 0; transform: translateX(-50%); pointer-events: none;
+  padding: 0.35rem 0.6rem; border-radius: 2px; white-space: nowrap; font-size: 0.68rem; line-height: 1.4;
+  background: var(--tx-ink-1); color: var(--tx-hot);
+}
+.usage__tip b, .usage__tip span { display: block; }
+.md-typeset .usage__data { border-color: var(--md-default-fg-color--lightest); }
+.md-typeset .usage__data > summary { padding-left: 0.6rem; background: none; }
+.md-typeset .usage__data > summary::before { display: none; }
+.md-typeset .usage__data td:last-child, .md-typeset .usage__data th:last-child { text-align: right; }
+.md-typeset .usage__versions { list-style: none; margin: 0; padding: 0; }
+.md-typeset ol.usage__versions li {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 5rem; align-items: center; gap: 0 0.8rem; margin: 0 0 0.8rem;
+}
+.usage__versions b { font-variant-numeric: tabular-nums; }
+.usage__bar { display: block; height: 14px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--usage-mark); opacity: 0.45; }
+.usage__versions .is-newest .usage__bar { opacity: 1; }
+.usage__count { font-size: 0.72rem; text-align: right; font-variant-numeric: tabular-nums; }
+.usage__parts { grid-column: 2 / -1; font-size: 0.66rem; color: var(--md-default-fg-color--light); }

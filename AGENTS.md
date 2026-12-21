@@ -42,6 +42,7 @@ custom_components/csnet_home/
 tests/                   pytest suite; tests/replay/ replays recorded samples; tests/fixtures/ sanitized answers
 scripts/test_ha.py       drives the local test Home Assistant (seed, states, diagnostics, status)
 scripts/fetch_samples.py fetches the shared samples for the replay tests
+scripts/update_usage_stats.py  adds the day's installations to the usage-data branch, which docs/usage.md reads
 docs/                    MkDocs site (docs/wiki/*.md are the user guides)
 blueprints/              automation blueprints shipped with the integration
 ```

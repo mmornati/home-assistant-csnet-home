@@ -1,0 +1,62 @@
+---
+
+name: Usage statistics
+
+# Keeps the number of installations Home Assistant publishes on the usage-data branch. The documentation site reads
+# the file from there, so a new figure needs neither a commit on main nor a new deployment.
+"on":
+  schedule:
+    - cron: '40 5 * * *'
+  workflow_dispatch:
+  # The first run creates the branch.
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/update_usage_stats.py'
+      - '.github/workflows/usage-stats.yaml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: usage-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'mmornati/home-assistant-csnet-home'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Open the usage-data branch
+        run: |
+          # ls-remote exits with 2 when the branch does not exist; any other failure must not start a new history.
+          status=0
+          git ls-remote --exit-code --heads origin refs/heads/usage-data || status=$?
+          if [ "$status" -eq 0 ]; then
+            git fetch --depth=1 origin usage-data
+            git worktree add -B usage-data ../usage-data FETCH_HEAD
+          elif [ "$status" -eq 2 ]; then
+            git worktree add --detach ../usage-data
+            git -C ../usage-data checkout --orphan usage-data
+            git -C ../usage-data rm -rfq .
+            cp docs/assets/usage.json ../usage-data/usage.json
+          else
+            exit "$status"
+          fi
+
+      - name: Add today's figures
+        run: python3 scripts/update_usage_stats.py ../usage-data/usage.json
+
+      - name: Push
+        working-directory: ../usage-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add usage.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Usage statistics of $(date -u +%F)"
+          git push origin usage-data
