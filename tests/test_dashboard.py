@@ -323,6 +323,12 @@ async def test_sensors_warn_when_the_power_found_is_one_phase(hass: HomeAssistan
     assert chosen == "sensor.meter_power_l1"
     assert "single phase" not in caplog.text
 
+    # a chosen sensor that comes from the integration is passed over: the one found instead is warned about (#328)
+    own = _add(er.async_get(hass), "sensor", f"{DOMAIN}-installation-instant_consumption", "sensor.own_power")
+    found = _meter_power_sensor(hass, SimpleNamespace(data={CONF_ENERGY_METER: "sensor.meter_energy", CONF_ENERGY_METER_POWER: own}))
+    assert found.startswith("sensor.meter_power_l")
+    assert "seems to measure a single phase" in caplog.text
+
 
 async def test_the_connection_sensor_is_a_role(hass: HomeAssistant):
     """The cards find the CSNet Manager connection sensor by its unique id."""

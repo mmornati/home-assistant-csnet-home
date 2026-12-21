@@ -1193,7 +1193,8 @@ def _meter_power_sensor(hass, entry) -> str | None:
     from .dashboard import looks_like_one_phase, meter_power_for  # pylint: disable=import-outside-toplevel
 
     power = meter_power_for(hass, entry.data)
-    if power and not entry.data.get(CONF_ENERGY_METER_POWER) and looks_like_one_phase(power):
+    # found rather than chosen, also when the chosen one is passed over
+    if power and power != entry.data.get(CONF_ENERGY_METER_POWER) and looks_like_one_phase(power):
         _LOGGER.warning(
             "The electricity meter's power sensor %s seems to measure a single phase, so the electricity power may be "
             "only part of the heat pump's. Choose a power sensor for all phases (a total, or a helper that adds them "
