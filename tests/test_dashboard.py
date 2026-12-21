@@ -281,16 +281,16 @@ async def test_chosen_power_sensor_wins_over_the_meter_device(hass: HomeAssistan
 
 async def test_without_a_chosen_power_sensor_the_meter_device_is_searched(hass: HomeAssistant):
     """As before the setting: one power sensor of the meter's device, here a single phase."""
-    registry = _phase_meter(hass)
-    assert meter_power_for(registry, {CONF_ENERGY_METER: "sensor.meter_energy"}) in {"sensor.meter_power_l1", "sensor.meter_power_l2", "sensor.meter_power_l3"}
-    assert meter_power_for(registry, {CONF_ENERGY_METER: "sensor.meter_energy", CONF_ENERGY_METER_POWER: None}) is not None
+    _phase_meter(hass)
+    assert meter_power_for(hass, {CONF_ENERGY_METER: "sensor.meter_energy"}) in {"sensor.meter_power_l1", "sensor.meter_power_l2", "sensor.meter_power_l3"}
+    assert meter_power_for(hass, {CONF_ENERGY_METER: "sensor.meter_energy", CONF_ENERGY_METER_POWER: None}) is not None
 
 
 async def test_no_power_sensor_without_an_electricity_meter(hass: HomeAssistant):
     """A power sensor alone is not used: the electricity stays estimated."""
-    registry = _phase_meter(hass)
-    assert meter_power_for(registry, {CONF_ENERGY_METER: None, CONF_ENERGY_METER_POWER: "sensor.phases_power"}) is None
-    assert meter_power_for(registry, {}) is None
+    _phase_meter(hass)
+    assert meter_power_for(hass, {CONF_ENERGY_METER: None, CONF_ENERGY_METER_POWER: "sensor.phases_power"}) is None
+    assert meter_power_for(hass, {}) is None
 
 
 def test_one_phase_names():
@@ -322,6 +322,12 @@ async def test_sensors_warn_when_the_power_found_is_one_phase(hass: HomeAssistan
     chosen = _meter_power_sensor(hass, SimpleNamespace(data={CONF_ENERGY_METER: "sensor.meter_energy", CONF_ENERGY_METER_POWER: "sensor.meter_power_l1"}))
     assert chosen == "sensor.meter_power_l1"
     assert "single phase" not in caplog.text
+
+    # a chosen sensor that comes from the integration is passed over: the one found instead is warned about (#328)
+    own = _add(er.async_get(hass), "sensor", f"{DOMAIN}-installation-instant_consumption", "sensor.own_power")
+    found = _meter_power_sensor(hass, SimpleNamespace(data={CONF_ENERGY_METER: "sensor.meter_energy", CONF_ENERGY_METER_POWER: own}))
+    assert found.startswith("sensor.meter_power_l")
+    assert "seems to measure a single phase" in caplog.text
 
 
 async def test_the_connection_sensor_is_a_role(hass: HomeAssistant):

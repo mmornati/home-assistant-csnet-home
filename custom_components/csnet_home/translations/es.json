@@ -96,7 +96,8 @@
             "unknown": "Se produjo un error inesperado. Por favor, inténtelo de nuevo.",
             "invalid_alarm_codes": "Los códigos de alarma deben ser números enteros separados por comas, por ejemplo: -1, 62",
             "invalid_user_agent": "El User-Agent debe ser una sola línea de caracteres ASCII simples, 256 como máximo.",
-            "power_without_meter": "Elija primero un contador eléctrico: el sensor de potencia va con él."
+            "power_without_meter": "Elija primero un contador eléctrico: el sensor de potencia va con él.",
+            "meter_from_integration": "Este sensor procede de CSNet Home, o de un ayudante basado en uno de sus sensores: no puede servir de contador. Elija un contador real, o deje el campo vacío para usar la estimación."
         },
         "abort": {
             "already_configured": "Esta integración de CSNet Home ya está configurada.",
@@ -718,6 +719,10 @@
         "central_control_not_total": {
             "title": "{units} puede ignorar las órdenes de CSNet Home",
             "description": "CSNet indica que el ajuste de control central de {units} no está en **Total**. En ese caso, la web de CSNet avisa de que las órdenes que envía no se aplicarán, y la unidad también puede ignorar los cambios hechos desde Home Assistant.\n\nSi los cambios de temperatura y de modo desde Home Assistant siguen funcionando, puede ignorar este mensaje. Si no, ponga el modo de control en **Total** en el controlador de la unidad: los usuarios lo encuentran en los ajustes de instalador, en la opción de control externo (los nombres de los menús cambian según el controlador). Este mensaje desaparece solo cuando CSNet indica Total."
+        },
+        "meter_loop": {
+            "title": "Los ajustes del contador eléctrico usan las propias cifras de CSNet Home",
+            "description": "Los ajustes de CSNet Home usan {sensors} para la electricidad de la bomba de calor. Ese valor procede de CSNet Home, o de un ayudante basado en uno de sus sensores, así que la integración leería sus propias cifras: la potencia se queda congelada, y la electricidad y los COP son erróneos.\n\nCSNet Home lo ignora: si lo ignorado es el contador eléctrico, la estimación se usa para la energía y la potencia, aunque haya un sensor de potencia real al lado. Si solo se ignora el sensor de potencia, el contador eléctrico se sigue usando. Los sensores de COP *(medido)* solo existen con un contador real.\n\nPara quitar este mensaje, abra **Reconfigurar** en el menú de la integración y elija un contador real o vacíe el campo."
         }
     }
 }

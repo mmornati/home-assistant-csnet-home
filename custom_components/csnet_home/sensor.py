@@ -30,7 +30,6 @@ from homeassistant.util import dt as dt_util
 
 from .alarm_codes import AlarmDetails
 from .const import (
-    CONF_ENERGY_METER,
     CONF_ENERGY_METER_POWER,
     CONF_HEAT_SOURCE,
     CONF_POWER_SUPPLY,
@@ -47,6 +46,7 @@ from .const import (
     POWER_SUPPLY_THREE_PHASE,
 )
 from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
+from .energy_meter import usable_meter
 from .heat_calibration import HeatCalibration
 from .helpers import (
     CENTRAL_CONFIG_TOTAL,
@@ -1050,7 +1050,7 @@ def _electricity_tracker(hass, entry, coordinator):
     """
     from .server_energy import MeterTracker, estimated_meter_storage_key  # pylint: disable=import-outside-toplevel
 
-    meter = entry.data.get(CONF_ENERGY_METER)
+    meter = usable_meter(hass, entry.data)
     counter = getattr(coordinator, "estimated_energy", None)
     if meter:
         return _shared(coordinator, "meter_tracker", lambda: MeterTracker(hass, entry.entry_id, meter)), "metered", counter
@@ -1118,7 +1118,7 @@ def _server_energy_sensors(hass, entry, coordinator) -> list:
     device_info = unit_device_info(coordinator)
     produced = getattr(coordinator, "produced_energy", None)
     heat_uses = _heat_uses(coordinator, energy) if produced is not None else None
-    meter = entry.data.get(CONF_ENERGY_METER)
+    meter = usable_meter(hass, entry.data)
     tracker, electricity, counter = _electricity_tracker(hass, entry, coordinator)
     estimate = counter if not meter else None
 
@@ -1192,8 +1192,9 @@ def _meter_power_sensor(hass, entry) -> str | None:
     """Return the power sensor of the settings' electricity meter, and warn when it was found and seems to be one phase."""
     from .dashboard import looks_like_one_phase, meter_power_for  # pylint: disable=import-outside-toplevel
 
-    power = meter_power_for(er.async_get(hass), entry.data)
-    if power and not entry.data.get(CONF_ENERGY_METER_POWER) and looks_like_one_phase(power):
+    power = meter_power_for(hass, entry.data)
+    # found rather than chosen, also when the chosen one is passed over
+    if power and power != entry.data.get(CONF_ENERGY_METER_POWER) and looks_like_one_phase(power):
         _LOGGER.warning(
             "The electricity meter's power sensor %s seems to measure a single phase, so the electricity power may be "
             "only part of the heat pump's. Choose a power sensor for all phases (a total, or a helper that adds them "
@@ -1258,7 +1259,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
         # Where the electricity comes from: the user's meter (and the power
         # sensor they chose, else the one of the same device), or else the estimate
-        energy_meter = entry.data.get(CONF_ENERGY_METER)
+        energy_meter = usable_meter(hass, entry.data)
         energy_meter_power = None
         if energy_meter:
             energy_meter_power = _meter_power_sensor(hass, entry)

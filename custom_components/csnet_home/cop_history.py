@@ -28,7 +28,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_ENERGY_METER, DOMAIN
+from .const import DOMAIN
+from .energy_meter import usable_meter
 from .server_energy import MIN_ELECTRICITY_FOR_COP_KWH
 
 _LOGGER = logging.getLogger(__name__)
@@ -235,7 +236,7 @@ async def async_plan(hass: HomeAssistant, entry) -> Plan:
 
     if "recorder" not in hass.config.components:
         raise PlanError("no_recorder")
-    meter = entry.data.get(CONF_ENERGY_METER)
+    meter = usable_meter(hass, entry.data)
     if not meter:
         raise PlanError("no_energy_meter")
     heat_entity = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, HEAT_POWER_UNIQUE_ID)
