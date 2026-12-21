@@ -96,7 +96,8 @@
             "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
             "invalid_alarm_codes": "Alarmcodes müssen ganze Zahlen sein, durch Kommas getrennt, zum Beispiel: -1, 62",
             "invalid_user_agent": "Der User-Agent muss eine einzelne Zeile aus einfachen ASCII-Zeichen sein, höchstens 256.",
-            "power_without_meter": "Wählen Sie zuerst einen Stromzähler: Der Leistungssensor gehört dazu."
+            "power_without_meter": "Wählen Sie zuerst einen Stromzähler: Der Leistungssensor gehört dazu.",
+            "meter_from_integration": "Dieser Sensor stammt von CSNet Home selbst oder von einem Helfer, der auf einem seiner Sensoren beruht: Er kann nicht als Zähler dienen. Wählen Sie einen echten Zähler, oder lassen Sie das Feld leer, um die Schätzung zu verwenden."
         },
         "abort": {
             "already_configured": "Diese CSNet Home-Integration ist bereits konfiguriert.",
@@ -718,6 +719,10 @@
         "central_control_not_total": {
             "title": "{units} ignoriert CSNet Home-Befehle eventuell",
             "description": "CSNet meldet, dass die zentrale Steuerung von {units} nicht auf **Total** steht. In diesem Fall warnt die CSNet-Web-App, dass ihre Befehle nicht ausgeführt werden, und auch Änderungen aus Home Assistant können vom Gerät ignoriert werden.\n\nWenn Temperatur- und Modusänderungen aus Home Assistant weiterhin funktionieren, können Sie diese Meldung ignorieren. Andernfalls stellen Sie den Steuermodus am Regler des Geräts auf **Total**: Nutzer finden ihn in den Installateureinstellungen unter der Option für externe Steuerung (die Menünamen unterscheiden sich je nach Regler). Diese Meldung verschwindet von selbst, sobald CSNet Total meldet."
+        },
+        "meter_loop": {
+            "title": "Der Stromzähler in den Einstellungen misst nichts",
+            "description": "Die Einstellungen von CSNet Home verwenden {sensors} für den Strom der Wärmepumpe. Dieser Wert stammt von CSNet Home selbst oder von einem Helfer, der auf einem seiner Sensoren beruht. Die Integration würde also ihre eigenen Werte zurücklesen: Die Leistung bleibt eingefroren, und der Strom und die COPs sind falsch.\n\nCSNet Home ignoriert ihn und verwendet die übrigen Zählereinstellungen, falls vorhanden, sonst die eigene Schätzung. Die COP-Sensoren mit *(gemessen)* gibt es nur mit einem echten Zähler.\n\nUm diese Meldung zu entfernen, öffnen Sie **Neu konfigurieren** im Menü der Integration und wählen Sie einen echten Zähler, oder leeren Sie das Feld."
         }
     }
 }

@@ -115,6 +115,9 @@ See [Alarm Notifications](Advanced-Features.md#built-in-alarm-notifications) for
 **Electricity meter of the heat pump** (Optional)
 - Any Home Assistant energy sensor (kWh, Wh or MWh) that measures the heat pump's electricity, from any device or integration
 - The electricity sensors and the COPs use it instead of the estimate. See [Energy and Performance Sensors](Sensors-Reference.md#energy-and-performance-sensors)
+- It has to be a real measurement. CSNet Home's own sensors, and helpers built on them (a Riemann sum of Instant Consumption, for example), are refused, for this field and for the power sensor: the integration would read back its own figures, and the power would stay frozen. Without a meter, leave the field empty: the estimate needs nothing else
+- A setting of that kind saved by an earlier version is ignored, and a message under **Settings → System → Repairs** says which sensor it is. The *(metered)* COP sensors are then replaced by the *(estimated)* ones
+- Helpers made in Home Assistant's interface are recognised. Template sensors and helpers written in YAML are not, so do not build one on CSNet Home's sensors to use it as the meter
 
 **Power sensor of the heat pump** (Optional)
 - The power sensor (W or kW) used for the electricity power (Instant Consumption) and the instant COP. It needs an electricity meter

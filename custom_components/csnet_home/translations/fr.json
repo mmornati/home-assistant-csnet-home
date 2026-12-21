@@ -96,7 +96,8 @@
             "unknown": "Une erreur inattendue s'est produite. Veuillez réessayer.",
             "invalid_alarm_codes": "Les codes d'alarme doivent être des nombres entiers séparés par des virgules, par exemple : -1, 62",
             "invalid_user_agent": "Le User-Agent doit tenir sur une seule ligne de caractères ASCII simples, 256 au maximum.",
-            "power_without_meter": "Choisissez d'abord un compteur électrique : le capteur de puissance va avec lui."
+            "power_without_meter": "Choisissez d'abord un compteur électrique : le capteur de puissance va avec lui.",
+            "meter_from_integration": "Ce capteur vient de CSNet Home, ou d'une entrée d'aide construite sur l'un de ses capteurs : il ne peut pas servir de compteur. Choisissez un vrai compteur, ou laissez le champ vide pour utiliser l'estimation."
         },
         "abort": {
             "already_configured": "Cette intégration CSNet Home est déjà configurée.",
@@ -718,6 +719,10 @@
         "central_control_not_total": {
             "title": "{units} peut ignorer les commandes de CSNet Home",
             "description": "CSNet indique que le réglage de la commande centrale de {units} n'est pas défini sur **Total**. Dans ce cas, l'application web CSNet prévient que les commandes envoyées ne seront pas appliquées, et les changements faits depuis Home Assistant peuvent aussi être ignorés par l'unité.\n\nSi les changements de température et de mode depuis Home Assistant fonctionnent, vous pouvez ignorer ce message. Sinon, réglez le mode de contrôle sur **Total** sur la commande de l'unité : les utilisateurs le trouvent dans les réglages installateur, sous l'option de commande externe (les noms des menus varient selon la commande). Ce message disparaît de lui-même dès que CSNet indique Total."
+        },
+        "meter_loop": {
+            "title": "Le compteur électrique des réglages ne mesure rien",
+            "description": "Les réglages de CSNet Home utilisent {sensors} pour l'électricité de la pompe à chaleur. Cette valeur vient de CSNet Home, ou d'une entrée d'aide construite sur l'un de ses capteurs : l'intégration relirait ses propres chiffres. La puissance reste alors figée, et l'électricité et les COP sont faux.\n\nCSNet Home l'ignore : l'intégration utilise le reste des réglages du compteur s'il y en a, sinon sa propre estimation. Les capteurs de COP *(mesuré)* n'existent qu'avec un vrai compteur.\n\nPour retirer ce message, ouvrez **Reconfigurer** dans le menu de l'intégration, puis choisissez un vrai compteur ou videz le champ."
         }
     }
 }

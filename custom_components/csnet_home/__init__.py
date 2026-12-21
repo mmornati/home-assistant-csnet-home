@@ -9,7 +9,6 @@ from homeassistant.const import CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.event import async_call_later
@@ -19,7 +18,6 @@ from homeassistant.loader import async_get_integration
 from custom_components.csnet_home.api import CSNetHomeAPI
 from custom_components.csnet_home.const import (
     CONF_ENABLE_ALARM_NOTIFICATIONS,
-    CONF_ENERGY_METER,
     CONF_FILTERED_ALARM_CODES,
     CONF_LANGUAGE,
     CONF_POWER_SUPPLY,
@@ -38,6 +36,7 @@ from custom_components.csnet_home.coordinator import (
 )
 from custom_components.csnet_home.cop_history import BACKUP_STORAGE_VERSION, backup_storage_key
 from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, async_restore_lovelace_resource, meter_power_for
+from custom_components.csnet_home.energy_meter import METER_LOOP_ISSUE_PREFIX, async_update_meter_loop_issue, usable_meter
 from custom_components.csnet_home.heat_calibration import HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key
 from custom_components.csnet_home.migration import async_migrate_zone_identifiers
 from custom_components.csnet_home.power_calibration import POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key
@@ -126,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
             [d.key for d in (*ZONE_SENSOR_DESCRIPTIONS, *DEVICE_SENSOR_DESCRIPTIONS)],
         )
 
+        async_update_meter_loop_issue(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         # a failed setup is never unloaded, and a retry makes a new client:
@@ -213,8 +213,8 @@ async def _async_handle_start_sample_recording(call: ServiceCall) -> ServiceResp
         meter_power = call.data.get("meter_power_entity")
     else:
         # the meter of the settings, with the same power sensor as Instant Consumption
-        meter_energy = entry.data.get(CONF_ENERGY_METER)
-        meter_power = call.data.get("meter_power_entity") or meter_power_for(er.async_get(hass), entry.data)
+        meter_energy = usable_meter(hass, entry.data)
+        meter_power = call.data.get("meter_power_entity") or meter_power_for(hass, entry.data)
     duration = call.data["duration_hours"] * 3600
     integration = await async_get_integration(hass, DOMAIN)
     coordinator = entry.runtime_data.coordinator
@@ -308,6 +308,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry) -
         await entry.runtime_data.api.close()
         # raised again by the next poll if the entry is loaded again
         ir.async_delete_issue(hass, DOMAIN, f"{CENTRAL_CONTROL_ISSUE_PREFIX}{entry.entry_id}")
+        ir.async_delete_issue(hass, DOMAIN, f"{METER_LOOP_ISSUE_PREFIX}{entry.entry_id}")
 
     # Return that unloading was successful.
     return unload_ok

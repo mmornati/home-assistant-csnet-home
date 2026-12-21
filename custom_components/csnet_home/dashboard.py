@@ -21,7 +21,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.start import async_at_started
 
-from .const import CARD_LANGUAGES, CONF_CARD_LANGUAGE, CONF_ENERGY_METER, CONF_ENERGY_METER_POWER, DOMAIN
+from .const import CARD_LANGUAGES, CONF_CARD_LANGUAGE, CONF_ENERGY_METER_POWER, DOMAIN
+from .energy_meter import comes_from_integration, usable_meter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -151,28 +152,32 @@ def _zone_of(unique_id: str, prefix: str) -> tuple[str, int] | None:
         return None
 
 
-def _meter_roles(hass: HomeAssistant, registry: er.EntityRegistry) -> dict[str, str]:
+def _meter_roles(hass: HomeAssistant) -> dict[str, str]:
     """Return the electricity meter the user chose in the settings, and its power sensor."""
     entries = hass.config_entries.async_entries(DOMAIN)
-    meter = entries[0].data.get(CONF_ENERGY_METER) if entries else None
+    meter = usable_meter(hass, entries[0].data) if entries else None
     if not meter:
         return {}
     roles = {"meter_energy": meter}
-    power = meter_power_for(registry, entries[0].data)
+    power = meter_power_for(hass, entries[0].data)
     if power:
         roles["meter_power"] = power
     return roles
 
 
-def meter_power_for(registry: er.EntityRegistry, settings: Mapping) -> str | None:
+def meter_power_for(hass: HomeAssistant, settings: Mapping) -> str | None:
     """Return the power sensor of the electricity meter in the settings, or None without a meter.
 
     The power sensor the user chose, else the one found on the meter's device.
+    One that comes from the integration itself is passed over.
     """
-    meter = settings.get(CONF_ENERGY_METER)
+    meter = usable_meter(hass, settings)
     if not meter:
         return None
-    return settings.get(CONF_ENERGY_METER_POWER) or meter_power_entity(registry, meter)
+    chosen = settings.get(CONF_ENERGY_METER_POWER)
+    if chosen and not comes_from_integration(hass, chosen):
+        return chosen
+    return meter_power_entity(hass, meter)
 
 
 # One phase of a three-phase meter: "phase_a", "l1", "channel_b", "phase_1"...
@@ -184,13 +189,14 @@ def looks_like_one_phase(entity_id: str) -> bool:
     return bool(_ONE_PHASE.search(entity_id.split(".", 1)[-1]))
 
 
-def meter_power_entity(registry: er.EntityRegistry, meter: str) -> str | None:
+def meter_power_entity(hass: HomeAssistant, meter: str) -> str | None:
     """Return the power sensor of the same device as an energy meter, or None.
 
     Meters (a smart plug, a DIN-rail meter) report energy and power side by side:
     the power sensor whose entity id shares the most words with the meter's
     ("total_active_energy" / "total_active_power") measures the same thing.
     """
+    registry = er.async_get(hass)
     meter_entry = registry.async_get(meter)
     if not meter_entry or not meter_entry.device_id:
         return None
@@ -214,6 +220,7 @@ def meter_power_entity(registry: er.EntityRegistry, meter: str) -> str | None:
         and entry.domain == "sensor"
         and entry.disabled_by is None
         and (entry.device_class or entry.original_device_class) == "power"
+        and not comes_from_integration(hass, entry.entity_id)
     ]
     if not candidates:
         return None
@@ -284,7 +291,7 @@ def dashboard_entities(hass: HomeAssistant) -> dict:
             unit[f"cop_{period}"] = estimated
 
     return {
-        "unit": {**unit, **_meter_roles(hass, registry)},
+        "unit": {**unit, **_meter_roles(hass)},
         "circuits": circuits,
         "dhw": dhw,
         "pool": {"water_heater": water_heaters[POOL_ZONE]} if POOL_ZONE in water_heaters else None,

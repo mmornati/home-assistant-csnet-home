@@ -5,7 +5,7 @@ import logging
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_SCAN_INTERVAL, CONF_USERNAME
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -52,12 +52,13 @@ from .const import (
     MIN_SCAN_INTERVAL,
     POWER_SUPPLY_OPTIONS,
 )
+from .energy_meter import looped_meter_fields
 
 _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL_SCHEMA = vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL))
 # Masked in the browser, and never pre-filled: the stored password is not sent to the frontend
-# Any energy sensor, from any integration: the integration only reads its state
+# Any energy sensor, from any integration but this one (checked when the form is sent): the integration only reads its state
 ENERGY_METER_SELECTOR = EntitySelector(EntitySelectorConfig(domain="sensor", device_class="energy"))
 # Any power sensor too: a three-phase total, or a helper that adds up the phases
 ENERGY_METER_POWER_SELECTOR = EntitySelector(EntitySelectorConfig(domain="sensor", device_class="power"))
@@ -140,7 +141,7 @@ def _user_agent(user_input: dict) -> str | None:
     return value if value and value != DEFAULT_USER_AGENT else None
 
 
-def _settings_errors(user_input: dict) -> dict[str, str]:
+def _settings_errors(hass: HomeAssistant, user_input: dict) -> dict[str, str]:
     """Return the errors in the submitted settings, by field."""
     codes = user_input.get(CONF_FILTERED_ALARM_CODES) or ""
     try:
@@ -156,7 +157,8 @@ def _settings_errors(user_input: dict) -> dict[str, str]:
     # a metered power next to an estimated energy would not add up
     if user_input.get(CONF_ENERGY_METER_POWER) and not user_input.get(CONF_ENERGY_METER):
         return {CONF_ENERGY_METER_POWER: "power_without_meter"}
-    return {}
+    # a meter fed by the integration would have it read back its own figures (#328)
+    return {field: "meter_from_integration" for field in looped_meter_fields(hass, user_input)}
 
 
 class CsnetHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -173,7 +175,7 @@ class CsnetHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
-            errors = _settings_errors(user_input)
+            errors = _settings_errors(self.hass, user_input)
             if not errors:
                 # Validate credentials before creating entry
                 errors = await self._validate_credentials(user_input[CONF_USERNAME], user_input[CONF_PASSWORD], _user_agent(user_input)) or {}
@@ -244,7 +246,7 @@ class CsnetHomeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # an empty password field keeps the stored password
             password = user_input.get(CONF_PASSWORD) or current.get(CONF_PASSWORD)
 
-            errors = _settings_errors(user_input)
+            errors = _settings_errors(self.hass, user_input)
             credentials_changed = username != current.get(CONF_USERNAME) or password != current.get(CONF_PASSWORD)
             if not errors and credentials_changed:
                 # Unchanged credentials are in use already: no extra login for a settings change

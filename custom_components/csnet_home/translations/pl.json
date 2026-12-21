@@ -96,7 +96,8 @@
             "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
             "invalid_alarm_codes": "Kody alarmów muszą być liczbami całkowitymi oddzielonymi przecinkami, na przykład: -1, 62",
             "invalid_user_agent": "User-Agent musi być pojedynczą linią zwykłych znaków ASCII, maksymalnie 256.",
-            "power_without_meter": "Najpierw wybierz licznik energii: czujnik mocy jest z nim powiązany."
+            "power_without_meter": "Najpierw wybierz licznik energii: czujnik mocy jest z nim powiązany.",
+            "meter_from_integration": "Ten czujnik pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników: nie może służyć jako licznik. Wybierz prawdziwy licznik lub pozostaw pole puste, aby użyć szacunku."
         },
         "abort": {
             "already_configured": "Ta integracja CSNet Home jest już skonfigurowana.",
@@ -718,6 +719,10 @@
         "central_control_not_total": {
             "title": "{units} może ignorować polecenia CSNet Home",
             "description": "CSNet zgłasza, że ustawienie sterowania centralnego {units} nie jest ustawione na **Total**. W takim przypadku aplikacja webowa CSNet ostrzega, że wysyłane polecenia nie zostaną wykonane, a jednostka może też ignorować zmiany wprowadzone z Home Assistant.\n\nJeśli zmiany temperatury i trybu z Home Assistant nadal działają, możesz zignorować ten komunikat. W przeciwnym razie ustaw tryb sterowania na **Total** na sterowniku jednostki: użytkownicy znajdują go w ustawieniach instalatora, w opcji sterowania zewnętrznego (nazwy menu różnią się w zależności od sterownika). Ten komunikat zniknie sam, gdy CSNet zgłosi Total."
+        },
+        "meter_loop": {
+            "title": "Licznik energii w ustawieniach niczego nie mierzy",
+            "description": "Ustawienia CSNet Home używają {sensors} do pomiaru energii pompy ciepła. Ta wartość pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników, więc integracja odczytywałaby własne dane: moc pozostaje zamrożona, a energia i COP są błędne.\n\nCSNet Home go ignoruje: używa pozostałych ustawień licznika, jeśli istnieją, a w przeciwnym razie własnego szacunku. Czujniki COP *(zmierzony)* istnieją tylko z prawdziwym licznikiem.\n\nAby usunąć ten komunikat, otwórz **Skonfiguruj ponownie** w menu integracji i wybierz prawdziwy licznik lub wyczyść pole."
         }
     }
 }
