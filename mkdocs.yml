@@ -145,8 +145,11 @@ nav:
       - Contributing:
           - Sample Data: wiki/Sample-Data.md
   - Supported Devices: SUPPORTED_DEVICES.md
+  - Installations: usage.md
   - Release notes: release-notes.md
 
 # Page views, counted without cookies on the author's server (see assets/hit.js).
 extra_javascript:
   - assets/hit.js
+  # The installation figures, on the landing page and on usage.md.
+  - javascripts/usage.js
