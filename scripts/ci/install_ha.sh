@@ -57,6 +57,7 @@ EOF
       pytest-asyncio pytest-cov "$HABLUETOOTH"; then
     READY=true
   else
+    echo "::warning::The test harness for HA ${HA_VERSION} did not install. If pip names habluetooth above, drop the ${HABLUETOOTH} limit in scripts/ci/install_ha.sh and replay.yaml"
     READY=false
   fi
 
