@@ -8,7 +8,7 @@ import pytest
 from homeassistant import data_entry_flow
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.csnet_home.const import DOMAIN
 from custom_components.csnet_home.cop_history import (
@@ -125,7 +125,7 @@ def _meta(entity_id, kind):
 async def test_recalculate_then_put_back(recorder_mock, hass):
     """Through the recorder: the COPs are written from the heat power and the meter, then put back as they were."""
     from homeassistant.components.recorder.statistics import async_import_statistics, statistics_during_period
-    from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
+    from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
     registry = er.async_get(hass)
     heat = registry.async_get_or_create("sensor", DOMAIN, f"{DOMAIN}-installation-heating_power", suggested_object_id="heat_power").entity_id

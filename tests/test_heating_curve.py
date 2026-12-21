@@ -9,7 +9,7 @@ import pytest
 from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.csnet_home.const import CARD_LANGUAGES, DOMAIN, OTC_HEATING_TYPE_FIX, OTC_HEATING_TYPE_GRADIENT, OTC_HEATING_TYPE_POINTS
 from custom_components.csnet_home.heating_curve import CSNetHomeHeatingCurveSensor, HeatingCurve, curve_circuits, curve_from_options, unique_id

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry, MockEntityPlatform
+from pytest_homeassistant.common import MockConfigEntry, MockEntityPlatform
 
 from custom_components.csnet_home.binary_sensor import (
     BINARY_SENSOR_DESCRIPTIONS,

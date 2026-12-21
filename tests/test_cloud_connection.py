@@ -288,7 +288,7 @@ def test_connection_sensor_stays_available_and_reports_the_problem():
     connection.record_failure(NOON, {"elements": (PROBLEM_TIMEOUT, "TimeoutError")})
     assert sensor.is_on is False
     assert sensor.extra_state_attributes["problem"] == PROBLEM_TIMEOUT
-    assert sensor.device_info["name"] == "System-Controller"
+    assert sensor.device_info.name == "System-Controller"
 
     connection.record_success(NOON, 0.2)
     assert sensor.is_on is True

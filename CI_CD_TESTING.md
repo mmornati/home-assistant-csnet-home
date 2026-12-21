@@ -80,11 +80,11 @@ The CSNet Home integration uses a multi-layered testing approach to ensure compa
 3. **Lint** - Pylint (informational)
 4. **Unit tests** - the full pytest suite against the **latest stable HA**, resolved
    from PyPI on every run (`scripts/ci/ha_versions.py`). HA is installed with
-   `scripts/ci/install_ha.sh`, which pins the exact version, installs the matching
-   `pytest-homeassistant-custom-component`, and fails if pip ends up with a different
-   HA version. While the test harness for a new HA release is not published, the job
-   warns and runs pytest on the newest HA release that has one; the smoke test covers
-   the latest release in the meantime.
+   `scripts/ci/install_ha.sh`, which pins the exact version, installs
+   `pytest-homeassistant` (Home Assistant's own test harness, published with each release
+   and beta under the same version number), and fails if pip ends up with a different HA
+   version. Should the harness be missing, the job warns and runs pytest on the newest HA
+   release that has one; the smoke test covers the latest release in the meantime.
 5. **Security scan** - Bandit (informational)
 
 ---
@@ -97,7 +97,7 @@ The CSNet Home integration uses a multi-layered testing approach to ensure compa
 
 **Purpose**: fast check that every module imports on recent HA releases.
 
-**Matrix**: the newest patch of each of the last 3 monthly HA releases, each with the
+**Matrix**: the newest patch of each of the last 2 monthly HA releases, each with the
 Python version that release requires. Resolved from PyPI on every run, so no manual
 version bumps are needed. `scripts/ci/import_smoke.py` imports every module and fails
 the job on any error (no `continue-on-error`).
@@ -150,9 +150,12 @@ HA versions: [2025.9.0, 2025.10.0, latest]
 **Triggers**: every night at 2 AM UTC, manual dispatch
 
 **What it does**:
-1. **Unit tests on latest stable** - full pytest suite on the newest HA release that has a test harness.
-2. **Import smoke on recent releases** - last 4 monthly releases.
-3. **Import smoke on the next beta** - when PyPI has a pre-release newer than the latest
+1. **Unit tests on latest stable** - full pytest suite on the newest HA release.
+2. **Import smoke on recent releases** - the current monthly release and the one before.
+   In December 2026 these two ran on 71% of the installations that
+   [share their version](https://analytics.home-assistant.io), and each older release adds
+   a few points only.
+3. **Imports and unit tests on the next beta** - when PyPI has a pre-release newer than the latest
    stable (usually about a week before each monthly release). New HA deprecation
    warnings are surfaced as workflow annotations.
 4. **Report + issue** - writes a summary table, and on failure opens (or comments on)
@@ -222,7 +225,7 @@ it has write access.
    fixes the confirmed ones, adds tests and runs them. Its summary starts with
    `Result: FIXED`, `NO_CHANGE` or `NEEDS_HUMAN`.
 2. The workflow formats the code (black, isort) and re-runs the tests itself, on the same
-   HA version: the newest release that has a test harness. The PR names that version.
+   HA version: the newest release. The PR names that version.
 3. A separate job without an LLM checks that only `custom_components/csnet_home/` and
    `tests/` changed (never `manifest.json`), pushes `claude/ha-fix-<issue>-<run>` and
    opens a PR with Claude's summary and the test result. Nothing is merged.
