@@ -9,7 +9,7 @@ Home Assistant does at runtime.
 
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
 from homeassistant.components.water_heater import WaterHeaterEntityFeature
-from pytest_homeassistant_custom_component.common import MockEntityPlatform
+from pytest_homeassistant.common import MockEntityPlatform
 
 from custom_components.csnet_home.const import DOMAIN
 

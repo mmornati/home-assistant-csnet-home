@@ -320,10 +320,10 @@ def test_water_heater_device_info(hass):
     entity = build_water_heater_entity(hass, zone_id=3, room_name="DHW")
     device_info = entity.device_info
 
-    assert device_info["name"] == "Hitachi PAC-DHW"
-    assert device_info["manufacturer"] == "Hitachi"
-    assert "Remote Controller" in device_info["model"]
-    assert device_info["sw_version"] == "1.0.0"
+    assert device_info.name == "Hitachi PAC-DHW"
+    assert device_info.manufacturer == "Hitachi"
+    assert "Remote Controller" in device_info.model
+    assert device_info.sw_version == "1.0.0"
 
 
 def test_swimming_pool_device_info(hass):
@@ -331,10 +331,10 @@ def test_swimming_pool_device_info(hass):
     entity = build_water_heater_entity(hass, zone_id=4, room_name="Pool")
     device_info = entity.device_info
 
-    assert device_info["name"] == "Hitachi PAC-Pool"
-    assert device_info["manufacturer"] == "Hitachi"
-    assert "Remote Controller" in device_info["model"]
-    assert device_info["sw_version"] == "1.0.0"
+    assert device_info.name == "Hitachi PAC-Pool"
+    assert device_info.manufacturer == "Hitachi"
+    assert "Remote Controller" in device_info.model
+    assert device_info.sw_version == "1.0.0"
 
 
 def test_water_heater_follows_coordinator(hass):

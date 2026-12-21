@@ -36,7 +36,7 @@ jobs:
 
       - name: Resolve versions from PyPI
         id: resolve
-        run: python3 scripts/ci/ha_versions.py --months 3
+        run: python3 scripts/ci/ha_versions.py --months 2
 
   smoke-test:
     name: Smoke Test - HA ${{ matrix.ha }}

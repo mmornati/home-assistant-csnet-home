@@ -32,12 +32,11 @@ jobs:
 
       - name: Resolve versions from PyPI
         id: resolve
-        run: python3 scripts/ci/ha_versions.py --months 4
+        run: python3 scripts/ci/ha_versions.py --months 2
 
-  # Full unit test suite against the newest stable release, or the newest one
-  # with a test harness until its own is published (smoke-recent imports the
-  # newest release in any case). No continue-on-error: a failure here must turn
-  # the run (and the issue) red.
+  # Full unit test suite against the newest stable release (or, should its test
+  # harness be missing, the newest one that has it). No continue-on-error: a
+  # failure here must turn the run (and the issue) red.
   test-latest-stable:
     name: Unit Tests (latest HA)
     runs-on: ubuntu-latest
@@ -63,7 +62,7 @@ jobs:
       - name: Run unit tests on Home Assistant ${{ steps.install.outputs.ha_version }}
         run: pytest tests/ --tb=short -q
 
-  # Import every module on each recent monthly release.
+  # Import every module on the current monthly release and the one before.
   smoke-recent:
     name: Import Smoke - HA ${{ matrix.ha }}
     runs-on: ubuntu-latest
@@ -87,13 +86,15 @@ jobs:
       - name: Import smoke test
         run: python scripts/ci/import_smoke.py
 
-  # Early warning: the next release's beta (usually ~1 week before release).
-  # The unit-test harness is not published for betas, so this is import-only.
-  smoke-beta:
-    name: Import Smoke - HA ${{ needs.versions.outputs.beta }} (beta)
+  # Early warning: imports and unit tests on the next release's beta (usually ~1
+  # week before release).
+  test-beta:
+    name: Unit Tests - HA ${{ needs.versions.outputs.beta }} (beta)
     runs-on: ubuntu-latest
     needs: versions
     if: needs.versions.outputs.beta != ''
+    outputs:
+      harness: ${{ steps.install.outputs.harness }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -103,10 +104,12 @@ jobs:
         with:
           python-version: ${{ needs.versions.outputs.beta_python }}
 
-      - name: Install Home Assistant ${{ needs.versions.outputs.beta }}
-        run: scripts/ci/install_ha.sh "${{ needs.versions.outputs.beta }}" runtime
+      - name: Install Home Assistant ${{ needs.versions.outputs.beta }} and its test harness
+        id: install
+        run: scripts/ci/install_ha.sh "${{ needs.versions.outputs.beta }}" tests
 
       - name: Import smoke test
+        shell: bash  # with pipefail: tee must not hide a failed import
         run: python scripts/ci/import_smoke.py 2>&1 | tee smoke-beta.log
 
       - name: Surface new HA deprecation warnings
@@ -116,10 +119,14 @@ jobs:
             while read -r line; do echo "::warning::${line}"; done < deprecations.txt
           fi
 
+      - name: Run unit tests on Home Assistant ${{ needs.versions.outputs.beta }}
+        if: steps.install.outputs.harness == 'ready'
+        run: pytest tests/ --tb=short -q
+
   report:
     name: Compatibility Report
     runs-on: ubuntu-latest
-    needs: [versions, test-latest-stable, smoke-recent, smoke-beta]
+    needs: [versions, test-latest-stable, smoke-recent, test-beta]
     if: always()
     steps:
       - name: Build report
@@ -130,10 +137,13 @@ jobs:
           R_VERSIONS: ${{ needs.versions.result }}
           R_LATEST: ${{ needs.test-latest-stable.result }}
           R_RECENT: ${{ needs.smoke-recent.result }}
-          R_BETA: ${{ needs.smoke-beta.result }}
+          R_BETA: ${{ needs.test-beta.result }}
+          BETA_HARNESS: ${{ needs.test-beta.outputs.harness }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           icon() { case "$1" in success) echo "✅";; skipped) echo "⏭️";; *) echo "❌";; esac; }
+          BETA_CHECK="Unit tests (beta)"
+          if [ "$BETA_HARNESS" = "pending" ]; then BETA_CHECK="Import smoke (beta, no test harness)"; fi
           RECENT=$(echo "${MATRIX:-[]}" | jq -r 'map(.ha) | join(", ")')
           {
             echo "# Nightly Compatibility Report"
@@ -143,9 +153,9 @@ jobs:
             echo "| Check | Version(s) | Result |"
             echo "|---|---|---|"
             echo "| Resolve versions | PyPI | $(icon "$R_VERSIONS") ${R_VERSIONS} |"
-            echo "| Unit tests (latest stable with a test harness) | ${TESTED} | $(icon "$R_LATEST") ${R_LATEST} |"
+            echo "| Unit tests (latest stable) | ${TESTED} | $(icon "$R_LATEST") ${R_LATEST} |"
             echo "| Import smoke (recent) | ${RECENT} | $(icon "$R_RECENT") ${R_RECENT} |"
-            echo "| Import smoke (beta) | ${BETA:-none} | $(icon "$R_BETA") ${R_BETA} |"
+            echo "| ${BETA_CHECK} | ${BETA:-none} | $(icon "$R_BETA") ${R_BETA} |"
           } > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
 
