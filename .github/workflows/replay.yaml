@@ -113,12 +113,14 @@ jobs:
           cache: 'pip'
 
       # The harness pins Home Assistant, pytest-asyncio and pytest-xdist.
+      # habluetooth: see scripts/ci/install_ha.sh.
       - name: Install Home Assistant and its test harness
         env:
           HARNESS: ${{ needs.plan.outputs.harness }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pytest-homeassistant-custom-component==$HARNESS" pytest-asyncio pytest-xdist
+          python -m pip install "pytest-homeassistant-custom-component==$HARNESS" \
+            pytest-asyncio pytest-xdist "habluetooth<10"
           python -c 'from homeassistant.const import __version__; print("Home Assistant", __version__)'
 
       # Not scripts/fetch_samples.py: the catalog it reads is published some time after the
