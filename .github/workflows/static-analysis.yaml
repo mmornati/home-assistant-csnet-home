@@ -1,0 +1,82 @@
+---
+
+name: Static Analysis
+
+# Pylint and the security scan, apart from validate.yaml because they only read the Python code of the
+# integration: GitHub filters paths for a whole workflow, not for one job.
+'on':
+  push:
+    branches:
+      - main
+    paths:
+      - 'custom_components/csnet_home/**/*.py'
+      - 'custom_components/csnet_home/requirements*.txt'
+      - '.pylintrc'
+      - 'setup.cfg'
+      - 'tests/bandit.yaml'
+      - '.github/workflows/static-analysis.yaml'
+  pull_request:
+    paths:
+      - 'custom_components/csnet_home/**/*.py'
+      - 'custom_components/csnet_home/requirements*.txt'
+      - '.pylintrc'
+      - 'setup.cfg'
+      - 'tests/bandit.yaml'
+      - '.github/workflows/static-analysis.yaml'
+  # New vulnerabilities and new Pylint releases come without any change here.
+  schedule:
+    - cron: '20 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint with Pylint
+    runs-on: "ubuntu-latest"
+    steps:
+      - name: Checkout
+        uses: "actions/checkout@v7"
+
+      - name: Setup Python
+        uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
+
+      - name: Run Pylint
+        run: pylint custom_components/csnet_home
+        continue-on-error: true
+
+  security:
+    name: Security Scan
+    runs-on: "ubuntu-latest"
+    steps:
+      - name: Checkout
+        uses: "actions/checkout@v7"
+
+      - name: Setup Python
+        uses: "actions/setup-python@v7"
+        with:
+          python-version: "3.14"  # Home Assistant, in requirements-dev.txt, needs it
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r custom_components/csnet_home/requirements-dev.txt
+          python3 -m pip install bandit safety
+
+      - name: Run Bandit security scan
+        run: bandit -r custom_components/csnet_home -c tests/bandit.yaml
+        continue-on-error: true
+
+      - name: Check dependencies for vulnerabilities
+        run: safety check --json || true
+        continue-on-error: true
