@@ -722,7 +722,7 @@
         },
         "meter_loop": {
             "title": "El contador eléctrico de los ajustes no mide nada",
-            "description": "Los ajustes de CSNet Home usan {sensors} para la electricidad de la bomba de calor. Ese valor procede de CSNet Home, o de un ayudante basado en uno de sus sensores, así que la integración leería sus propias cifras: la potencia se queda congelada, y la electricidad y los COP son erróneos.\n\nCSNet Home lo ignora: usa el resto de los ajustes del contador si los hay, o si no su propia estimación. Los sensores de COP *(medido)* solo existen con un contador real.\n\nPara quitar este mensaje, abra **Reconfigurar** en el menú de la integración y elija un contador real o vacíe el campo."
+            "description": "Los ajustes de CSNet Home usan {sensors} para la electricidad de la bomba de calor. Ese valor procede de CSNet Home, o de un ayudante basado en uno de sus sensores, así que la integración leería sus propias cifras: la potencia se queda congelada, y la electricidad y los COP son erróneos.\n\nCSNet Home lo ignora: si lo ignorado es el contador eléctrico, la estimación se usa para la energía y la potencia, aunque haya un sensor de potencia real al lado. Si solo se ignora el sensor de potencia, el contador eléctrico se sigue usando. Los sensores de COP *(medido)* solo existen con un contador real.\n\nPara quitar este mensaje, abra **Reconfigurar** en el menú de la integración y elija un contador real o vacíe el campo."
         }
     }
 }

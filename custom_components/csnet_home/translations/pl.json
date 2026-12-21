@@ -722,7 +722,7 @@
         },
         "meter_loop": {
             "title": "Licznik energii w ustawieniach niczego nie mierzy",
-            "description": "Ustawienia CSNet Home używają {sensors} do pomiaru energii pompy ciepła. Ta wartość pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników, więc integracja odczytywałaby własne dane: moc pozostaje zamrożona, a energia i COP są błędne.\n\nCSNet Home go ignoruje: używa pozostałych ustawień licznika, jeśli istnieją, a w przeciwnym razie własnego szacunku. Czujniki COP *(zmierzony)* istnieją tylko z prawdziwym licznikiem.\n\nAby usunąć ten komunikat, otwórz **Skonfiguruj ponownie** w menu integracji i wybierz prawdziwy licznik lub wyczyść pole."
+            "description": "Ustawienia CSNet Home używają {sensors} do pomiaru energii pompy ciepła. Ta wartość pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników, więc integracja odczytywałaby własne dane: moc pozostaje zamrożona, a energia i COP są błędne.\n\nCSNet Home go ignoruje: jeśli pomijany jest sam licznik energii, szacunek służy zarówno do energii, jak i mocy, nawet gdy obok wybrano prawdziwy czujnik mocy. Jeśli pomijany jest tylko czujnik mocy, licznik energii jest nadal używany. Czujniki COP *(zmierzony)* istnieją tylko z prawdziwym licznikiem.\n\nAby usunąć ten komunikat, otwórz **Skonfiguruj ponownie** w menu integracji i wybierz prawdziwy licznik lub wyczyść pole."
         }
     }
 }

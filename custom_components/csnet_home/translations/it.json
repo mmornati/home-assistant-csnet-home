@@ -722,7 +722,7 @@
         },
         "meter_loop": {
             "title": "Il contatore elettrico delle impostazioni non misura nulla",
-            "description": "Le impostazioni di CSNet Home usano {sensors} per l'elettricità della pompa di calore. Questo valore proviene da CSNet Home, o da un helper basato su uno dei suoi sensori, quindi l'integrazione rileggerebbe i propri valori: la potenza resta bloccata, e l'elettricità e i COP sono sbagliati.\n\nCSNet Home lo ignora: usa il resto delle impostazioni del contatore, se presenti, altrimenti la propria stima. I sensori COP *(misurato)* esistono solo con un contatore reale.\n\nPer rimuovere questo messaggio, apri **Riconfigura** nel menu dell'integrazione e scegli un contatore reale o svuota il campo."
+            "description": "Le impostazioni di CSNet Home usano {sensors} per l'elettricità della pompa di calore. Questo valore proviene da CSNet Home, o da un helper basato su uno dei suoi sensori, quindi l'integrazione rileggerebbe i propri valori: la potenza resta bloccata, e l'elettricità e i COP sono sbagliati.\n\nCSNet Home lo ignora: se a essere ignorato è il contatore elettrico, la stima vale per l'energia e per la potenza, anche con un sensore di potenza reale accanto. Se è ignorato solo il sensore di potenza, il contatore elettrico resta in uso. I sensori COP *(misurato)* esistono solo con un contatore reale.\n\nPer rimuovere questo messaggio, apri **Riconfigura** nel menu dell'integrazione e scegli un contatore reale o svuota il campo."
         }
     }
 }

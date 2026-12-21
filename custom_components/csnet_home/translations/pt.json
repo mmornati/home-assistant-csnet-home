@@ -722,7 +722,7 @@
         },
         "meter_loop": {
             "title": "O contador de eletricidade das definições não mede nada",
-            "description": "As definições do CSNet Home usam {sensors} para a eletricidade da bomba de calor. Esse valor vem do próprio CSNet Home, ou de um auxiliar baseado num dos seus sensores, pelo que a integração leria os seus próprios valores: a potência fica congelada, e a eletricidade e os COP ficam errados.\n\nO CSNet Home ignora-o: usa o resto das definições do contador, se existirem, ou então a sua própria estimativa. Os sensores de COP *(medido)* só existem com um contador real.\n\nPara remover esta mensagem, abra **Reconfigurar** no menu da integração e escolha um contador real ou esvazie o campo."
+            "description": "As definições do CSNet Home usam {sensors} para a eletricidade da bomba de calor. Esse valor vem do próprio CSNet Home, ou de um auxiliar baseado num dos seus sensores, pelo que a integração leria os seus próprios valores: a potência fica congelada, e a eletricidade e os COP ficam errados.\n\nO CSNet Home ignora-o: se for o próprio contador de eletricidade a ser ignorado, a estimativa serve para a energia e para a potência, mesmo com um sensor de potência real ao lado. Se só o sensor de potência for ignorado, o contador de eletricidade continua a ser usado. Os sensores de COP *(medido)* só existem com um contador real.\n\nPara remover esta mensagem, abra **Reconfigurar** no menu da integração e escolha um contador real ou esvazie o campo."
         }
     }
 }

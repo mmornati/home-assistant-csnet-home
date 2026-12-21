@@ -722,7 +722,7 @@
         },
         "meter_loop": {
             "title": "The electricity meter in the settings measures nothing",
-            "description": "The settings of CSNet Home use {sensors} for the heat pump's electricity. That comes from CSNet Home itself, or from a helper built on one of its sensors, so the integration would read back its own figures: the power stays frozen, and the electricity and the COPs are wrong.\n\nCSNet Home ignores it: it uses the rest of the meter settings if there is any, or else its own estimate. The *(metered)* COP sensors only exist with a real meter.\n\nTo remove this message, open **Reconfigure** in the integration's menu, then choose a real meter or empty the field."
+            "description": "The settings of CSNet Home use {sensors} for the heat pump's electricity. That comes from CSNet Home itself, or from a helper built on one of its sensors, so the integration would read back its own figures: the power stays frozen, and the electricity and the COPs are wrong.\n\nCSNet Home ignores it: when the electricity meter itself is ignored, the estimate is used for both the energy and the power, even with a real power sensor beside it. When only the power sensor is ignored, the electricity meter stays in use. The *(metered)* COP sensors only exist with a real meter.\n\nTo remove this message, open **Reconfigure** in the integration's menu, then choose a real meter or empty the field."
         }
     }
 }
