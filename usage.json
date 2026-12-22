@@ -1,6 +1,6 @@
 {
  "source": "https://analytics.home-assistant.io/custom_integrations.json",
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "total": 68,
  "versions": {
   "2.27.0": 24,
@@ -63,6 +63,10 @@
   },
   {
    "date": "2026-12-21",
+   "total": 68
+  },
+  {
+   "date": "2026-12-22",
    "total": 68
   }
  ]
