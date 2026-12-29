@@ -197,10 +197,15 @@ async def test_unit_sensor_is_added_when_its_value_arrives_on_a_later_poll(hass,
         unit = _unit(LIVE | {"ouCode": 8, "primaryFlowR290": flow})
         return {"sensors": [], "common_data": {"installation_devices": {"data": [{"indoors": [unit]}]}}}
 
+    async def first_poll(coordinator):
+        # the unit's status is known from the start, as a poll leaves it
+        coordinator._device_data = data(-1)
+        return coordinator._device_data
+
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_USERNAME: "user", CONF_PASSWORD: "pass"})
     entry.add_to_hass(hass)
     with (
-        patch("custom_components.csnet_home.coordinator.CSNetHomeCoordinator._async_update_data", AsyncMock(return_value=data(-1))),
+        patch("custom_components.csnet_home.coordinator.CSNetHomeCoordinator._async_update_data", first_poll),
         patch("custom_components.csnet_home.CSNetHomeAPI.close", AsyncMock()),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)

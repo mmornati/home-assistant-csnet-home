@@ -51,7 +51,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 coordinator,
                 entry,
                 sensor_data=sensor_data,
-                common_data=coordinator.get_common_data()["device_status"][sensor_data["device_id"]],
+                common_data=coordinator.get_common_data()["device_status"].get(sensor_data["device_id"], {}),
             )
             for sensor_data in coordinator.get_sensors_data()
             if sensor_data.get("zone_id") not in [3, 4]  # Skip water heater (3) and swimming pool (4)
