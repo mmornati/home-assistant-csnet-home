@@ -722,7 +722,7 @@ data:
 |-------|----------|-------------|
 | `alarm_id` | Yes | Installation alarm ID, as an integer or a template that renders to one |
 
-To find alarm IDs, check the **Alarm History** sensor's attributes (`recent_alarms` list contains the `id` field). After a successful deletion the integration refreshes its data. Errors (invalid ID, no active session) are written to the Home Assistant log; the service call itself does not fail.
+To find alarm IDs, check the **Alarm History** sensor's attributes (`recent_alarms` list contains the `id` field). After a successful deletion the integration refreshes its data. The call fails with a message when the ID is not valid or when CSNet Manager does not confirm the deletion.
 
 Only administrators can call this service. Automations can too, since they run without a user; a dashboard button pressed by a user who is not an administrator is refused.
 

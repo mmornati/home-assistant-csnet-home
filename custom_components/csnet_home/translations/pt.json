@@ -724,5 +724,28 @@
             "title": "As definições do contador de eletricidade usam os próprios valores do CSNet Home",
             "description": "As definições do CSNet Home usam {sensors} para a eletricidade da bomba de calor. Esse valor vem do próprio CSNet Home, ou de um auxiliar baseado num dos seus sensores, pelo que a integração leria os seus próprios valores: a potência fica congelada, e a eletricidade e os COP ficam errados.\n\nO CSNet Home ignora-o: se for o próprio contador de eletricidade a ser ignorado, a estimativa serve para a energia e para a potência, mesmo com um sensor de potência real ao lado. Se só o sensor de potência for ignorado, o contador de eletricidade continua a ser usado. Os sensores de COP *(medido)* só existem com um contador real.\n\nPara remover esta mensagem, abra **Reconfigurar** no menu da integração e escolha um contador real ou esvazie o campo."
         }
+    },
+    "exceptions": {
+        "order_not_confirmed": {
+            "message": "O CSNet Manager não confirmou esta ordem. Verifique o que a unidade está a fazer antes de tentar novamente; o registo do Home Assistant indica o motivo."
+        },
+        "water_temperature_not_fixed": {
+            "message": "A temperatura da água do circuito {circuit} não está definida para um valor fixo na unidade, por isso não pode ser alterada aqui. A ordem não foi enviada."
+        },
+        "fan_speed_not_available": {
+            "message": "A unidade não permite alterar a velocidade do ventilador do circuito {circuit} no modo atual. A ordem não foi enviada."
+        },
+        "silent_mode_not_available": {
+            "message": "Esta unidade não indica um modo silencioso. A ordem não foi enviada."
+        },
+        "unit_not_known": {
+            "message": "O CSNet Manager não indicou de que unidade se trata. A ordem não foi enviada."
+        },
+        "alarm_id_not_valid": {
+            "message": "\"{alarm_id}\" não é um ID de alarme válido: tem de ser um número inteiro."
+        },
+        "installation_not_known": {
+            "message": "O CSNet Manager ainda não indicou a instalação. O alarme não foi eliminado."
+        }
     }
 }

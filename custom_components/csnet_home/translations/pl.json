@@ -724,5 +724,28 @@
             "title": "Ustawienia licznika energii używają własnych danych CSNet Home",
             "description": "Ustawienia CSNet Home używają {sensors} do pomiaru energii pompy ciepła. Ta wartość pochodzi z CSNet Home lub z pomocnika opartego na jednym z jego czujników, więc integracja odczytywałaby własne dane: moc pozostaje zamrożona, a energia i COP są błędne.\n\nCSNet Home go ignoruje: jeśli pomijany jest sam licznik energii, szacunek służy zarówno do energii, jak i mocy, nawet gdy obok wybrano prawdziwy czujnik mocy. Jeśli pomijany jest tylko czujnik mocy, licznik energii jest nadal używany. Czujniki COP *(zmierzony)* istnieją tylko z prawdziwym licznikiem.\n\nAby usunąć ten komunikat, otwórz **Skonfiguruj ponownie** w menu integracji i wybierz prawdziwy licznik lub wyczyść pole."
         }
+    },
+    "exceptions": {
+        "order_not_confirmed": {
+            "message": "CSNet Manager nie potwierdził tego polecenia. Sprawdź, co robi urządzenie, zanim spróbujesz ponownie; przyczynę podaje dziennik Home Assistant."
+        },
+        "water_temperature_not_fixed": {
+            "message": "Temperatura wody obiegu {circuit} nie jest ustawiona w urządzeniu na stałą wartość, więc nie można jej tu zmienić. Polecenie nie zostało wysłane."
+        },
+        "fan_speed_not_available": {
+            "message": "Urządzenie nie pozwala zmienić prędkości wentylatora obiegu {circuit} w bieżącym trybie. Polecenie nie zostało wysłane."
+        },
+        "silent_mode_not_available": {
+            "message": "To urządzenie nie zgłasza trybu cichego. Polecenie nie zostało wysłane."
+        },
+        "unit_not_known": {
+            "message": "CSNet Manager nie podał, którego urządzenia to dotyczy. Polecenie nie zostało wysłane."
+        },
+        "alarm_id_not_valid": {
+            "message": "„{alarm_id}” nie jest prawidłowym identyfikatorem alarmu: musi to być liczba całkowita."
+        },
+        "installation_not_known": {
+            "message": "CSNet Manager nie podał jeszcze instalacji. Alarm nie został usunięty."
+        }
     }
 }

@@ -724,5 +724,28 @@
             "title": "De instellingen van de elektriciteitsmeter gebruiken de eigen cijfers van CSNet Home",
             "description": "De instellingen van CSNet Home gebruiken {sensors} voor de elektriciteit van de warmtepomp. Die waarde komt van CSNet Home zelf, of van een helper die op een van zijn sensoren is gebouwd. De integratie zou dus haar eigen cijfers teruglezen: het vermogen blijft bevroren, en de elektriciteit en de COP's kloppen niet.\n\nCSNet Home negeert hem: wordt de elektriciteitsmeter zelf genegeerd, dan geldt de schatting voor de energie en het vermogen, ook met een echte vermogenssensor ernaast. Wordt alleen de vermogenssensor genegeerd, dan blijft de elektriciteitsmeter in gebruik. De COP-sensoren met *(gemeten)* bestaan alleen met een echte meter.\n\nOm dit bericht te verwijderen, opent u **Opnieuw configureren** in het menu van de integratie en kiest u een echte meter, of maakt u het veld leeg."
         }
+    },
+    "exceptions": {
+        "order_not_confirmed": {
+            "message": "CSNet Manager heeft deze opdracht niet bevestigd. Controleer wat de unit doet voordat u het opnieuw probeert; het logboek van Home Assistant vermeldt de reden."
+        },
+        "water_temperature_not_fixed": {
+            "message": "De watertemperatuur van circuit {circuit} is op de unit niet op een vaste waarde ingesteld en kan hier niet worden gewijzigd. De opdracht is niet verzonden."
+        },
+        "fan_speed_not_available": {
+            "message": "De unit staat in de huidige modus niet toe dat de ventilatorsnelheid van circuit {circuit} wordt gewijzigd. De opdracht is niet verzonden."
+        },
+        "silent_mode_not_available": {
+            "message": "Deze unit meldt geen stille modus. De opdracht is niet verzonden."
+        },
+        "unit_not_known": {
+            "message": "CSNet Manager heeft niet aangegeven om welke unit het gaat. De opdracht is niet verzonden."
+        },
+        "alarm_id_not_valid": {
+            "message": "\"{alarm_id}\" is geen geldig alarm-ID: het moet een geheel getal zijn."
+        },
+        "installation_not_known": {
+            "message": "CSNet Manager heeft de installatie nog niet doorgegeven. Het alarm is niet verwijderd."
+        }
     }
 }

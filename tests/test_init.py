@@ -6,7 +6,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import ServiceRegistry
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -133,7 +133,8 @@ async def test_delete_alarm_service_uses_the_loaded_entry(hass):
     api.installation_id = 4242
     with patch.object(api, "async_delete_alarm", AsyncMock(return_value=True)) as delete_alarm:
         # not loaded yet: the service must not touch an entry that is not running
-        await hass.services.async_call(DOMAIN, "delete_alarm", {"alarm_id": "17"}, blocking=True)
+        with pytest.raises(ServiceValidationError, match="not loaded"):
+            await hass.services.async_call(DOMAIN, "delete_alarm", {"alarm_id": "17"}, blocking=True)
         delete_alarm.assert_not_awaited()
 
         entry.mock_state(hass, ConfigEntryState.LOADED)
@@ -171,8 +172,9 @@ async def test_real_coordinator_through_setup_reload_and_unload(hass, enable_cus
 
         assert await hass.config_entries.async_unload(entry.entry_id)
         assert close.await_count == 2
-        # with nothing loaded the service finds no entry and does not raise
-        await hass.services.async_call(DOMAIN, "delete_alarm", {"alarm_id": 1}, blocking=True)
+        # with nothing loaded the service finds no entry and says so
+        with pytest.raises(ServiceValidationError, match="not loaded"):
+            await hass.services.async_call(DOMAIN, "delete_alarm", {"alarm_id": 1}, blocking=True)
 
 
 async def test_failed_platform_setup_closes_the_session(hass):

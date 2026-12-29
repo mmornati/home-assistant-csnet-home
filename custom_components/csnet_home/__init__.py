@@ -39,7 +39,7 @@ from custom_components.csnet_home.cop_history import BACKUP_STORAGE_VERSION, bac
 from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, async_restore_lovelace_resource, meter_power_for
 from custom_components.csnet_home.energy_meter import METER_LOOP_ISSUE_PREFIX, async_update_meter_loop_issue, usable_meter
 from custom_components.csnet_home.heat_calibration import HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key
-from custom_components.csnet_home.helpers import extract_indoor_data
+from custom_components.csnet_home.helpers import ensure_order_accepted, extract_indoor_data, order_not_possible
 from custom_components.csnet_home.migration import async_migrate_zone_identifiers
 from custom_components.csnet_home.power_calibration import POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key
 from custom_components.csnet_home.sample_recorder import SHARE_URL, SampleRecorder, sample_header, sample_path
@@ -151,16 +151,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
 
         # Convert to int if it's a string (handles both direct ID and templates)
         if alarm_id_input is None:
-            _LOGGER.error("alarm_id is required")
-            return
+            raise order_not_possible("alarm_id_not_valid", alarm_id="")
         try:
             alarm_id = int(alarm_id_input)
-        except (ValueError, TypeError):
-            _LOGGER.error("Invalid alarm_id: %s", alarm_id_input)
-            return
+        except (ValueError, TypeError) as err:
+            raise order_not_possible("alarm_id_not_valid", alarm_id=str(alarm_id_input)) from err
 
+        _loaded_entry(hass)  # says so when there is none
         # Iterate over all configured entries to find the API
         # In most cases there's only one
+        asked = False
         for loaded_entry in hass.config_entries.async_entries(DOMAIN):
             if loaded_entry.state is not ConfigEntryState.LOADED:
                 continue
@@ -173,6 +173,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
                     alarm_id,
                     api_instance.installation_id,
                 )
+                asked = True
                 success = await api_instance.async_delete_alarm(api_instance.installation_id, alarm_id)
                 if success:
                     _LOGGER.info("Successfully deleted alarm %s", alarm_id)
@@ -181,10 +182,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
                     await coordinator_instance.async_request_refresh()
                     return
 
-        _LOGGER.error(
-            "Could not delete alarm %s: No active session or installation ID found",
-            alarm_id,
-        )
+        if not asked:
+            raise order_not_possible("installation_not_known")
+        ensure_order_accepted(False)
 
     # One service for all entries: it looks the entries up when it is called.
     # For administrators only: they delete data at CSNet and write files.
