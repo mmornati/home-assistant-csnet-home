@@ -2,7 +2,7 @@
 
 ## Overview
 
-The CSNet Home integration monitors your heat pump's compressor and outdoor unit through a dedicated device with 28 sensors (17 for the primary cycle, 11 for the secondary cycle). They let you track the real-time performance and health of the refrigerant cycle.
+The CSNet Home integration monitors your heat pump's compressor and outdoor unit through a dedicated device with up to 28 sensors (17 for the primary cycle, 11 for the secondary cycle). Only the ones your unit has are created: most units have no second cycle, and some have no suction pressure sensor. They let you track the real-time performance and health of the refrigerant cycle.
 
 The sensors are created when the CSNet installation devices data is available, and read the `heatingStatus` (primary cycle) and `secondCycle` (secondary cycle) blocks of the first indoor unit.
 
@@ -93,7 +93,7 @@ Monitor your heat pump by tracking:
 - **Discharge Temperature** - should stay within the manufacturer's operating range
 - **Compressor Current** - electrical load of the compressor
 
-For estimated power, energy and COP, use the calculated sensors described in [Energy and Performance Sensors](wiki/Sensors-Reference.md#energy-and-performance-sensors). Instant Consumption is derived from these compressor readings.
+For estimated power, energy and COP, use the calculated sensors described in [Energy and Performance Sensors](wiki/Sensors-Reference.md#energy-and-performance-sensors). Without an electricity meter, Electricity power (Instant Consumption on older installations) is derived from these compressor readings.
 
 ### Diagnostic Use
 
@@ -139,12 +139,31 @@ automation:
 
 The **System Status Flags** sensor provides decoded attributes:
 
-- `cascade_slave`: bit `0x1000`
-- `fan_coil_mode`: bit `0x2000`
-- `c1_thermostat`: bit `0x40`
-- `c2_thermostat`: bit `0x80`
-- `raw_value`: decimal value of the flags
-- `hex_value`: hexadecimal representation
+- `raw_value`: `systemStatus2Flags` as sent, in decimal
+- `hex_value`: the same in hexadecimal
+
+What is running, from `systemStatus2Flags`:
+
+| Attribute | Bit |
+|-----------|-----|
+| `water_pump_1`, `water_pump_2`, `water_pump_3` | 2, 3, 4 |
+| `compressor_on` | 5 |
+| `boiler_on` | 6 |
+| `dhw_heater_on` | 7 |
+| `space_heater_on` | 8 |
+| `smart_function_input` | 9 |
+| `forced_off` | 10 |
+| `dhw_recirculation` | 11 |
+| `c1_demand`, `c2_demand` | 13, 14 |
+
+The same flags have their own binary sensors: see [What the Unit Runs Now](wiki/Sensors-Reference.md#what-the-unit-runs-now).
+
+How the system is configured, from another field, `systemConfigBits`:
+
+- `cascade_slave`: `0x1000`
+- `fan_coil_mode`: `0x2000`
+- `c1_thermostat`: `0x40`
+- `c2_thermostat`: `0x80`
 
 ## Data Availability
 
@@ -154,7 +173,7 @@ Primary cycle sensors are populated from `heatingStatus`. Some values only chang
 
 ### Secondary Cycle
 
-Secondary cycle sensors only show values when the unit reports a `secondCycle` block. If they show `Unknown`, your system most likely has no secondary cycle, or it is inactive.
+Secondary cycle sensors are created only on a Yutaki S80, the model with a second (R134a) cycle, or when the unit reports a real second-cycle pressure (anything but `127`). The entities older versions created on other units are removed.
 
 ## Technical Notes
 
@@ -174,6 +193,7 @@ Some sensors treat specific raw values as "not available" and report no value in
 | Expansion Valve Opening (EVO) | `255`, `-1` |
 | Outdoor Fan RPM | `-1` |
 | Outdoor Unit PCB Software | `-1` |
+| Suction Pressure / Suction Pressure Correction | `128` when constant: no suction pressure sensor, the entities are not created |
 | Secondary Discharge / Suction Pressure | `127` |
 | Secondary Expansion Valve | `255` |
 
@@ -185,10 +205,9 @@ Some sensors treat specific raw values as "not available" and report no value in
 - Check that the System Controller sensors are reporting (same data source)
 - Some sensors only change when the system is actively heating/cooling
 
-### Secondary Cycle Sensors Not Populating
+### No Secondary Cycle Sensors
 
-- This is normal if your system doesn't have a second refrigerant cycle
-- You can disable these sensors in Home Assistant if not applicable
+- This is normal: only units with a second refrigerant cycle, such as the Yutaki S80, get them
 
 ### Pressure Values Seem Wrong
 

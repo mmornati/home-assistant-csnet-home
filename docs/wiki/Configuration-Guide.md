@@ -36,6 +36,8 @@ You'll see a configuration dialog with the following fields:
 | **Card language** | Language of the dashboard cards | Automatic |
 | **Maximum Temperature Override** | Optional maximum temperature (8-80°C) | empty (device limits) |
 | **Fan Coil Control Model** | `standard` or `legacy` fan speed mapping | `standard` |
+| **Enable DHW boost** | Offer the hot water boost even when the unit says it has none | off |
+| **Outdoor Unit Power Supply** | `auto`, `single_phase` or `three_phase`, for the electricity estimate | `auto` |
 | **Enable Alarm Notifications** | Create persistent notifications for new alarms | enabled |
 | **Filtered Alarm Codes** | Comma-separated alarm codes that never create a notification | `-1` |
 | **Electricity meter of the heat pump** | Any energy sensor (kWh) that measures the heat pump, for the electricity sensors and the COPs | empty (estimate) |
@@ -65,7 +67,7 @@ You'll see a configuration dialog with the following fields:
 
 - How often the integration polls CSNet Manager (in seconds)
 - **Default and minimum**: 60 seconds. The form refuses lower values, and an entry saved earlier with a lower value is polled every 60 seconds
-- Each poll makes 3 requests to csnetmanager.com (elements, installation devices, installation alarms)
+- Each poll makes 2 requests to csnetmanager.com (elements, installation devices). The installation alarms are read every 5 minutes and the energy records every 15 minutes, whatever the interval
 
 !!! note "Why there is a 60-second floor"
     CSNet Manager is a service Hitachi provides for its own app, without any official API, and every Home Assistant instance polling it adds load. Faster polling makes no difference to a heating system that changes over minutes. When sign-in fails, the integration also waits longer and longer between attempts (see [Known limitations](How-It-Works.md#known-limitations)).
@@ -74,7 +76,6 @@ You'll see a configuration dialog with the following fields:
 - Language of the CSNet Manager translations used for alarm messages, origins and check points, and of the service manual pages linked for an alarm (English pages for Polish, Dutch and Portuguese)
 - **Options**: `en` (English), `fr` (French), `es` (Spanish), `pl` (Polish), `de` (German), `it` (Italian), `nl` (Dutch), `pt` (Portuguese)
 - **Default**: `en`
-- The reconfigure form currently offers only `en` and `fr`
 
 **Card language** (Optional)
 - Language of the [dashboard cards](Dashboard-Cards.md)
@@ -98,6 +99,14 @@ You'll see a configuration dialog with the following fields:
 - `legacy`: forces fan coil mode on every climate entity, with fan modes `low`, `medium`, `high`, `auto`, and skips the per-circuit fan availability check
 - Choose `legacy` only if fan speeds are mislabelled or missing with `standard`. See [Fan Speed Control](Advanced-Features.md#fan-speed-control-fan-coil-systems)
 
+**Enable DHW boost** (Optional)
+- The water heater offers the `performance` mode only where the unit reports a hot water boost. Some units report none although their boost works: turn this on to offer it anyway
+- **Default**: off. See [Water Heater Control](Water-Heater-Control.md)
+
+**Outdoor Unit Power Supply** (Optional)
+- Used only to estimate the electricity, and the COPs that depend on it, when no electricity meter is chosen
+- `auto` (default) takes 8 and 10 HP units as three phase and the others as single phase. Choose `single_phase` or `three_phase` if yours differs
+
 **Enable Alarm Notifications** (Optional)
 - When enabled (default), the integration creates a Home Assistant persistent notification when a zone reports a new alarm code, and for each active installation alarm
 - Each notification says what the alarm means, in the **Language** above, where it comes from, what to check, and links the Hitachi service manual page for the code ([Alarm Codes](Alarm-Codes.md))
@@ -107,7 +116,7 @@ You'll see a configuration dialog with the following fields:
 - Comma-separated list of integer alarm codes that never create a notification, for example `-1,42`
 - **Default**: `-1` (communication errors, which tend to appear and clear on their own)
 - Leave empty to be notified of every alarm
-- If any entry is not an integer, the whole list is ignored (a warning is logged) and every alarm is notified
+- The form refuses an entry that is not an integer
 - Filtering only affects notifications: the alarm still appears in the alarm sensors
 
 See [Alarm Notifications](Advanced-Features.md#built-in-alarm-notifications) for details.
@@ -165,6 +174,8 @@ After configuration, the integration automatically creates entities based on you
 !!! note "Entity IDs are patterns"
     Home Assistant derives entity IDs from entity names, which come from the device and room names in CSNet Manager. `{device}` below is the CSNet device name (often `Remote`), `{zone}` the zone/room name. Examples elsewhere in this documentation, such as `climate.remote_living_room` or `water_heater.remote_dhw`, are placeholders for your own IDs.
 
+    **Recent Home Assistant versions put the device name first.** On an integration added with Home Assistant 2026.11 or 2026.12, a zone "Living Room" of the device "Remote" gives `climate.remote_living_room_living_room`, `sensor.remote_living_room_remote_living_room_current_temperature` and `sensor.remote_living_room_remote_wifi_signal`. Entities created earlier keep the shorter IDs shown on this page. Copy the ID from **Settings → Devices & Services → Entities**.
+
 ### Devices
 
 One device is created for **each zone** reported by CSNet Manager (air zones, water circuits, DHW, swimming pool):
@@ -179,8 +190,8 @@ Additional devices group installation-wide entities: **System-Controller**, **Co
 
 | Zone type (CSNet zone id) | Main entity | Entity ID pattern |
 |---------------------------|-------------|-------------------|
-| C1/C2 air circuit (1, 2) | Climate | `climate.{zone}` |
-| C1/C2 water circuit (5, 6) | Climate | `climate.{zone}` |
+| C1/C2 circuit controlled on the room temperature (1, 2) | Climate | `climate.{zone}` |
+| C1/C2 circuit controlled on the water temperature (5, 6) | Climate | `climate.{zone}` |
 | DHW (3) | Water heater | `water_heater.{zone}` |
 | Swimming pool (4) | Water heater | `water_heater.{zone}` |
 
@@ -189,7 +200,7 @@ Every zone, whatever its type, also gets these sensors:
 - **Current / Setting Temperature**: `sensor.{device}_{zone}_current_temperature`, `sensor.{device}_{zone}_setting_temperature`
 - **Status**: `sensor.{device}_{zone}_mode`, `_on_off`, `_doingboost`, `_unit_type`
 - **Alarms**: `sensor.{device}_{zone}_alarm_code`, `_alarm_active`, `_alarm_message`, `_alarm_code_formatted`, `_alarm_origin`
-- **Device sensors**: `sensor.{device}_wifi_signal`, `sensor.{device}_connectivity`, `sensor.{device}_last_communication` (one set per zone, so duplicates get `_2`, `_3` suffixes)
+- **Device sensors**: `sensor.{device}_wifi_signal`, `sensor.{device}_connectivity`, `sensor.{device}_last_communication` (one set per zone: duplicates get `_2`, `_3` suffixes, or the name of their zone's device on recent Home Assistant versions)
 
 ### Number Entities (If applicable)
 
@@ -224,6 +235,12 @@ Additional sensors for overall system monitoring:
 - `sensor.system_controller_lcd_software_version`
 - `sensor.system_controller_central_config`
 
+#### What the Unit Runs Now
+- `binary_sensor.system_controller_compressor`, `..._water_pump_1` to `_3`, `..._circuit_1_demand`, `..._circuit_2_demand`, and the hot water ones with a tank; see [What the Unit Runs Now](Sensors-Reference.md#what-the-unit-runs-now)
+
+#### Monitoring Sensors
+- `binary_sensor.system_controller_water_pressure_low`, `..._short_cycling` and others; see [Monitoring Sensors](Sensors-Reference.md#monitoring-sensors)
+
 #### Configuration Sensors
 - `sensor.system_controller_fan_coil_compatible`
 - `sensor.system_controller_c1_thermostat_present`
@@ -246,13 +263,13 @@ Named by what they are, the period and the source: *(metered)* with an electrici
 Installations from before keep their entity IDs (for example `sensor.system_controller_instant_consumption`); only the names shown change. See [Energy and Performance Sensors](Sensors-Reference.md#energy-and-performance-sensors).
 
 #### Compressor / Outdoor Unit Sensors
-- 28 sensors such as `sensor.compressor_outdoor_unit_compressor_frequency`; see [Compressor Sensors](../COMPRESSOR_SENSORS.md)
+- Up to 28 sensors, those your unit has, such as `sensor.compressor_outdoor_unit_compressor_frequency`; see [Compressor Sensors](../COMPRESSOR_SENSORS.md)
 
 #### Alarm Sensors
-- `sensor.alarm_history` - Recent alarm history
-- `sensor.total_alarms` - Number of zones in alarm
-- `sensor.active_alarms` - Zones in alarm, listed in attributes
-- `sensor.alarms_by_origin` - Alarms grouped by origin
+- `sensor.installation_alarms_alarm_history` - Recent alarm history
+- `sensor.alarm_statistics_total_alarms` - Number of zones in alarm
+- `sensor.alarm_statistics_active_alarms` - Zones in alarm, listed in attributes
+- `sensor.alarm_statistics_alarms_by_origin` - Alarms grouped by origin
 
 See [Sensors Reference](Sensors-Reference.md) for details on every sensor.
 
@@ -349,7 +366,11 @@ group:
 
 ### Adjusting Scan Interval, Language and Other Options
 
-All settings, including credentials, are changed through the **reconfigure** flow. See [Reconfiguring](#reconfiguring). The **Configure** button holds the heating curve values, which CSNet does not report (see [Heating Curve Values](Advanced-Features.md#heating-curve-values-water-law)), and the recalculation of past COPs (see [Recalculating past COPs](Sensors-Reference.md#recalculating-past-cops)).
+All settings, including credentials, are changed through the **reconfigure** flow. See [Reconfiguring](#reconfiguring). The **Configure** button opens a menu with the rest:
+
+- **Heating curves**: the curve values, which CSNet does not report (see [Heating Curve Values](Advanced-Features.md#heating-curve-values-water-law))
+- **Heat pump monitoring**: the thresholds of the monitoring sensors (see [Monitoring Sensors](Sensors-Reference.md#monitoring-sensors))
+- **Recalculate past COPs**, and **Put back the COPs as they were before the recalculation** once you have done one (see [Recalculating past COPs](Sensors-Reference.md#recalculating-past-cops))
 
 **Scan interval recommendations**:
 - **Normal use**: 60-120 seconds

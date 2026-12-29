@@ -283,7 +283,8 @@ Check current fan speeds:
 
 | System Type | Control Method | Modes |
 |-------------|---------------|-------|
-| **No fan coil** | Silent mode | auto, on |
+| **No fan coil, with a silent mode** | Silent mode | auto, on |
+| **No fan coil, no silent mode** | – | no fan mode offered |
 | **Fan coil, `standard` model** | Fan speed | off, low, medium, auto |
 | **Fan coil, `legacy` model** | Fan speed | low, medium, high, auto |
 
@@ -613,10 +614,10 @@ The integration provides comprehensive alarm monitoring:
 - `alarm_origin` - Component source
 
 **System-Wide Alarms**:
-- `sensor.alarm_history` - Recent alarm log from CSNet Manager
-- `sensor.total_alarms` - Number of zones in alarm
-- `sensor.active_alarms` - Zones in alarm, listed in attributes
-- `sensor.alarms_by_origin` - Grouped by source
+- `sensor.installation_alarms_alarm_history` - Recent alarm log from CSNet Manager
+- `sensor.alarm_statistics_total_alarms` - Number of zones in alarm
+- `sensor.alarm_statistics_active_alarms` - Zones in alarm, listed in attributes
+- `sensor.alarm_statistics_alarms_by_origin` - Grouped by source
 
 ### Built-in Alarm Notifications
 
@@ -687,13 +688,13 @@ cards:
   - type: entities
     title: Current Alarms
     entities:
-      - sensor.total_alarms
-      - sensor.active_alarms
+      - sensor.alarm_statistics_total_alarms
+      - sensor.alarm_statistics_active_alarms
       
   - type: markdown
     title: Recent Alarm History
     content: >
-      {% set alarms = state_attr('sensor.alarm_history', 'recent_alarms') %}
+      {% set alarms = state_attr('sensor.installation_alarms_alarm_history', 'recent_alarms') %}
       {% if alarms %}
       {% for alarm in alarms[:5] %}
       - **{{ alarm.code }}**: {{ alarm.description }}
@@ -760,7 +761,7 @@ When an alarm notification is dismissed in Home Assistant, you can automatically
 
 ### Scan Interval Tuning
 
-The scan interval is set in the setup or reconfigure form (default 60 seconds). Each poll makes 3 requests to CSNet Manager.
+The scan interval is set in the setup or reconfigure form (default 60 seconds). Each poll makes 2 requests to CSNet Manager; the alarms (every 5 minutes) and the energy records (every 15 minutes) do not follow this interval.
 
 **Recommendations**:
 - **Normal use**: 60-90 seconds

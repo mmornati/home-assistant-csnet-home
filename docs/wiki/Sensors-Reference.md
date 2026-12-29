@@ -11,14 +11,19 @@ The integration creates numerous sensors to monitor your Hitachi heat pump syste
 - **Water System Sensors** - Hydraulic system and DHW tank monitoring
 - **Environmental Sensors** - Outdoor and weather data
 - **System Status Sensors** - Equipment operation status
+- **What the Unit Runs Now** - Binary sensors for the compressor, the pumps, the demands and the hot water
+- **Monitoring Sensors** - Signs of trouble that last
+- **Equipment Sensors** - Readings only some units have: eco offset, fan coils, R290, cascade
 - **Configuration Sensors** - System configuration details
 - **OTC Sensors** - Outdoor Temperature Compensation settings
-- **Energy and Performance Sensors** - Estimated power, energy and COP
+- **Energy and Performance Sensors** - Power, energy and COP, from your meter or estimated
 - **Compressor / Outdoor Unit Sensors** - Refrigerant cycle telemetry (see [Compressor Sensors](../COMPRESSOR_SENSORS.md))
 - **Alarm Sensors** - Alarm monitoring and history
 
 !!! note "Entity IDs"
     Home Assistant builds entity IDs from the entity name, which comes from your CSNet Manager device and room names. The IDs on this page are patterns: `{device}` is the CSNet device name (often `Remote`) and `{zone}` is the room/zone name. Examples such as `sensor.remote_living_room_current_temperature` are placeholders. If you renamed an entity, or it was created by an older version, your ID may differ — check **Settings → Devices & Services → Entities**.
+
+    On recent Home Assistant versions (seen on 2026.11 and 2026.12), the zone and device sensors of a new installation also start with the name of their device: `sensor.remote_living_room_remote_living_room_current_temperature`, `sensor.remote_living_room_remote_wifi_signal`. The alarm sensors are written here with that prefix; installations from before keep the short IDs, such as `sensor.alarm_history` and `sensor.total_alarms`.
 
 The integration also creates **number** entities for the fixed water temperature of water circuits; they are described in [Climate Control](Climate-Control.md#number-entities-for-fixed-water-temperature).
 
@@ -158,7 +163,7 @@ troubleshooting_urls:      # Hitachi service manual pages (images on CSNet Manag
 Monitor WiFi and connectivity for each device. These sensors are named after the CSNet device only (not the zone).
 
 !!! note
-    Device sensors are created once per zone, so a device with several zones gets several identical sensors, which Home Assistant suffixes `_2`, `_3`, and so on. You can disable the duplicates.
+    Device sensors are created once per zone, so a device with several zones gets several identical sensors, which Home Assistant suffixes `_2`, `_3`, and so on, or tells apart by the name of the zone's device on recent versions. You can disable the duplicates.
 
 ### WiFi Signal
 **Entity**: `sensor.{device}_wifi_signal`  
@@ -443,6 +448,33 @@ The state is `unknown` until CSNet reports the unit's central config, and while 
 
 ---
 
+## What the Unit Runs Now
+
+Binary sensors of the **System-Controller** device, read from the unit's status on every poll. Each is created only when the unit reports the value, and the ones of a circuit or of the hot water only when the installation has that circuit or a tank.
+
+| Entity | On when |
+|--------|---------|
+| `binary_sensor.system_controller_compressor` | The unit reports the compressor running |
+| `binary_sensor.system_controller_water_pump_1`, `_2`, `_3` | The unit reports that water pump running |
+| `binary_sensor.system_controller_circuit_1_demand`, `..._circuit_2_demand` | The circuit asks for heating or cooling |
+| `binary_sensor.system_controller_dhw_production` | The heat pump is heating the hot water tank |
+| `binary_sensor.system_controller_dhw_electric_heater` | The tank's electric heater runs |
+| `binary_sensor.system_controller_dhw_recirculation` | The hot water recirculation runs |
+| `binary_sensor.system_controller_dhw_anti_legionella` | An anti-legionella cycle is running |
+| `binary_sensor.system_controller_backup_heater` | The backup electric heater of the circuits runs (disabled by default) |
+| `binary_sensor.system_controller_boiler` | The boiler runs (disabled by default) |
+| `binary_sensor.system_controller_smart_function_input` | The smart function input is active (disabled by default) |
+| `binary_sensor.system_controller_forced_off` | The unit is forced off (disabled by default) |
+
+[Defrost](#defrost) belongs to the same group.
+
+The four sensors disabled by default are for equipment an installer may not have fitted, which the unit does not announce. Enable them in **Settings → Devices & Services → Entities** if you have it.
+
+!!! note
+    Some models do not keep these flags up to date: a Yutaki S2 leaves the compressor and pump flags on while it idles. To know whether the compressor runs, `sensor.compressor_outdoor_unit_compressor_frequency` above 0 is the safer test.
+
+---
+
 ## Monitoring Sensors
 
 Binary sensors of the unit's device (diagnostic, device class `problem`) that turn `on` when the readings show a sign of trouble that lasts, and `off` once it is over. They read what the integration already polls: nothing is asked of CSNet or sent to the unit. Use them in an automation to be told, for example when the water pressure falls.
@@ -510,6 +542,22 @@ System configuration details.
 **Determined by**: `systemConfigBits & 0x1000`
 
 **Note**: Used in multi-unit cascade systems
+
+---
+
+## Equipment Sensors
+
+Sensors of the **System-Controller** device, created only when the unit reports the value and has the circuit or the equipment.
+
+| Entity | Unit | What it is | Created for |
+|--------|------|------------|-------------|
+| `sensor.system_controller_circuit_1_eco_offset_heating`, `..._circuit_2_...` | °C | How many degrees the eco mode takes off the setpoint in heating, as set on the unit | Each circuit |
+| `sensor.system_controller_indoor_board_software` | – | Software version of the indoor unit's board, in hex | All units |
+| `sensor.system_controller_dhw_mode` | – | How the tank is heated: `economic`, `standard` or `high_demand` | Units with a hot water tank |
+| `sensor.system_controller_dhw_anti_legionella_temperature` | °C | Temperature of the anti-legionella cycle | Units with a hot water tank |
+| `sensor.system_controller_circuit_1_fan_speed_actual`, `..._circuit_2_...` | – | The speed the fan really runs at: `off`, `low`, `medium` or `high`. The climate entity shows the speed asked for | Units set up for fan coils |
+| `sensor.system_controller_primary_water_flow` | m³/h | Flow of the primary water circuit | R290 units |
+| `sensor.system_controller_cascade_units_enabled`, `..._working`, `..._required` | – | Number of units of the cascade that are enabled, running now, and needed now | Units in a cascade |
 
 ---
 
@@ -763,7 +811,7 @@ See the full list in [Compressor Sensors](../COMPRESSOR_SENSORS.md).
 Monitor system alarms and history.
 
 ### Alarm History
-**Entity**: `sensor.alarm_history`  
+**Entity**: `sensor.installation_alarms_alarm_history`  
 **State**: Number of alarms returned by the CSNet installation alarms API  
 **Description**: Count and details of recent alarms (the 10 most recent in attributes, newest first)
 
@@ -791,17 +839,17 @@ CSNet never fills in when an alarm ended: `recovered` stays `1980-01-01 00:00:00
 ```yaml
 trigger:
   - platform: state
-    entity_id: sensor.alarm_history
+    entity_id: sensor.installation_alarms_alarm_history
 action:
   - service: notify.mobile_app
     data:
       message: >
         New alarm detected: 
-        {{ state_attr('sensor.alarm_history', 'recent_alarms')[0].description }}
+        {{ state_attr('sensor.installation_alarms_alarm_history', 'recent_alarms')[0].description }}
 ```
 
 ### Total Alarms
-**Entity**: `sensor.total_alarms`  
+**Entity**: `sensor.alarm_statistics_total_alarms`  
 **State**: Number of zones with a non-zero alarm code  
 **Description**: Count of zones currently in alarm
 
@@ -815,7 +863,7 @@ active_devices:
 ```
 
 ### Active Alarms
-**Entity**: `sensor.active_alarms`  
+**Entity**: `sensor.alarm_statistics_active_alarms`  
 **State**: Number of zones with a non-zero alarm code (same value as Total Alarms)  
 **Description**: Count of zones currently in alarm, listed by name in the attributes
 
@@ -827,7 +875,7 @@ devices_with_alarms:
 ```
 
 ### Alarms by Origin
-**Entity**: `sensor.alarms_by_origin`  
+**Entity**: `sensor.alarm_statistics_alarms_by_origin`  
 **State**: Number of active alarms sharing the most common origin  
 **Description**: Alarms grouped by origin component
 
@@ -870,8 +918,8 @@ group:
       - sensor.remote_connectivity
       - sensor.remote_wifi_signal
       - sensor.system_controller_water_pressure
-      - sensor.total_alarms
-      - sensor.active_alarms
+      - sensor.alarm_statistics_total_alarms
+      - sensor.alarm_statistics_active_alarms
 ```
 
 ### Water System Group

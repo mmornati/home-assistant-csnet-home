@@ -32,9 +32,11 @@ custom_components/csnet_home/
 ├── health.py            heat pump monitoring checks (pure logic, no Home Assistant)
 ├── heating_curve.py     heating curve sensors from the values the user copies in the options
 ├── server_energy.py     the energy records CSNet keeps (/data/power/indoors)
+├── energy_meter.py      the user's electricity meter, and refusing one fed by the integration itself
 ├── heat_calibration.py, power_calibration.py, cop_history.py   heat and electricity estimates, COP recalculation
 ├── alarm_codes.py       what an alarm code means, as CSNet Manager decodes it
 ├── sample_recorder.py   records what CSNet sent, for the samples repository
+├── migration.py         moves entities and devices of older versions to stable identifiers
 ├── diagnostics.py       the redacted diagnostics download
 ├── dashboard.py, frontend/csnet-home-cards.js   the bundled Lovelace cards
 ├── strings.json, translations/   texts in en, fr, de, es, it, nl, pl, pt

@@ -40,13 +40,13 @@ This document describes all GitHub Actions workflows in this repository and thei
 **Security Measures:**
 - ✅ Read-only permissions
 - ✅ Dependency caching
-- ✅ Matrix testing (Python 3.11, 3.12)
+- ✅ The Python version the latest Home Assistant release requires
 
 **Jobs:**
 - **validate**: Home Assistant integration validation
 - **hacs_validation**: HACS compliance check
-- **style**: Code formatting (Black)
-- **pytest**: Unit tests with coverage
+- **style**: Code formatting (Black, isort)
+- **tests**: Unit tests on the latest Home Assistant release
 
 Pylint (**lint**) and the vulnerability scan (**security**: Bandit, Safety) are in `static-analysis.yaml`. It runs when
 the integration's Python code, its requirements or the settings of these tools change, and every Monday.
@@ -78,8 +78,7 @@ the integration's Python code, its requirements or the settings of these tools c
 - Scheduled (daily)
 
 **Security Measures:**
-- ✅ Minimal permissions
-- ✅ No external dependencies
+- ⚠️ No `permissions` block: it gets the repository's default token permissions
 
 ### 5. Smoke Test Workflow (`smoke-test.yaml`)
 
@@ -96,7 +95,7 @@ the integration's Python code, its requirements or the settings of these tools c
 
 **Key Features:**
 - 🚀 **Fast Testing**: Tests latest version from last 2 months (month-based selection)
-- 🐍 **Smart Python Detection**: Auto-selects Python 3.12 or 3.13 based on HA requirements
+- 🐍 **Smart Python Detection**: Uses the Python version each HA release requires, read from PyPI
 - ✅ Module import validation
 - ✅ Manifest validation
 - ✅ HA API compatibility checks
@@ -158,26 +157,22 @@ Docker tests are slower than smoke tests. Testing the latest version from each o
 - ✅ Minimal permissions (contents: read, issues: write)
 - ✅ Dynamic version detection from PyPI
 - ✅ Automatic Python version selection based on HA requirements
-- ✅ Proper error handling for failed installations
-- ✅ Continue-on-error for non-critical failures
+- ✅ No `continue-on-error`: a failing test fails the run and opens the issue
 
 **Key Features:**
 - 🎯 **Month-Based Version Selection**: Automatically fetches latest version of the current monthly release and the one before
 - 🐍 **Smart Python Detection**: Detects Python requirements for each HA version and uses the correct Python version
-  - Python 3.12 for HA versions up to 2025.5.x
-  - Python 3.13 for HA versions 2025.6.0+
 - ✅ Tests against latest stable HA version with full test suite
 - 🔬 Imports and unit tests on the next release's beta, when there is one
 - 💨 Smoke tests across multiple recent HA versions (import verification)
-- 📊 Skips tests for versions that fail to install (version not available)
 - 🚨 Creates GitHub issues on failure (scheduled runs only)
 - 📝 Generates comprehensive compatibility report with recommendations
 - 📅 **Year-Agnostic**: Uses current date, works in 2025, 2026, 2027+
 
 **Why Month-Based Selection?**
 Instead of testing arbitrary version counts, the workflow selects the latest version from each of the last N months:
-- **October 2025**: Tests 2025.10.x, 2025.9.x, 2025.8.x, 2025.7.x (latest patch from each)
-- **January 2026**: Tests 2026.1.x, 2025.12.x, 2025.11.x, 2025.10.x (handles year boundaries)
+- **December 2026**: tests the latest patch of 2026.12 and of 2026.11
+- **January 2027**: tests 2027.1 and 2026.12 (handles year boundaries)
 - Always current and relevant
 - Adapts to HA's monthly release cadence
 - Handles multiple patches per month (takes latest)
@@ -234,19 +229,19 @@ The smoke and integration tests start only when a pull request or a push changes
 All workflows now use **month-based dynamic version detection** to ensure relevance:
 
 1. **Month-Based Selection**: Selects latest version from each of the last N months
-   - Example (Oct 2025): 2025.10.4, 2025.9.3, 2025.8.2
+   - Example (Dec 2026): the newest 2026.12 and the newest 2026.11
    - Adapts to current date automatically
    - Works across year boundaries (Jan 2026 → Dec 2025, Nov 2025, etc.)
 2. **Year-Agnostic**: Uses `date +%Y` - works in 2025, 2026, 2027+ without changes
-3. **Patch-Smart**: If there are multiple patches (2025.10.1, 2025.10.2, 2025.10.4), picks the latest
-4. **Python Version Matching**: Automatically uses Python 3.12 or 3.13 based on HA requirements
-5. **Fail Gracefully**: Skips versions that can't be installed rather than failing
+3. **Patch-Smart**: If there are multiple patches (2026.12.1, 2026.12.2, 2026.12.4), picks the latest
+4. **Python Version Matching**: Uses the Python version each release requires
+5. **Fail Loudly**: a version that cannot be installed fails its job
 
 ### When to Use Each Test
 
 - **Smoke Test**: Fast feedback on PRs, basic compatibility check
 - **Integration Test**: Validates integration loads in real HA (most important)
-- **Nightly Check**: Comprehensive compatibility testing including dev branch
+- **Nightly Check**: Comprehensive compatibility testing including the next beta
 
 ## Security Best Practices
 
@@ -261,7 +256,7 @@ permissions:
 
 ### 2. Dependency Pinning
 
-- Actions are pinned to specific versions
+- Actions are pinned to a major version tag, not to a commit; `home-assistant/actions/hassfest@master` and `hacs/action@main` follow a branch
 - Regular Dependabot updates configured
 - No unmaintained or deprecated actions
 
@@ -335,16 +330,7 @@ pytest tests/
 ```bash
 # This usually means Python version mismatch
 # The workflow now automatically detects and uses the correct Python version
-# Check the "Determine Python Version" step in the workflow logs
-# HA 2025.6+ requires Python 3.13, earlier versions use 3.12
-```
-
-**Issue:** All smoke tests show "SKIPPED (version not available)"
-```bash
-# This is normal if PyPI temporarily has issues
-# The workflow will automatically skip unavailable versions
-# Check PyPI status: https://status.python.org/
-# Or verify versions exist: curl -s https://pypi.org/pypi/homeassistant/json | jq '.releases | keys'
+# Check the "Resolve versions from PyPI" step in the workflow logs
 ```
 
 **Issue:** Tests pass on old versions but fail on latest
@@ -357,10 +343,10 @@ pytest tests/
 
 **Issue:** Want to test against specific older versions
 ```bash
-# The workflow now dynamically tests the 5 most recent stable versions
-# To add specific versions, modify get-versions-to-test job
-# Or run integration tests locally with specific HA versions:
-pip install homeassistant==2025.9.0
+# The workflows test the last 2 monthly releases
+# For more, change --months in the "Resolve versions from PyPI" step
+# Or run the tests locally on that version:
+scripts/ci/install_ha.sh 2026.10.4 tests
 pytest tests/
 ```
 
@@ -369,7 +355,7 @@ pytest tests/
 ### Regular Updates
 
 1. **Dependencies:** Dependabot updates actions automatically
-2. **Python versions:** Update matrix when new versions release
+2. **Python versions:** Nothing to do for the test jobs; `static-analysis.yaml` has its own to update
 3. **Security scans:** Review Bandit and Safety results
 
 ### Testing Changes

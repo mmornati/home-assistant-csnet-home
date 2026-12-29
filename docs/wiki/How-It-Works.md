@@ -35,9 +35,10 @@ The integration never talks to your heat pump directly and needs nothing on your
 |---|---|
 | **Host** | `https://www.csnetmanager.com` only. There is no telemetry, analytics or third-party service in the code. |
 | **Polling interval** | 60 seconds by default and at minimum, set during setup or reconfiguration. |
-| **Requests per poll** | 3 HTTPS requests: `GET /data/elements`, `GET /data/installationdevices`, `GET /data/installationalarms`. |
-| **On start-up** | Sign-in (`GET` then `POST /login`) and four alarm translation files (`/translations/*.json`). |
-| **When you change something** | One `POST /data/indoor/heat_setting` per change (temperature, mode, preset, hot water, pool, silent mode, fan speed, fixed water temperature). Clearing an alarm calls `POST /data/deletemyspecificalarm`. |
+| **Requests per poll** | 2 HTTPS requests: `GET /data/elements` and `GET /data/installationdevices`. |
+| **Less often** | `GET /data/installationalarms` every 5 minutes, and `GET /data/power/indoors` (the energy records) every 15 minutes, in the background. One that fails is asked again on the next poll for the alarms, after 5 minutes for the energy records. |
+| **On start-up** | Sign-in (`GET` then `POST /login`), the alarm texts in English and in your language (`/translations/*.json`), and the list of the account's installations (`GET /data/installations`). |
+| **When you change something** | One `POST /data/indoor/heat_setting` per change (temperature, mode, preset, hot water, pool, silent mode, fan speed, fixed water temperature). Clearing an alarm calls `POST /data/deletemyspecificalarm`. Changes go out one at a time, at least 1.5 seconds apart, and the readings are refreshed 2 seconds after the last one. |
 | **Timeout** | 30 seconds for the readings (`/data/elements`, `/data/installationdevices`), 60 for the energy records, 10 for every other request. |
 | **When a poll fails** | The entities keep the last readings through one or two failed polls in a row, then turn unavailable. The CSNet Manager connection sensor reports every failed poll. |
 | **User-Agent** | The one of a desktop Chrome browser by default. It is a [setting](Configuration-Guide.md#user-agent), so another value can be tried. |
@@ -50,8 +51,8 @@ A lower interval multiplies the load on a service that Hitachi runs for its own 
 
 ## Your credentials and data
 
-- Your CSNet Manager **username and password are stored in the Home Assistant config entry** (in `.storage/core.config_entries`, like most cloud integrations) and are sent only to `www.csnetmanager.com`.
-- Debug logging redacts the password, username, CSRF token and `XSRF-TOKEN` cookie, installation IDs and coordinates from the request payloads it prints. The username is not written to the log at the default level. Debug logs can still contain raw API responses, so **read a log before you share it publicly**.
+- Your CSNet Manager **username and password are stored in the Home Assistant config entry** (in `.storage/core.config_entries`, in clear text, like most cloud integrations) and are sent only to `www.csnetmanager.com`.
+- Debug logging redacts the password, username, CSRF token and `XSRF-TOKEN` cookie, installation IDs and coordinates from the request payloads it prints. The username is not written to the log at the default level. Debug logs can still contain raw API responses, with identifiers such as the installation ID, the module's MAC address or serial numbers, so **read a log before you share it publicly**. The [diagnostics file](Troubleshooting.md#download-diagnostics) redacts the location, the MAC address and the serial numbers: prefer it.
 - The data the integration reads (zone names, temperatures, firmware, Wi-Fi signal, alarms, and the installation's location as stored by CSNet Manager) stays in your Home Assistant instance.
 - Only one CSNet Manager account can be configured per Home Assistant instance.
 

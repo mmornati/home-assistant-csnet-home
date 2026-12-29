@@ -91,7 +91,7 @@ How often Home Assistant checks for updates from CSNet Manager. Default is 60 se
 - **60 seconds** - Default, and the lowest value the integration accepts
 - **120-180 seconds** - Less load on CSNet Manager, slower updates
 
-Each poll makes 3 requests to csnetmanager.com, so the integration does not accept values below 60 seconds. See [Configuration Guide](Configuration-Guide.md#scan-interval).
+Each poll makes 2 requests to csnetmanager.com, and a few slower ones are added every 5 and 15 minutes, so the integration does not accept values below 60 seconds. See [Configuration Guide](Configuration-Guide.md#scan-interval).
 
 ### Can I change settings after setup?
 
@@ -159,7 +159,7 @@ Yes, through Home Assistant. If you've connected Home Assistant to Alexa or Goog
 
 ### Is there a ready-made dashboard?
 
-Yes. The integration ships twelve dashboard cards (overview, live water circuit, heating curve, COP, health, connection, energy charts and more). Search for **CSNet** in the **Add card** picker, or paste the example view from [Dashboard Cards](Dashboard-Cards.md). No other card has to be installed.
+Yes. The integration ships fourteen dashboard cards (overview, live water circuit, heating curve, COP, health, connection, energy charts and more). Search for **CSNet** in the **Add card** picker, or paste the example view from [Dashboard Cards](Dashboard-Cards.md). No other card has to be installed.
 
 ### Can I see my heating curve (water law)?
 
@@ -428,7 +428,7 @@ This is normal for cloud-based control.
 
 No, very little:
 - API calls return JSON responses
-- Default 60-second interval = 3 requests/minute
+- Default 60-second interval = 2 requests/minute, plus the alarm list every 5 minutes and the energy records every 15 ([details](How-It-Works.md#what-it-does-on-the-network))
 
 ### Will this slow down my Home Assistant?
 
@@ -470,7 +470,9 @@ No, not with ATW-IOT-01. The module only communicates with Hitachi's cloud servi
 
 ### Where are my credentials stored?
 
-In Home Assistant's encrypted configuration storage. They never leave your Home Assistant instance except when authenticating with CSNet Manager.
+In the Home Assistant config entry, in the file `.storage/core.config_entries` of your configuration directory. **Home Assistant does not encrypt this file**: like for most cloud integrations, the password is stored in clear text, and so is in any backup that is not encrypted. Protect access to your Home Assistant host and to your backups, and use a password for CSNet Manager that you use nowhere else.
+
+The credentials are only sent to CSNet Manager, over HTTPS, to sign in. They are not in the diagnostics download.
 
 ### Can the integration author see my data?
 
