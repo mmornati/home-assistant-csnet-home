@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .helpers import time_between
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,16 +107,17 @@ class HeatCalibration:
             self._reset_window()
             return
         previous, last_time = self._last_reading, self._last_time
-        if previous is not None and last_time is not None and now == last_time:
+        gap = time_between(last_time, now) if last_time is not None else None
+        if previous is not None and gap == timedelta(0):
             # no time went by (the listeners heard of something else, such as
             # the energy records): nothing was produced, the window goes on.
             # The reading is taken at the next call, when time went by.
             return
         self._last_reading, self._last_time = reading, now
-        if previous is None or last_time is None or not timedelta(0) < now - last_time <= MAX_READING_GAP:
+        if previous is None or gap is None or not timedelta(0) < gap <= MAX_READING_GAP:
             self._reset_window()
             return
-        hours = (now - last_time).total_seconds() / 3600
+        hours = gap.total_seconds() / 3600
         rise = UnitHeatCounter.rise(previous, reading, hours)
         if rise is None:
             self._reset_window()
