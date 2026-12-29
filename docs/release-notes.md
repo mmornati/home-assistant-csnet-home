@@ -7,6 +7,29 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.29.0
+
+*29 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.29.0)
+
+Home Assistant now tells you when CSNet Manager does not accept an order, and the energy totals stay right when the clocks change or when the electricity meter reads 0 for a moment. What is sent to the unit does not change, and no entity id changes.
+
+#### Before you update
+
+- **An automation or script stops at an order that CSNet Manager does not accept.** Until now it went on as if the order had worked. To go on anyway, add `continue_on_error: true` to that action. ([#342](https://github.com/mmornati/home-assistant-csnet-home/pull/342))
+- **The actions `delete_alarm`, `start_sample_recording` and `stop_sample_recording` are for administrators only.** A dashboard button that calls one of them no longer works for other users. Automations can still call them. ([#340](https://github.com/mmornati/home-assistant-csnet-home/pull/340))
+
+#### New
+
+- **An error when an order is not accepted.** When CSNet Manager answers with an error, does not answer in time or refuses the login, the change of temperature, mode, preset, fan, hot water or fixed water temperature now fails with a message, in the language of Home Assistant. So does deleting an alarm. Before, only the log said so. The integration also says why it does not send an order, for example when the water temperature of a circuit is not set to a fixed value. An order that CSNet Manager accepts and the unit then ignores still shows no error. ([#342](https://github.com/mmornati/home-assistant-csnet-home/pull/342))
+
+#### Fixed
+
+- **Energy when the clocks go back:** the change of hour was counted as negative time, which took energy off the totals. ([#341](https://github.com/mmornati/home-assistant-csnet-home/pull/341))
+- **An electricity meter that reads 0 for a moment** no longer adds its whole total to the day's electricity when it comes back. Statistics already recorded with a wrong value are not corrected: you can fix them in **Developer tools → Statistics**. ([#341](https://github.com/mmornati/home-assistant-csnet-home/pull/341))
+- **Missing entities after a start with a partial answer:** when CSNet Manager gave the zones but not the unit's status, the unit, energy and fixed water temperature entities stayed out until you reloaded the integration. They are now added once the status arrives. ([#340](https://github.com/mmornati/home-assistant-csnet-home/pull/340))
+- **Empty values from CSNet Manager** no longer stop the integration from setting up its entities. ([#340](https://github.com/mmornati/home-assistant-csnet-home/pull/340))
+- **After the integration is unloaded**, it no longer logs in to CSNet Manager again or sends an order that was still waiting. ([#340](https://github.com/mmornati/home-assistant-csnet-home/pull/340))
+
 ## 2.28.1
 
 *21 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.28.1)
