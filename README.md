@@ -217,7 +217,7 @@ After installation and restart:
 
 Each zone in your Hitachi system appears as a separate climate entity in Home Assistant.
 
-**Entity naming:** built by Home Assistant from the CSNet device and room names, for example `climate.remote_living_room_living_room`; it depends on your Home Assistant version, so copy the ID from **Settings → Devices & Services → Entities**
+**Entity naming:** built by Home Assistant from the CSNet device and room names, for example `climate.remote_living_room_living_room`; the device name comes first since Home Assistant 2026.4, so copy the ID from **Settings → Devices & Services → Entities**
 
 **Available controls:**
 - **HVAC Mode:** Off / Heat, and Cool and Heat/Cool where the unit reports them

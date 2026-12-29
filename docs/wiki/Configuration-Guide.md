@@ -174,7 +174,7 @@ After configuration, the integration automatically creates entities based on you
 !!! note "Entity IDs are patterns"
     Home Assistant derives entity IDs from entity names, which come from the device and room names in CSNet Manager. `{device}` below is the CSNet device name (often `Remote`), `{zone}` the zone/room name. Examples elsewhere in this documentation, such as `climate.remote_living_room` or `water_heater.remote_dhw`, are placeholders for your own IDs.
 
-    **Recent Home Assistant versions put the device name first.** On an integration added with Home Assistant 2026.11 or 2026.12, a zone "Living Room" of the device "Remote" gives `climate.remote_living_room_living_room`, `sensor.remote_living_room_remote_living_room_current_temperature` and `sensor.remote_living_room_remote_wifi_signal`. Entities created earlier keep the shorter IDs shown on this page. Copy the ID from **Settings → Devices & Services → Entities**.
+    **Home Assistant puts the device name first since 2026.4.** On an integration added with that version or a later one, a zone "Living Room" of the device "Remote" gives `climate.remote_living_room_living_room`, `sensor.remote_living_room_remote_living_room_current_temperature` and `sensor.remote_living_room_remote_wifi_signal`. Entities created earlier keep the shorter IDs shown on this page. Copy the ID from **Settings → Devices & Services → Entities**.
 
 ### Devices
 

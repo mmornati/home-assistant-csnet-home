@@ -23,7 +23,7 @@ The integration creates numerous sensors to monitor your Hitachi heat pump syste
 !!! note "Entity IDs"
     Home Assistant builds entity IDs from the entity name, which comes from your CSNet Manager device and room names. The IDs on this page are patterns: `{device}` is the CSNet device name (often `Remote`) and `{zone}` is the room/zone name. Examples such as `sensor.remote_living_room_current_temperature` are placeholders. If you renamed an entity, or it was created by an older version, your ID may differ — check **Settings → Devices & Services → Entities**.
 
-    On recent Home Assistant versions (seen on 2026.11 and 2026.12), the zone and device sensors of a new installation also start with the name of their device: `sensor.remote_living_room_remote_living_room_current_temperature`, `sensor.remote_living_room_remote_wifi_signal`. The alarm sensors are written here with that prefix; installations from before keep the short IDs, such as `sensor.alarm_history` and `sensor.total_alarms`.
+    Since Home Assistant 2026.4, the zone and device sensors of a new installation also start with the name of their device: `sensor.remote_living_room_remote_living_room_current_temperature`, `sensor.remote_living_room_remote_wifi_signal`. The alarm sensors are written here with that prefix; installations from before keep the short IDs, such as `sensor.alarm_history` and `sensor.total_alarms`.
 
 The integration also creates **number** entities for the fixed water temperature of water circuits; they are described in [Climate Control](Climate-Control.md#number-entities-for-fixed-water-temperature).
 
