@@ -1,8 +1,10 @@
 """Helper functions for CSNet Home integration."""
 
 import logging
+from datetime import datetime, timedelta
 
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
@@ -23,6 +25,16 @@ def ensure_order_accepted(accepted) -> None:
 def order_not_possible(reason: str, **placeholders: str) -> ServiceValidationError:
     """Return the error for an order the integration does not send; `reason` is its key in the translations."""
     return ServiceValidationError(translation_domain=DOMAIN, translation_key=reason, translation_placeholders=placeholders or None)
+
+
+def time_between(start: datetime, end: datetime) -> timedelta:
+    """Return the time that really went by between two moments.
+
+    Python subtracts two local times as the clock on the wall shows them: when
+    the clocks go back, 02:59 to 02:00 a minute later is -59 minutes, and the
+    energy of that minute was taken off the totals.
+    """
+    return dt_util.as_utc(end) - dt_util.as_utc(start)
 
 
 def firmware_version(value):
