@@ -2,7 +2,7 @@
 # `@claude` on demand in issues and pull requests (comments, reviews, issue body or title).
 # Only the owner, members and collaborators can trigger it: the action rejects anyone without
 # write access. This is the way to get a Claude review on a fork pull request (comment
-# `@claude review`), since the automatic review (claude-review.yaml) gets no secret on forks.
+# `@claude review`). There is no automatic review.
 #
 # A fork pull request is untrusted text that ends up in the prompt: read the raw PR first.
 # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB strips the Anthropic and GitHub credentials from every
@@ -66,7 +66,7 @@ jobs:
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
-          # the subscription token when there is one, else the API key (as in claude-review.yaml)
+          # the subscription token when there is one, else the API key
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_args: --model ${{ vars.CLAUDE_MODEL || vars.HA_REVIEW_MODEL || 'claude-opus-5-5' }}
