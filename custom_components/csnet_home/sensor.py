@@ -46,7 +46,7 @@ from .const import (
     POWER_SUPPLY_THREE_PHASE,
 )
 from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
-from .energy_meter import usable_meter
+from .energy_meter import MeterReadings, usable_meter
 from .heat_calibration import HeatCalibration
 from .helpers import (
     CENTRAL_CONFIG_TOTAL,
@@ -56,6 +56,7 @@ from .helpers import (
     is_central_control_enabled,
     poll_brought_readings,
     status_flags,
+    time_between,
     zone_device_identifier,
     zone_key,
 )
@@ -1833,6 +1834,8 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
     energy_meter_power: str | None = None
     # Meter readings (time, kWh) the power is worked out from, without a power sensor
     _meter_samples: deque | None = None
+    # What the meter counted, wrong readings left out (see MeterReadings)
+    _meter_readings: MeterReadings | None = None
     # The power sensor's last reading: (time, W)
     _last_meter_power: tuple | None = None
 
@@ -1854,6 +1857,28 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         from .server_energy import meter_reading_kwh  # pylint: disable=import-outside-toplevel
 
         return meter_reading_kwh(self.hass, self.energy_meter)
+
+    def _meter_total(self, now) -> float | None:
+        """Take the meter's reading, and return what it counted since the first one, or None when it cannot tell."""
+        if self._meter_readings is None:
+            self._meter_readings = MeterReadings()
+        self._meter_readings.take(now, self._meter_kwh())
+        return self._meter_readings.total if self._meter_readings.valid else None
+
+    def _meter_reading_for_cop(self, now) -> float | None:
+        """Return the meter's running total for the averaged COP, or None when it has none or a wrong one.
+
+        The total itself: across a short gap its readings still go with the heat of the same stretch.
+        """
+        reading = self._meter_kwh()
+        if self._meter_readings is None:
+            self._meter_readings = MeterReadings()
+        self._meter_readings.take(now, reading)
+        if self._meter_readings.jumped and self._cop_samples:
+            # the readings before were wrong: they cannot be compared with this one
+            self._cop_samples = deque((*sample[:3], None) for sample in self._cop_samples)
+            return reading
+        return reading if self._meter_readings.valid else None
 
     def _meter_power_sensor_w(self) -> float | None:
         """Return the reading of the meter's power sensor in W, or None when it has none."""
@@ -1884,13 +1909,13 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
                 return value
             # a meter restarting: its last power stands in for a moment
             last = self._last_meter_power
-            if last is not None and timedelta(0) <= now - last[0] <= METER_POWER_GRACE:
+            if last is not None and timedelta(0) <= time_between(last[0], now) <= METER_POWER_GRACE:
                 return last[1]
             return None
         samples = self._meter_samples
         if not samples or len(samples) < 2:
             return None
-        hours = (samples[-1][0] - samples[0][0]).total_seconds() / 3600.0
+        hours = time_between(samples[0][0], samples[-1][0]).total_seconds() / 3600.0
         counted = samples[-1][1] - samples[0][1]
         if hours * 60 < METER_POWER_MIN_MINUTES or counted < 0:
             return None
@@ -1900,14 +1925,13 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         """Keep the meter readings the power is worked out from."""
         if self._meter_samples is None:
             self._meter_samples = deque()
-        reading = self._meter_kwh()
-        if reading is None or (self._meter_samples and reading < self._meter_samples[-1][1]):
-            # no reading, or the meter was reset: start over
+        total = self._meter_total(now)
+        if total is None:
+            # no reading, or one that does not follow the others: start over
             self._meter_samples.clear()
-            if reading is None:
-                return
-        self._meter_samples.append((now, reading))
-        while len(self._meter_samples) > 2 and now - self._meter_samples[1][0] >= METER_POWER_WINDOW:
+            return
+        self._meter_samples.append((now, total))
+        while len(self._meter_samples) > 2 and time_between(self._meter_samples[1][0], now) >= METER_POWER_WINDOW:
             self._meter_samples.popleft()
 
     # Readings the instant COP is averaged over: (time, heat W, estimated
@@ -1931,7 +1955,7 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         heat = electricity = 0.0
         previous = None
         for when, sample_heat, sample_power, _meter in self._cop_samples or ():
-            seconds = (when - previous).total_seconds() if previous is not None else self._poll_seconds()
+            seconds = time_between(previous, when).total_seconds() if previous is not None else self._poll_seconds()
             previous = when
             heat += sample_heat * seconds
             electricity += sample_power * seconds
@@ -1952,12 +1976,12 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         if electricity_kwh < MIN_METERED_COP_KWH:
             # too little counted yet, or the meter was reset
             return None
-        heat_kwh = sum(earlier[1] * (later[0] - earlier[0]).total_seconds() / 3_600_000 for earlier, later in zip(samples, samples[1:]))
+        heat_kwh = sum(earlier[1] * time_between(earlier[0], later[0]).total_seconds() / 3_600_000 for earlier, later in zip(samples, samples[1:]))
         return round(heat_kwh / electricity_kwh, 2)
 
     def _drop_old_cop_samples(self, now) -> None:
         """Forget the readings that have left the averaging window."""
-        while self._cop_samples and now - self._cop_samples[0][0] > INSTANT_COP_WINDOW:
+        while self._cop_samples and time_between(self._cop_samples[0][0], now) > INSTANT_COP_WINDOW:
             self._cop_samples.popleft()
 
     @callback
@@ -1973,11 +1997,7 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
                 now = dt_util.now()
                 self._drop_old_cop_samples(now)
                 heat = self._get_thermal_power_values(heating_status)[0]
-                meter = None
-                if self.energy_meter and self.hass:
-                    from .server_energy import meter_reading_kwh  # pylint: disable=import-outside-toplevel
-
-                    meter = meter_reading_kwh(self.hass, self.energy_meter)
+                meter = self._meter_reading_for_cop(now)
                 self._cop_samples.append((now, heat, self._calculate_complex_power(heating_status), meter))
             elif not heating_status or (heating_status.get("ouHz") or 0) <= 0:
                 # the compressor stopped: the next run starts a new average
@@ -2331,8 +2351,8 @@ class CSNetHomeDailySensor(CSNetHomeCalculatedSensor, RestoreEntity):
         self._energy_in = 0.0  # Input energy (Electricity)
         self._energy_out = 0.0  # Output energy (Heat)
         self._last_update_time = None
-        # the meter's reading at the last poll, to count what it measured since
-        self._last_meter_kwh: float | None = None
+        # the meter's readings, to count what it measured since the last poll
+        self._meter_readings = MeterReadings()
         self._electricity_source: str | None = None
         # With the heat CSNet records: the day's electricity at the start of
         # each hour, to go with the heat of the hours CSNet has recorded
@@ -2507,7 +2527,7 @@ class CSNetHomeDailySensor(CSNetHomeCalculatedSensor, RestoreEntity):
 
         # Calculate time difference in hours (for Watts to Watt-hours)
         if self._last_update_time:
-            time_diff = (now - self._last_update_time).total_seconds() / 3600.0
+            time_diff = time_between(self._last_update_time, now).total_seconds() / 3600.0
             # the readings went on without a gap: an hour that began since was followed from its start
             followed = time_diff <= self._max_integration_hours()
             # After an outage the last reading says nothing about the gap
@@ -2539,18 +2559,14 @@ class CSNetHomeDailySensor(CSNetHomeCalculatedSensor, RestoreEntity):
         # With a meter, the electricity is what it counted since the last poll
         if self.energy_meter:
             reading = self._meter_kwh()
-            if reading is not None:
-                previous = self._last_meter_kwh
-                self._last_meter_kwh = reading
-                if previous is not None and reading >= previous:
-                    energy_consumption_kwh = reading - previous
-                    self._electricity_source = "meter"
-                # the first reading, or one after a reset, only sets the start:
-                # the estimate stands in for that interval, as for the heat
-            else:
-                # no reading: the estimate stands in, and the next reading starts over
-                self._last_meter_kwh = None
+            counted = self._meter_readings.take(now, reading)
+            if counted is not None:
+                energy_consumption_kwh = counted
+                self._electricity_source = "meter"
+            elif reading is None:
                 self._electricity_source = "estimate"
+            # the first reading, one after a reset or a wrong one only sets the
+            # start: the estimate stands in for that interval, as for the heat
 
         if self._key == "daily_consumption":
             self._state += energy_consumption_kwh

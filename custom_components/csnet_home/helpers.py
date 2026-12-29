@@ -1,8 +1,21 @@
 """Helper functions for CSNet Home integration."""
 
 import logging
+from datetime import datetime, timedelta
+
+from homeassistant.util import dt as dt_util
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def time_between(start: datetime, end: datetime) -> timedelta:
+    """Return the time that really went by between two moments.
+
+    Python subtracts two local times as the clock on the wall shows them: when
+    the clocks go back, 02:59 to 02:00 a minute later is -59 minutes, and the
+    energy of that minute was taken off the totals.
+    """
+    return dt_util.as_utc(end) - dt_util.as_utc(start)
 
 
 def firmware_version(value):

@@ -743,7 +743,7 @@ A meter on the heat pump's whole circuit can also count other loads fed from it,
 ### Daily Sensors
 
 - Integrated from the instant values on each update, reset at local midnight, and restored after a Home Assistant restart.
-- With a meter, the electricity of each update is what the meter counted since the previous one. The first reading, one after the meter was reset and any update without a reading use the estimate instead, so the heat and the electricity always cover the same time.
+- With a meter, the electricity of each update is what the meter counted since the previous one. The first reading, one after the meter was reset and any update without a reading use the estimate instead, so the heat and the electricity always cover the same time. A meter that reads 0 for a moment and then goes back to its total is not taken for a reset: the wrong reading is left out.
 - **Electricity today** uses state class `total_increasing`, so it can be added to the Energy dashboard (without a meter, remember it is an estimate; with one, add the meter itself instead).
 - **COP today heating/cooling** accumulates while the unit is heating or cooling, or defrosting outside DHW production.
 - **COP today hot water** accumulates while the unit is producing DHW, or defrosting outside space heating.

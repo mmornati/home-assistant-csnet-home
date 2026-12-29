@@ -24,6 +24,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .helpers import time_between
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -434,6 +435,8 @@ class MeterTracker:
         self._store = Store(hass, METER_STORAGE_VERSION, storage_key or meter_storage_key(entry_id))
         self._state: dict = {}
         self._loaded = False
+        # a reading below the period's start, until the meter rises again and tells why
+        self._dropped_to: float | None = None
 
     async def async_load(self) -> None:
         """Load the readings kept before the last restart; another meter's readings are dropped."""
@@ -454,6 +457,9 @@ class MeterTracker:
         reading = self._reader()
         if reading is None:
             return
+        if not self._explained(reading):
+            return
+        reset_to, self._dropped_to = self._dropped_to, None
         changed = False
         # the reading at the start of each hour of today: what was used up to that hour
         day_id = now.strftime("%Y-%m-%d")
@@ -469,7 +475,8 @@ class MeterTracker:
             read_at_start = now - began <= PERIOD_START_TOLERANCE
             if not isinstance(current, dict) or reading < current.get("start", 0):
                 # first reading, or the meter was reset: this period is not measured from its start
-                self._state[scope] = {"period": period, "start": reading, "from_start": isinstance(current, dict) is False and read_at_start}
+                start = reading if reset_to is None else reset_to
+                self._state[scope] = {"period": period, "start": start, "from_start": isinstance(current, dict) is False and read_at_start}
                 changed = True
             elif current.get("period") != period:
                 # a new period: close the previous one if it was measured from start to end
@@ -481,6 +488,21 @@ class MeterTracker:
                 changed = True
         if changed:
             self.hass.async_create_task(self._async_save())
+
+    def _explained(self, reading: float) -> bool:
+        """Return False while a drop below the start of a period may be a wrong reading.
+
+        A single 0 dropped the figures of the day and of the month. The meter
+        was reset only once it counts on from the lower reading.
+        """
+        starts = [self._state[scope].get("start", 0) for scope in ("day", "month") if isinstance(self._state.get(scope), dict)]
+        if not starts or reading >= max(starts):
+            self._dropped_to = None
+            return True
+        if self._dropped_to is None or reading <= self._dropped_to:
+            self._dropped_to = reading
+            return False
+        return True
 
     async def _async_save(self) -> None:
         """Store the readings."""
@@ -580,7 +602,7 @@ class EstimatedEnergyCounter:
         """
         if self._last_time is not None and watts > 0:
             # after an outage the last reading says nothing about the gap
-            hours = min((now - self._last_time).total_seconds() / 3600.0, self._max_hours)
+            hours = min(time_between(self._last_time, now).total_seconds() / 3600.0, self._max_hours)
             if hours > 0:
                 self.total_kwh += watts * hours / 1000.0
                 self._store.async_delay_save(self._data_to_save, ESTIMATE_SAVE_DELAY_S)
@@ -668,7 +690,7 @@ class ProducedEnergyCounter:
         Called once per update of the coordinator, by the listener that also
         lets the power model learn from the reading.
         """
-        hours = (now - self._last_time).total_seconds() / 3600.0 if self._last_time is not None else None
+        hours = time_between(self._last_time, now).total_seconds() / 3600.0 if self._last_time is not None else None
         self._roll(now)
         if hours is not None and watts > 0 and use:
             # after an outage the last reading says nothing about the gap
@@ -1050,7 +1072,7 @@ class UnitHeatCounter(ProducedEnergyCounter):
         if not isinstance(reading, int) or isinstance(reading, bool) or reading < 0:
             return
         previous = self._last_reading
-        gap = now - self._last_time if self._last_time is not None else None
+        gap = time_between(self._last_time, now) if self._last_time is not None else None
         ran = compressor_running is not False or self._last_running is True
         self._last_running = compressor_running
         self._roll(now)
