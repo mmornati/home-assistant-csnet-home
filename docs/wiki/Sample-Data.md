@@ -24,6 +24,8 @@ in [csnet-home-samples](https://github.com/mmornati/csnet-home-samples), with a
    a notification says where the file is: `csnet_home_samples/` in Home
    Assistant's configuration folder.
 
+Only administrators (and automations) can start or stop a recording.
+
 A restart of Home Assistant ends the recording; the file keeps what was recorded
 until then.
 

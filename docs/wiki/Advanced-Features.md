@@ -724,6 +724,8 @@ data:
 
 To find alarm IDs, check the **Alarm History** sensor's attributes (`recent_alarms` list contains the `id` field). After a successful deletion the integration refreshes its data. Errors (invalid ID, no active session) are written to the Home Assistant log; the service call itself does not fail.
 
+Only administrators can call this service. Automations can too, since they run without a user; a dashboard button pressed by a user who is not an administrator is refused.
+
 #### Auto-Delete on Notification Dismiss
 
 When an alarm notification is dismissed in Home Assistant, you can automatically delete it from CSNet Manager.

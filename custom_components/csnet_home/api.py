@@ -173,6 +173,25 @@ def describe_error(err: BaseException) -> str:
     return f"{type(err).__name__}: {text}" if text else type(err).__name__
 
 
+def without_empty_fields(answer):
+    """Return the installation devices answer without the null fields of each unit's status and settings.
+
+    A field sent as null means the same as one that is not sent, but reads as
+    None where a default is expected (``get(key, 0)``): one such field would
+    keep a whole platform from being set up.
+    """
+    devices = answer.get("data") if isinstance(answer, dict) else None
+    for device in devices if isinstance(devices, list) else []:
+        indoors = device.get("indoors") if isinstance(device, dict) else None
+        for indoor in indoors if isinstance(indoors, list) else []:
+            if not isinstance(indoor, dict):
+                continue
+            for section in ("heatingStatus", "heatingSetting"):
+                if isinstance(indoor.get(section), dict):
+                    indoor[section] = {key: value for key, value in indoor[section].items() if value is not None}
+    return answer
+
+
 def translation_texts(answer) -> dict:
     """Return the texts of a CSNet translation file.
 
@@ -204,6 +223,8 @@ class CSNetHomeAPI:
         self.username = username
         self.password = password
         self.session = None
+        # Set once the client is closed: a request still under way must not sign in again
+        self._closed = False
         self.logged_in = False
         self.xsrf_token = None
         self.translations = {}
@@ -275,6 +296,9 @@ class CSNetHomeAPI:
         outage or a wrong password does not hammer CSNet Manager.
         """
         async with self._login_lock:
+            if self._closed:
+                _LOGGER.debug("Skipping CSNet login, the client is closed")
+                return False
             if self.logged_in:
                 return True
 
@@ -306,6 +330,9 @@ class CSNetHomeAPI:
                 self.auth_rejections = 0
                 return True
 
+            if self._closed:
+                # closed while signing in: the failure says nothing about CSNet or the credentials
+                return False
             self._register_login_failure(rejected)
             return False
 
@@ -538,7 +565,7 @@ class CSNetHomeAPI:
                             "rssi": device.get("rssi"),
                             "currentTimeMillis": device.get("currentTimeMillis"),
                         }
-                        for device in data.get("data", {}).get("device_status", [])
+                        for device in data.get("data", {}).get("device_status") or []
                     },
                 }
                 for index, element in enumerate(elements):
@@ -618,7 +645,7 @@ class CSNetHomeAPI:
             if data is not None:
                 if _LOGGER.isEnabledFor(logging.DEBUG):
                     _LOGGER.debug("Installation devices data retrieved: %s", redact_data(data))
-                return data
+                return without_empty_fields(data)
             # the reason is already logged
             return None
         except Exception as e:
@@ -719,9 +746,11 @@ class CSNetHomeAPI:
         but expects a value multiplied by 10; other types use raw value.
         """
         etype = element.get("elementType")
-        if etype == 5:
-            return element.get("settingTemperature") * 10
-        return element.get("settingTemperature")
+        temperature = element.get("settingTemperature")
+        # without a set point, this zone has none: the other readings still count
+        if etype == 5 and temperature is not None:
+            return temperature * 10
+        return temperature
 
     def _get_nested_data_from_installation_devices(self, installation_devices_data, key, indoor_id=None):
         """Extract nested data from installation devices data structure.
@@ -883,6 +912,9 @@ class CSNetHomeAPI:
 
     async def _async_post_form_locked(self, url, headers, data, description) -> bool:
         """Send one form, logging in again once if the session expired."""
+        if self._closed:
+            _LOGGER.warning("Could not %s: the integration was unloaded", description)
+            return False
         for attempt in range(2):
             data["_csrf"] = self.xsrf_token
             cookies = {
@@ -1287,7 +1319,13 @@ class CSNetHomeAPI:
         return None
 
     async def close(self):
-        """Close the session after usage."""
+        """Close the session for good: this client does not sign in again.
+
+        A poll or an order can still be under way when the entry is unloaded.
+        Finding its session closed, it would open a new one that nobody closes.
+        """
+        self._closed = True
+        self.logged_in = False
         if self.session:
             await self.session.close()
 

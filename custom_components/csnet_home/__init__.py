@@ -6,12 +6,13 @@ import voluptuous as vol
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_SCAN_INTERVAL, Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
@@ -38,6 +39,7 @@ from custom_components.csnet_home.cop_history import BACKUP_STORAGE_VERSION, bac
 from custom_components.csnet_home.dashboard import async_register_dashboard, async_remove_lovelace_resource, async_restore_lovelace_resource, meter_power_for
 from custom_components.csnet_home.energy_meter import METER_LOOP_ISSUE_PREFIX, async_update_meter_loop_issue, usable_meter
 from custom_components.csnet_home.heat_calibration import HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key
+from custom_components.csnet_home.helpers import extract_indoor_data
 from custom_components.csnet_home.migration import async_migrate_zone_identifiers
 from custom_components.csnet_home.power_calibration import POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key
 from custom_components.csnet_home.sample_recorder import SHARE_URL, SampleRecorder, sample_header, sample_path
@@ -68,6 +70,12 @@ START_SAMPLE_RECORDING_SCHEMA = vol.Schema(
         vol.Optional("notes", default=""): cv.string,
     }
 )
+# Reloads per entry, until Home Assistant restarts, to add the entities a first
+# answer without the unit's status left out: a CSNet that keeps failing at
+# each start must not make the integration sign in again and again
+MAX_RELOADS_FOR_UNIT_STATUS = 3
+DATA_RELOADS_FOR_UNIT_STATUS = f"{DOMAIN}_reloads_for_unit_status"
+
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
@@ -133,6 +141,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
         await api.close()
         raise
 
+    _async_reload_once_unit_status_is_known(hass, entry)
+
     await async_restore_lovelace_resource(hass)
 
     async def async_handle_delete_alarm(call: ServiceCall):
@@ -176,20 +186,57 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
             alarm_id,
         )
 
-    # One service for all entries: it looks the entries up when it is called
+    # One service for all entries: it looks the entries up when it is called.
+    # For administrators only: they delete data at CSNet and write files.
+    # Automations have no user and may still call them.
     if not hass.services.has_service(DOMAIN, "delete_alarm"):
-        hass.services.async_register(DOMAIN, "delete_alarm", async_handle_delete_alarm)
+        async_register_admin_service(hass, DOMAIN, "delete_alarm", async_handle_delete_alarm, schema=None)
     if not hass.services.has_service(DOMAIN, SERVICE_START_SAMPLE_RECORDING):
-        hass.services.async_register(
+        async_register_admin_service(
+            hass,
             DOMAIN,
             SERVICE_START_SAMPLE_RECORDING,
             _async_handle_start_sample_recording,
             schema=START_SAMPLE_RECORDING_SCHEMA,
             supports_response=SupportsResponse.OPTIONAL,
         )
-        hass.services.async_register(DOMAIN, SERVICE_STOP_SAMPLE_RECORDING, _async_handle_stop_sample_recording)
+        async_register_admin_service(hass, DOMAIN, SERVICE_STOP_SAMPLE_RECORDING, _async_handle_stop_sample_recording, schema=None)
 
     return True
+
+
+@callback
+def _async_reload_once_unit_status_is_known(hass: HomeAssistant, entry: CSNetHomeConfigEntry) -> None:
+    """Reload the entry when the unit's status comes after a setup that went without it.
+
+    The readings and the unit's status are two requests. When only the second
+    one fails at setup, the unit, energy and fixed water temperature entities
+    are left out, and they stayed so until the user reloaded the integration.
+    """
+    coordinator = entry.runtime_data.coordinator
+    if extract_indoor_data(coordinator.get_installation_devices_data(), "heatingStatus"):
+        return
+    reloads = hass.data.setdefault(DATA_RELOADS_FOR_UNIT_STATUS, {})
+    if reloads.get(entry.entry_id, 0) >= MAX_RELOADS_FOR_UNIT_STATUS:
+        _LOGGER.warning("CSNet Manager did not give the unit's status at setup again: reload the integration to add the missing entities")
+        return
+    _LOGGER.info("CSNet Manager did not give the unit's status at setup: the entities that need it are added once it does")
+
+    requested: list[bool] = []
+
+    @callback
+    def _reload_when_known() -> None:
+        # a sample recording would be cut short: wait until it is over
+        if requested or entry.state is not ConfigEntryState.LOADED or entry.runtime_data.api.sample_recorder is not None:
+            return
+        if not extract_indoor_data(coordinator.get_installation_devices_data(), "heatingStatus"):
+            return
+        requested.append(True)
+        reloads[entry.entry_id] = reloads.get(entry.entry_id, 0) + 1
+        _LOGGER.info("The unit's status is known now, reloading to add its entities")
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(coordinator.async_add_listener(_reload_when_known))
 
 
 def _loaded_entry(hass: HomeAssistant) -> CSNetHomeConfigEntry:
