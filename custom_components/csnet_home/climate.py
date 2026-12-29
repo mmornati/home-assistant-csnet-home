@@ -5,7 +5,6 @@ import logging
 from homeassistant.components.climate import FAN_AUTO, ClimateEntity, HVACAction, HVACMode
 from homeassistant.components.climate.const import FAN_ON, ClimateEntityFeature
 from homeassistant.const import UnitOfTemperature
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -31,7 +30,7 @@ from .const import (
     WATER_CIRCUIT_MIN_COOL,
     WATER_CIRCUIT_MIN_HEAT,
 )
-from .helpers import extract_heating_status, firmware_version, zone_device_identifier, zone_key
+from .helpers import ensure_order_accepted, extract_heating_status, firmware_version, order_not_possible, zone_device_identifier, zone_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -443,11 +442,7 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
                 is_editable = cloud_api.is_fixed_water_temperature_editable(circuit, mode, installation_devices_data, self._sensor_data.get("parent_id"))
 
                 if not is_editable:
-                    _LOGGER.warning(
-                        "Cannot set temperature for water circuit %d: OTC type is not FIX. " "Use the fixed water temperature number entity instead.",
-                        circuit,
-                    )
-                    return
+                    raise order_not_possible("water_temperature_not_fixed", circuit=str(circuit))
 
         cloud_api = self.entry.runtime_data.api
         response = await cloud_api.async_set_temperature(
@@ -456,26 +451,26 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
             mode,
             temperature=temperature,
         )
-        if response:
-            self._sensor_data["setting_temperature"] = temperature
-            self.async_write_ha_state()
-            # For water circuits (zone 5, 6), read the fixed temperature back
-            # once the server has processed the change
-            if zone_id in [5, 6]:
-                self.coordinator.async_schedule_refresh_after_write()
+        ensure_order_accepted(response)
+        self._sensor_data["setting_temperature"] = temperature
+        self.async_write_ha_state()
+        # For water circuits (zone 5, 6), read the fixed temperature back
+        # once the server has processed the change
+        if zone_id in [5, 6]:
+            self.coordinator.async_schedule_refresh_after_write()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode):
         """Set new target hvac mode."""
         cloud_api = self.entry.runtime_data.api
         response = await cloud_api.async_set_hvac_mode(self._sensor_data["zone_id"], self._sensor_data["parent_id"], hvac_mode)
-        if response:
-            # Show the change now; the next poll confirms it
-            if hvac_mode == HVACMode.OFF:
-                self._sensor_data["on_off"] = 0
-            else:
-                self._sensor_data["on_off"] = 1
-                self._sensor_data["mode"] = {HVACMode.COOL: 0, HVACMode.HEAT: 1, HVACMode.HEAT_COOL: 2}.get(hvac_mode, self._sensor_data.get("mode"))
-            self.async_write_ha_state()
+        ensure_order_accepted(response)
+        # Show the change now; the next poll confirms it
+        if hvac_mode == HVACMode.OFF:
+            self._sensor_data["on_off"] = 0
+        else:
+            self._sensor_data["on_off"] = 1
+            self._sensor_data["mode"] = {HVACMode.COOL: 0, HVACMode.HEAT: 1, HVACMode.HEAT_COOL: 2}.get(hvac_mode, self._sensor_data.get("mode"))
+        self.async_write_ha_state()
 
     async def async_turn_on(self) -> None:
         """Turn the climate device on (preserve current mode if possible)."""
@@ -507,10 +502,10 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
             current_mode=self._sensor_data.get("mode"),
             on_off=self._sensor_data.get("on_off"),
         )
-        if response:
-            # ecocomfort: 0 = Eco, 1 = Comfort
-            self._sensor_data["ecocomfort"] = 0 if preset_mode == "eco" else 1
-            self.async_write_ha_state()
+        ensure_order_accepted(response)
+        # ecocomfort: 0 = Eco, 1 = Comfort
+        self._sensor_data["ecocomfort"] = 0 if preset_mode == "eco" else 1
+        self.async_write_ha_state()
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set new fan mode (fan speed for fan coil, silent mode otherwise)."""
@@ -534,8 +529,7 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
             check_availability = self._fan_model != FAN_COIL_MODEL_LEGACY
 
             if check_availability and not cloud_api.get_fan_control_availability(circuit, mode, installation_devices_data, self._sensor_data.get("parent_id")):
-                _LOGGER.warning("Fan control not available for circuit %s in mode %s", circuit, mode)
-                return
+                raise order_not_possible("fan_speed_not_available", circuit=str(circuit))
 
             response = await cloud_api.async_set_fan_speed(
                 self._sensor_data["zone_id"],
@@ -543,29 +537,29 @@ class CSNetHomeClimate(CoordinatorEntity, ClimateEntity):
                 fan_speed,
                 circuit,
             )
-            if response:
-                self._assumed_fan_mode = fan_mode
-                # Optimistically update the sensor data
-                fan_speed_key = f"fan{circuit}_speed"
-                self._sensor_data[fan_speed_key] = fan_speed
-                self.async_write_ha_state()
+            ensure_order_accepted(response)
+            self._assumed_fan_mode = fan_mode
+            # Optimistically update the sensor data
+            fan_speed_key = f"fan{circuit}_speed"
+            self._sensor_data[fan_speed_key] = fan_speed
+            self.async_write_ha_state()
         else:
             # For non-fan coil systems, set silent mode. Only on units that
             # have one: the order is a real one for the unit, and the CSNet web
             # app does not offer it elsewhere.
             if not cloud_api.has_silent_mode(self.coordinator.get_installation_devices_data(), self._sensor_data.get("parent_id")):
-                raise HomeAssistantError("This unit does not report a silent mode, so the order was not sent")
+                raise order_not_possible("silent_mode_not_available")
             silent_mode = fan_mode == FAN_ON
             response = await cloud_api.async_set_silent_mode(
                 self._sensor_data["zone_id"],
                 self._sensor_data["parent_id"],
                 silent_mode,
             )
-            if response:
-                self._assumed_fan_mode = fan_mode
-                # Optimistically update the sensor data
-                self._sensor_data["silent_mode"] = 1 if silent_mode else 0
-                self.async_write_ha_state()
+            ensure_order_accepted(response)
+            self._assumed_fan_mode = fan_mode
+            # Optimistically update the sensor data
+            self._sensor_data["silent_mode"] = 1 if silent_mode else 0
+            self.async_write_ha_state()
 
     def _temperatures(self):
         """Return (setpoint, room temperature), or None when either is missing."""

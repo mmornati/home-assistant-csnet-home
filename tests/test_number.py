@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 
 # Define distinct mock classes to avoid duplicate base class error
@@ -466,7 +467,8 @@ def test_set_native_value_failure(mock_deps, mock_hass_instance, mock_entry, moc
         api.async_set_fixed_water_temperature = AsyncMock(return_value=False)
 
         # Set value
-        await entity.async_set_native_value(45.0)
+        with pytest.raises(HomeAssistantError):
+            await entity.async_set_native_value(45.0)
 
         api.async_set_fixed_water_temperature.assert_called_with(1, 100, 1, 45.0)
         # Verify no read-back is scheduled on failure

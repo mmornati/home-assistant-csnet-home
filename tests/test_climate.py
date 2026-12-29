@@ -1531,7 +1531,8 @@ async def test_set_preset_mode_failure_keeps_value(hass):
     entity.hass = hass
     entity.entry.runtime_data.api.set_preset_modes = AsyncMock(return_value=False)
 
-    await entity.async_set_preset_mode("eco")
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_preset_mode("eco")
     assert entity._sensor_data["ecocomfort"] == 1
 
 
@@ -1609,9 +1610,12 @@ async def test_refused_orders_change_nothing(hass):
     api.async_set_temperature = AsyncMock(return_value=False)
     api.set_preset_modes = AsyncMock(return_value=False)
 
-    await entity.async_set_hvac_mode(HVACMode.OFF)
-    await entity.async_set_temperature(temperature=22.0)
-    await entity.async_set_preset_mode("eco")
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_hvac_mode(HVACMode.OFF)
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_temperature(temperature=22.0)
+    with pytest.raises(HomeAssistantError):
+        await entity.async_set_preset_mode("eco")
 
     assert entity.hvac_mode == HVACMode.HEAT
     assert entity.native_target_temperature == 19.0
@@ -1685,6 +1689,33 @@ async def test_silent_mode_is_not_sent_to_a_unit_without_one(hass):
     assert asked == [1706]
     api.async_set_silent_mode.assert_not_awaited()
     assert entity.fan_mode == FAN_AUTO
+
+
+async def test_a_water_temperature_that_is_not_fixed_is_not_sent(hass):
+    """The unit computes it from the outdoor temperature: say so instead of doing nothing."""
+    entity = build_entity(hass, mode=1, zone_id=6, setp=35.0)
+    api = entity.entry.runtime_data.api
+    api.is_fixed_water_temperature_editable = lambda *args: False
+    entity.coordinator.get_installation_devices_data = lambda: {"heatingStatus": {}}
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_set_temperature(temperature=40.0)
+
+    assert (error.value.translation_key, error.value.translation_placeholders) == ("water_temperature_not_fixed", {"circuit": "2"})
+    api.async_set_temperature.assert_not_awaited()
+
+
+async def test_a_fan_speed_the_unit_does_not_allow_is_not_sent(hass):
+    """The unit controls the fan itself in this mode: say so instead of doing nothing."""
+    entity = build_entity(hass, is_fan_coil=True, zone_id=1, fan1_speed=2)
+    api = entity.entry.runtime_data.api
+    api.get_fan_control_availability = lambda *args: False
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_set_fan_mode("low")
+
+    assert error.value.translation_key == "fan_speed_not_available"
+    api.async_set_fan_speed.assert_not_awaited()
 
 
 def _capable(hass, **fields):

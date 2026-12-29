@@ -724,5 +724,28 @@
             "title": "Les réglages du compteur électrique utilisent les chiffres de CSNet Home",
             "description": "Les réglages de CSNet Home utilisent {sensors} pour l'électricité de la pompe à chaleur. Cette valeur vient de CSNet Home, ou d'une entrée d'aide construite sur l'un de ses capteurs : l'intégration relirait ses propres chiffres. La puissance reste alors figée, et l'électricité et les COP sont faux.\n\nCSNet Home l'ignore : si c'est le compteur électrique qui est ignoré, l'estimation sert pour l'énergie et pour la puissance, même avec un vrai capteur de puissance à côté. Si seul le capteur de puissance est ignoré, le compteur électrique reste utilisé. Les capteurs de COP *(mesuré)* n'existent qu'avec un vrai compteur.\n\nPour retirer ce message, ouvrez **Reconfigurer** dans le menu de l'intégration, puis choisissez un vrai compteur ou videz le champ."
         }
+    },
+    "exceptions": {
+        "order_not_confirmed": {
+            "message": "CSNet Manager n'a pas confirmé cet ordre. Vérifiez ce que fait l'unité avant de réessayer ; le journal de Home Assistant indique pourquoi."
+        },
+        "water_temperature_not_fixed": {
+            "message": "La température d'eau du circuit {circuit} n'est pas réglée sur une valeur fixe sur l'unité, elle ne peut donc pas être modifiée ici. L'ordre n'a pas été envoyé."
+        },
+        "fan_speed_not_available": {
+            "message": "L'unité ne permet pas de changer la vitesse du ventilateur du circuit {circuit} dans son mode actuel. L'ordre n'a pas été envoyé."
+        },
+        "silent_mode_not_available": {
+            "message": "Cette unité n'indique pas de mode silencieux. L'ordre n'a pas été envoyé."
+        },
+        "unit_not_known": {
+            "message": "CSNet Manager n'a pas indiqué de quelle unité il s'agit. L'ordre n'a pas été envoyé."
+        },
+        "alarm_id_not_valid": {
+            "message": "« {alarm_id} » n'est pas un identifiant d'alarme valide : il faut un nombre entier."
+        },
+        "installation_not_known": {
+            "message": "CSNet Manager n'a pas encore indiqué l'installation. L'alarme n'a pas été supprimée."
+        }
     }
 }

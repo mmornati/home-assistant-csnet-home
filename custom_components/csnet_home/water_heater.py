@@ -21,7 +21,7 @@ from .const import (
     WATER_HEATER_MAX_TEMPERATURE,
     WATER_HEATER_MIN_TEMPERATURE,
 )
-from .helpers import firmware_version, zone_device_identifier, zone_key
+from .helpers import ensure_order_accepted, firmware_version, zone_device_identifier, zone_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -264,34 +264,29 @@ class CSNetHomeWaterHeater(CoordinatorEntity, WaterHeaterEntity):
             self._sensor_data["mode"],
             temperature=temperature,
         )
-        if response:
-            self._sensor_data["setting_temperature"] = temperature
-            self.async_write_ha_state()
-            _LOGGER.info("Set water heater target temperature to %s°C", temperature)
-        else:
-            _LOGGER.error("Failed to set water heater temperature.")
+        ensure_order_accepted(response)
+        self._sensor_data["setting_temperature"] = temperature
+        self.async_write_ha_state()
+        _LOGGER.info("Set water heater target temperature to %s°C", temperature)
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         """Set new target operation mode."""
         cloud_api = self.entry.runtime_data.api
         _LOGGER.warning("Operation mode: %s", operation_mode)
         response = await cloud_api.set_water_heater_mode(self._sensor_data["zone_id"], self._sensor_data["parent_id"], operation_mode)
-        if response:
-            if operation_mode == "off":
-                self._sensor_data["on_off"] = 0
-                self._attr_operation_mode = operation_mode
-            else:
-                self._sensor_data["on_off"] = 1
-                if not self._is_swimming_pool:
-                    # Only water heaters have doingBoost
-                    self._sensor_data["doingBoost"] = operation_mode == "performance"
-                self._attr_operation_mode = operation_mode
-
-            # the state shown comes from the attributes derived from the data just changed
-            self._update_attributes()
-            self.async_write_ha_state()
-            entity_type = "swimming pool" if self._is_swimming_pool else "water heater"
-            _LOGGER.info("Set %s operation : %s", entity_type, operation_mode)
+        ensure_order_accepted(response)
+        if operation_mode == "off":
+            self._sensor_data["on_off"] = 0
+            self._attr_operation_mode = operation_mode
         else:
-            entity_type = "swimming pool" if self._is_swimming_pool else "water heater"
-            _LOGGER.error("Failed to set %s operation mode.", entity_type)
+            self._sensor_data["on_off"] = 1
+            if not self._is_swimming_pool:
+                # Only water heaters have doingBoost
+                self._sensor_data["doingBoost"] = operation_mode == "performance"
+            self._attr_operation_mode = operation_mode
+
+        # the state shown comes from the attributes derived from the data just changed
+        self._update_attributes()
+        self.async_write_ha_state()
+        entity_type = "swimming pool" if self._is_swimming_pool else "water heater"
+        _LOGGER.info("Set %s operation : %s", entity_type, operation_mode)

@@ -319,6 +319,16 @@ See [How It Works](How-It-Works.md) for how the integration talks to CSNet Manag
 
 ## Control Issues
 
+### "CSNet Manager did not confirm this order"
+
+**Symptoms**: Home Assistant shows this message after you change a temperature, a mode, a preset, the fan or the hot water, and the entity keeps its previous value.
+
+**Why it happens**: CSNet Manager answered with an error, did not answer in time, or refused the login. After a timeout the unit may still have received the order, so look at what it does before you try again. The Home Assistant log has the reason.
+
+**In automations**: the action fails, so the actions after it do not run. To go on anyway, add `continue_on_error: true` to that action.
+
+The message does not appear when CSNet Manager accepts an order that the unit then ignores: see [Central Control](#commands-are-ignored-central-control-not-set-to-total) below.
+
 ### Temperature Changes Don't Work
 
 **Symptoms**: Set temperature but system doesn't respond

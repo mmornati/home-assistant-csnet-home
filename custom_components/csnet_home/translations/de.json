@@ -724,5 +724,28 @@
             "title": "Die Stromzähler-Einstellungen verwenden die eigenen Werte von CSNet Home",
             "description": "Die Einstellungen von CSNet Home verwenden {sensors} für den Strom der Wärmepumpe. Dieser Wert stammt von CSNet Home selbst oder von einem Helfer, der auf einem seiner Sensoren beruht. Die Integration würde also ihre eigenen Werte zurücklesen: Die Leistung bleibt eingefroren, und der Strom und die COPs sind falsch.\n\nCSNet Home ignoriert ihn: Wird der Stromzähler selbst ignoriert, gilt die Schätzung für Energie und Leistung, auch wenn daneben ein echter Leistungssensor gewählt ist. Wird nur der Leistungssensor ignoriert, bleibt der Stromzähler in Verwendung. Die COP-Sensoren mit *(gemessen)* gibt es nur mit einem echten Zähler.\n\nUm diese Meldung zu entfernen, öffnen Sie **Neu konfigurieren** im Menü der Integration und wählen Sie einen echten Zähler, oder leeren Sie das Feld."
         }
+    },
+    "exceptions": {
+        "order_not_confirmed": {
+            "message": "CSNet Manager hat diesen Befehl nicht bestätigt. Prüfen Sie, was das Gerät tut, bevor Sie es erneut versuchen; der Grund steht im Home-Assistant-Protokoll."
+        },
+        "water_temperature_not_fixed": {
+            "message": "Die Wassertemperatur von Kreis {circuit} ist am Gerät nicht auf einen festen Wert eingestellt und kann hier nicht geändert werden. Der Befehl wurde nicht gesendet."
+        },
+        "fan_speed_not_available": {
+            "message": "Das Gerät erlaubt im aktuellen Modus keine Änderung der Lüftergeschwindigkeit von Kreis {circuit}. Der Befehl wurde nicht gesendet."
+        },
+        "silent_mode_not_available": {
+            "message": "Dieses Gerät meldet keinen Leisemodus. Der Befehl wurde nicht gesendet."
+        },
+        "unit_not_known": {
+            "message": "CSNet Manager hat nicht angegeben, um welches Gerät es sich handelt. Der Befehl wurde nicht gesendet."
+        },
+        "alarm_id_not_valid": {
+            "message": "„{alarm_id}“ ist keine gültige Alarm-ID: Es muss eine ganze Zahl sein."
+        },
+        "installation_not_known": {
+            "message": "CSNet Manager hat die Anlage noch nicht angegeben. Der Alarm wurde nicht gelöscht."
+        }
     }
 }

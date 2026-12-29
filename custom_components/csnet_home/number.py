@@ -18,7 +18,7 @@ from .const import (
     WATER_CIRCUIT_MIN_HEAT,
 )
 from .coordinator import CSNetHomeCoordinator
-from .helpers import extract_indoor_data, firmware_version, zone_device_identifier
+from .helpers import ensure_order_accepted, extract_indoor_data, firmware_version, order_not_possible, zone_device_identifier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -273,34 +273,27 @@ class CSNetHomeFixedWaterTemperatureNumber(CoordinatorEntity, NumberEntity):
         """Set the fixed water temperature value."""
         parent_id = self._sensor_data.get("parent_id")
         if not parent_id:
-            _LOGGER.error("No parent_id found for fixed water temperature")
-            return
+            raise order_not_possible("unit_not_known")
 
         cloud_api = self.entry.runtime_data.api
         success = await cloud_api.async_set_fixed_water_temperature(self._circuit, parent_id, self._mode, value)
 
-        if success:
-            _LOGGER.debug(
-                "Fixed water temperature set to %s for circuit %d (mode %d)",
-                value,
-                self._circuit,
-                self._mode,
-            )
-            # Show the accepted value now, in the data the value is read from;
-            # the next poll replaces that data
-            heating_setting = self._heating_setting()
-            if isinstance(heating_setting, dict):
-                heating_setting[self._temp_key] = int(value)
-            self.async_write_ha_state()
-            # Read the value back once the server has processed the change,
-            # without holding the service call open meanwhile
-            self._coordinator.async_schedule_refresh_after_write()
-        else:
-            _LOGGER.error(
-                "Failed to set fixed water temperature for circuit %d (mode %d)",
-                self._circuit,
-                self._mode,
-            )
+        ensure_order_accepted(success)
+        _LOGGER.debug(
+            "Fixed water temperature set to %s for circuit %d (mode %d)",
+            value,
+            self._circuit,
+            self._mode,
+        )
+        # Show the accepted value now, in the data the value is read from;
+        # the next poll replaces that data
+        heating_setting = self._heating_setting()
+        if isinstance(heating_setting, dict):
+            heating_setting[self._temp_key] = int(value)
+        self.async_write_ha_state()
+        # Read the value back once the server has processed the change,
+        # without holding the service call open meanwhile
+        self._coordinator.async_schedule_refresh_after_write()
 
     @property
     def device_info(self) -> DeviceInfo:

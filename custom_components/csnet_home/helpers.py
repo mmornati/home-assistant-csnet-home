@@ -2,7 +2,27 @@
 
 import logging
 
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+from .const import DOMAIN
+
 _LOGGER = logging.getLogger(__name__)
+
+
+def ensure_order_accepted(accepted) -> None:
+    """Raise the error Home Assistant shows when CSNet Manager did not accept an order.
+
+    Without it the action looked successful: the entity kept its value and only
+    the log said why. After a timeout nobody knows whether the unit got the
+    order, so the text says it was not confirmed rather than refused.
+    """
+    if not accepted:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="order_not_confirmed")
+
+
+def order_not_possible(reason: str, **placeholders: str) -> ServiceValidationError:
+    """Return the error for an order the integration does not send; `reason` is its key in the translations."""
+    return ServiceValidationError(translation_domain=DOMAIN, translation_key=reason, translation_placeholders=placeholders or None)
 
 
 def firmware_version(value):
