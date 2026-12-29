@@ -9,7 +9,7 @@ When your heat pump raises an alarm, the integration tells you what it means, no
 | `sensor.{device}_{zone}_alarm_message` | What the alarm means, for example *Auxiliary sensor 1 thermistor anomaly*. Its attributes add `alarm_code`, `origin`, `check_points` and `troubleshooting_urls` |
 | `sensor.{device}_{zone}_alarm_code_formatted` | The code as the unit and CSNet Manager show it (`18`, `3E`, …) |
 | `sensor.{device}_{zone}_alarm_origin` | The part of the system the alarm comes from (indoor unit, outdoor unit, inverter, …) |
-| `sensor.alarm_history` | The 10 most recent alarms of the installation, newest first, each with its meaning, origin and service manual pages |
+| `sensor.installation_alarms_alarm_history` | The 10 most recent alarms of the installation, newest first, each with its meaning, origin and service manual pages |
 | The alarm notifications | Everything above in one message (see below) |
 
 The texts come from CSNet Manager's own translation files, read in the **Language** of the integration ([Configuration Guide](Configuration-Guide.md#field-details)): English, French, Spanish, Polish, German, Italian, Dutch or Portuguese.

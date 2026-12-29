@@ -36,11 +36,11 @@ A custom Home Assistant integration to control Hitachi heat pumps and air condit
   - [Development Setup](#development-setup)
   - [Running Tests](#running-tests)
   - [Workflow Testing](#workflow-testing)
-  - [End-to-End Testing](#end-to-end-testing)
+  - [End-to-End Testing](#end-to-end-testing-alternative-methods)
   - [Code Formatting](#code-formatting)
 - [Known Limitations](#known-limitations)
 - [Contributing](#contributing)
-- [Documentation](#documentation)
+- [Documentation](#-documentation)
 - [License](#license)
 
 ---
@@ -85,21 +85,20 @@ This custom integration solves that problem by connecting directly to the CSNet 
 
 ### Climate Control
 - **Climate entities per zone** with full Home Assistant integration:
-  - HVAC modes: `off`, `heat`, `cool`
+  - HVAC modes: `off`, `heat`, and `cool` and `heat_cool` where the unit reports them
   - Presets: `comfort`, `eco` (mapped from `ecocomfort`)
   - Target temperature control with dynamic limits based on device type
   - On/Off support
   - Action reporting: `heating`, `cooling`, `idle`
   - Extended attributes: `real_mode`, `operation_status`, `timer_running`, `alarm_code`, `c1_demand`, `c2_demand`, `doingBoost`
   - **Temperature Limits** (automatically detected):
-    - Air circuits (standard heat pumps): 8-35°C
-    - Water circuits (Yutaki/Hydro systems): 20-80°C
+    - Read from the unit. Without a limit from the unit: 11-35°C for a circuit controlled on the room temperature, 20-80°C (heating) or 5-22°C (cooling) for one controlled on the water temperature
     - Optional manual override available in configuration
 
 ### Water Heater
 - **DHW (Domestic Hot Water)** entity with:
   - Temperature control (30-80°C)
-  - Operation modes: `off`, `eco`, `performance`
+  - Operation modes: `off`, `eco`, and `performance` (boost) where the unit offers it
   - Optional maximum temperature override
 
 ### Sensors
@@ -114,7 +113,7 @@ This custom integration solves that problem by connecting directly to the CSNet 
 - Get a sensor with the water temperature the curve asks for, with the whole curve in its attributes
 
 ### Dashboard cards
-- Twelve cards in the **Add card** picker, nothing else to install: overview, live water circuit, heating curve, COP, system health, connection, refrigerant circuit, temperatures, what ran, energy per day, power today, energy signature
+- Fourteen cards in the **Add card** picker, nothing else to install: overview, live water circuit, heating curve, COP, system health, connection, refrigerant circuit, temperatures, what ran, energy per day, power today, energy signature, alarms, energy KPIs
 - They find their entities, use your electricity meter and the Energy dashboard price, follow light and dark themes, and speak English, French, Spanish, Polish, German, Italian, Dutch and Portuguese
 - See [Dashboard Cards](https://mmornati.github.io/home-assistant-csnet-home/wiki/Dashboard-Cards/) and the [release notes](https://mmornati.github.io/home-assistant-csnet-home/release-notes/)
 
@@ -218,11 +217,11 @@ After installation and restart:
 
 Each zone in your Hitachi system appears as a separate climate entity in Home Assistant.
 
-**Entity naming:** `climate.{device_name}_{room_name}`
+**Entity naming:** built by Home Assistant from the CSNet device and room names, for example `climate.remote_living_room_living_room`; it depends on your Home Assistant version, so copy the ID from **Settings → Devices & Services → Entities**
 
 **Available controls:**
-- **HVAC Mode:** Off / Heat / Cool
-- **Preset Mode:** Comfort / Eco
+- **HVAC Mode:** Off / Heat, and Cool and Heat/Cool where the unit reports them
+- **Preset Mode:** Comfort / Eco, where the circuit has them
 - **Target Temperature:** Adjustable within the device's range
 - **Current Temperature:** Read from the zone sensor
 
@@ -231,15 +230,17 @@ Each zone in your Hitachi system appears as a separate climate entity in Home As
 hvac_modes:
   - 'off'
   - heat
-  - cool
+  - cool       # where the unit has cooling
+  - heat_cool  # where the unit has an automatic mode
 preset_modes:
   - comfort
   - eco
 current_temperature: 20.5
 target_temperature: 22.0
 hvac_action: heating  # or cooling, idle
-real_mode: heating
-operation_status: running
+real_mode: 1
+operation_status: 6
+operation_status_text: Heating Thermostat On
 alarm_code: 0
 c1_demand: true
 c2_demand: false
@@ -251,19 +252,21 @@ timer_running: false
 
 If your system includes a Domestic Hot Water (DHW) heater, it appears as a `water_heater` entity.
 
-**Entity naming:** `water_heater.{device_name}_dhw`
+**Entity naming:** built from the name of the hot water zone in CSNet Manager, for example `water_heater.remote_dhw_dhw`
 
 **Available controls:**
-- **Operation Mode:** Off / Eco / Performance
-- **Target Temperature:** Adjustable based on mode
+- **Operation Mode:** Off / Eco, and Performance (boost) where the unit offers it
+- **Target Temperature:** 30°C up to the maximum the unit reports (80°C without one)
 
 ### Sensors
 
 The integration creates various sensors for monitoring:
-- `sensor.{device_name}_{room_name}_temperature` - Current temperature
-- `sensor.{device_name}_{room_name}_target_temperature` - Target temperature
-- `sensor.{device_name}_alarm_code` - Active alarm code (0 = no alarm)
-- Additional sensors based on available data
+- Per zone: current and target temperature, mode, alarm code, message and origin
+- For the unit: water temperatures, flow and pressure, outdoor temperature, what is running, monitoring of signs of trouble
+- Electricity, heat and COP per period
+- The compressor and the refrigerant circuit
+
+See the [Sensors Reference](https://mmornati.github.io/home-assistant-csnet-home/wiki/Sensors-Reference/) for every sensor and its entity ID.
 
 ### Alarm Notifications
 
@@ -325,7 +328,7 @@ Participate in our [discussions community](https://github.com/mmornati/home-assi
 ### Development Setup
 
 **Prerequisites:**
-- Python 3.11 or later
+- Python 3.14, which current Home Assistant releases need
 - Git
 - Home Assistant development knowledge
 
@@ -384,7 +387,8 @@ pytest --cov=custom_components/csnet_home --cov-report html
 **Test with specific Home Assistant version:**
 
 ```bash
-pip install homeassistant==2025.10.0
+# installs that Home Assistant release and its own test harness
+scripts/ci/install_ha.sh 2026.12.4 tests
 pytest tests/ -v
 ```
 
@@ -403,17 +407,17 @@ pytest tests/ -v
 **CI/CD Testing:**
 
 This project includes comprehensive automated testing across multiple Home Assistant versions:
-- ✅ Unit tests with pytest (Python 3.11-3.13, HA 2025.6, 2025.8, 2025.10)
-- ✅ Smoke tests for quick compatibility validation (12 combinations)
-- ✅ Docker-based integration tests (HA 2025.9, 2025.10, latest)
-- ✅ 🔥 **Nightly auto-detection** of latest HA version (no manual updates needed!)
-- ✅ Nightly compatibility checks with the next HA beta (preview future changes)
-- ✅ Automatic alerts for breaking changes
-- ✅ 32+ test combinations across 7+ HA versions (dynamic latest adjusts automatically)
+- ✅ Unit tests on the latest Home Assistant release, on every pull request
+- ✅ Import smoke tests on the current monthly release and the one before
+- ✅ Docker-based integration tests on the last two monthly releases and `latest`
+- ✅ Replay of recorded data from real units, before and after a change
+- ✅ A nightly check that adds the next Home Assistant beta when there is one, and opens an issue on failure
+
+The versions are looked up on PyPI at each run, so none is written here.
 
 📖 **See [CI/CD Testing Documentation](CI_CD_TESTING.md)** for complete details on:
 - Testing workflows and what they check
-- 🔥 Dynamic latest version testing (zero maintenance!)
+- How the Home Assistant versions are chosen
 - How to interpret test results
 - Running tests locally with different HA versions
 - Using test fixtures
@@ -595,38 +599,23 @@ Pre-commit hooks will automatically format your code before commits.
 
 ```
 home-assistant-csnet-home/
-├── custom_components/
-│   └── csnet_home/
-│       ├── __init__.py          # Integration setup and entry point
-│       ├── api.py               # CSNet API client
-│       ├── climate.py           # Climate entity implementation
-│       ├── config_flow.py       # Configuration flow (UI)
-│       ├── const.py             # Constants and configuration
-│       ├── coordinator.py       # Data update coordinator
-│       ├── manifest.json        # Integration metadata
-│       ├── sensor.py            # Sensor entities
-│       ├── water_heater.py      # Water heater entity
-│       ├── requirements.txt     # Runtime dependencies
-│       └── requirements-dev.txt # Development dependencies
-├── tests/                       # Test suite
-│   ├── test_api.py
-│   ├── test_climate.py
-│   ├── test_config_flow.py
-│   ├── test_coordinator.py
-│   └── test_sensor.py
-├── .github/
-│   └── workflows/               # CI/CD workflows
-│       ├── validate.yaml        # PR validation
-│       └── release.yaml         # Release automation
-├── scripts/                     # Helper scripts
-└── images/                      # Documentation images
+├── custom_components/csnet_home/   # The integration
+├── blueprints/                     # Automation blueprints shipped with it
+├── tests/                          # Test suite (tests/replay: recorded data of real units)
+├── test_config/                    # Configuration of the local test Home Assistant
+├── scripts/                        # Helper scripts, and the ones CI uses (scripts/ci)
+├── docs/                           # Documentation site (docs/wiki: the user guides)
+└── .github/workflows/              # CI/CD workflows
 ```
+
+What each module of the integration does is listed in [AGENTS.md](AGENTS.md#layout).
 
 ---
 
 ## Known Limitations
 
-- **AUTO mode** is not exposed as a settable HA HVAC mode due to server-side semantics; the entity reports heating/cooling/idle actions from the unit's operation status
+- **Automatic mode** (`heat_cool`) is offered only where the unit reports it; the unit then decides between heating and cooling, and the entity shows which in its action
+- **Accepted is not applied**: the integration knows that CSNet Manager took a command, not that the unit applied it. The next poll shows the real state
 - Some fields from the elements endpoint are device-specific and undocumented; we are progressively surfacing them (see [#21](https://github.com/mmornati/home-assistant-csnet-home/discussions/21))
 - The integration requires an active internet connection to communicate with the CSNet Manager cloud service
 - Response times depend on the CSNet Manager service availability and response time
@@ -677,10 +666,10 @@ Developer and technical documentation:
 
 - **[User Documentation](https://mmornati.github.io/home-assistant-csnet-home)** - Complete user guide (installation, configuration, usage)
 - **[CI/CD Testing](CI_CD_TESTING.md)** - Comprehensive testing infrastructure and Home Assistant compatibility testing
-- **[Dynamic Version Testing](DYNAMIC_VERSION_TESTING.md)** - 🔥 Automatic latest HA version detection (zero maintenance!)
+- **[Dynamic Version Testing](DYNAMIC_VERSION_TESTING.md)** - How CI picks the Home Assistant versions it tests
 - **[SUPPORTED_DEVICES.md](docs/SUPPORTED_DEVICES.md)** - Device compatibility matrix and testing results from the community
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contribution guidelines, development setup, and bug reporting
-- **[ALARM_API_IMPLEMENTATION.md](ALARM_API_IMPLEMENTATION.md)** - Technical details about the alarm API implementation
+- **[ALARM_API_IMPLEMENTATION.md](ALARM_API_IMPLEMENTATION.md)** - How the integration reads the installation's alarms
 - **[tests/README.md](tests/README.md)** - Testing documentation and development setup
 - **[Test Fixtures](tests/fixtures/README.md)** - Guide to using and creating test fixtures
 

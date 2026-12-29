@@ -65,7 +65,7 @@ While Home Assistant cannot reach CSNet Manager, every card shows a red line on 
 
 ### Connection
 
-The link between Home Assistant and CSNet Manager, and between the unit and CSNet, over the last hours (green: connected, red: not, grey: no history yet), with the share of time each was connected. Below: failed polls today and in a row, CSNet's answer time, when the last data came, the last problem and its reason (no answer within 10 s, no name lookup, an error from CSNet…), the unit's last contact and its Wi-Fi signal. A failed poll now and then is normal; several in a row, or a red Home Assistant line while the unit's line stays green, point to the connection on your side.
+The link between Home Assistant and CSNet Manager, and between the unit and CSNet, over the last hours (green: connected, red: not, grey: no history yet), with the share of time each was connected. Below: failed polls today and in a row, CSNet's answer time, when the last data came, the last problem and its reason (no answer in time, no name lookup, an error from CSNet…), the unit's last contact and its Wi-Fi signal. A failed poll now and then is normal; several in a row, or a red Home Assistant line while the unit's line stays green, point to the connection on your side.
 
 ### Alarms
 
@@ -143,6 +143,7 @@ sections:
       - type: custom:csnet-heating-curve-card
       - type: custom:csnet-power-profile-card
       - type: custom:csnet-daily-energy-card
+      - type: custom:csnet-energy-kpi-card
   - type: grid
     cards:
       - type: custom:csnet-system-health-card
@@ -159,7 +160,7 @@ sections:
 
 ## Options
 
-Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en`, `fr`, `es` or `pl`; by default the **Card language** of the integration settings, else the user's profile language). Some cards have more options, also available in the visual editor:
+Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en`, `fr`, `es`, `pl`, `de`, `it`, `nl` or `pt`; by default the **Card language** of the integration settings, else the user's profile language). Some cards have more options, also available in the visual editor:
 
 | Card | Option | Meaning |
 |------|--------|---------|

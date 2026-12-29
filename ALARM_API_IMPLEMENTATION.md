@@ -1,90 +1,25 @@
-# Alarm API Implementation Summary
+# Installation Alarms
 
-## Overview
-This document describes the implementation of the dedicated alarm API endpoint (`/data/installationalarms`) for retrieving alarm information from the CSNet Manager service.
+How the integration reads and uses the alarm list of CSNet Manager. For users: [Alarm Codes](docs/wiki/Alarm-Codes.md) and [Alarm Sensors](docs/wiki/Sensors-Reference.md#alarm-sensors).
 
-## Changes Made
+## Reading
 
-### 1. Constants (`const.py`)
-- Added `INSTALLATION_ALARMS_PATH = "/data/installationalarms"` constant
+- `GET /data/installationalarms?installationId=…&_csrf=…`, in `async_get_installation_alarms()` (`api.py`). The installation ID comes from the answer of `/data/elements`; without one, no request is sent.
+- The coordinator asks at most every 5 minutes (`ALARM_POLL_SECONDS`), and again on the next poll after a failure or after an alarm was deleted. In between, and when a request fails, the last list is kept: a failure must not look like "no alarms".
 
-### 2. API Class (`api.py`)
-- Added `self.installation_id` attribute to store the installation ID from elements data
-- Added `async_get_installation_alarms()` method to fetch alarms from the dedicated endpoint
-- Modified `async_get_elements_data()` to capture and store the installation ID from the response
+## What is made of it
 
-### 3. Coordinator (`coordinator.py`)
-- Updated `_async_update_data()` to fetch installation alarms data
-- Added alarm data to `common_data` dictionary
-- Added `get_installation_alarms_data()` method to retrieve alarm information
+- The coordinator adds the meaning, origin and service manual pages to each alarm (`alarm_codes.py`), in the language of the integration.
+- CSNet never fills in the end date of an alarm. Whether one still goes on is read from what the zones and the gateways report now.
+- The **Alarm History** sensor shows the 10 most recent.
+- New active alarms create a Home Assistant notification, unless notifications are off or the code is filtered. What was notified is kept across restarts.
 
-### 4. Tests
-- Added 3 new tests in `test_api.py` for the alarm API endpoint:
-  - `test_api_get_installation_alarms_success`
-  - `test_api_get_installation_alarms_no_installation_id`
-  - `test_api_get_installation_alarms_failure`
-- Added 2 new tests in `test_coordinator.py`:
-  - `test_coordinator_get_installation_alarms_data`
-  - `test_coordinator_get_installation_alarms_data_empty`
-- Updated existing coordinator tests to mock the new `async_get_installation_alarms` method
+The alarm sensors of the zones come from another answer, `/data/elements` (`alarmCode`).
 
-## API Endpoint Details
+## Deleting
 
-### URL Format
-```
-https://www.csnetmanager.com/data/installationalarms?installationId={installation_id}&_csrf={csrf_token}
-```
+The `csnet_home.delete_alarm` service posts to `/data/deletemyspecificalarm` with the alarm's `id`, which the Alarm History attributes give.
 
-### Request Headers
-- `accept: */*`
-- `x-requested-with: XMLHttpRequest`
-- Standard headers from `COMMON_API_HEADERS`
+## Tests
 
-### Request Method
-GET
-
-### Authentication
-- Requires active session (cookies)
-- Requires XSRF token
-- Requires installation ID (obtained from `/data/elements` response)
-
-## How It Works
-
-1. During initialization, `installation_id` is `None`
-2. When `async_get_elements_data()` is called, it extracts the `installation` field from the response and stores it in `self.installation_id`
-3. The coordinator calls `async_get_installation_alarms()` during each update cycle
-4. If `installation_id` is available, the alarm endpoint is queried with the installation ID and CSRF token
-5. The alarm data is stored in `common_data["installation_alarms"]` for access by sensors or other components
-6. The existing alarm notification system (based on `alarmCode` from elements) continues to work alongside the new endpoint
-
-## Backward Compatibility
-
-✅ **Fully backward compatible**
-- The existing alarm code tracking from `/data/elements` continues to function
-- Alarm sensors (`alarm_code`, `alarm_active`, `alarm_message`) continue to work as before
-- Persistent notifications for alarms continue to be sent
-- The new endpoint provides additional alarm information that can be used by future enhancements
-
-## Test Results
-
-All 51 tests pass, including:
-- 20 API tests (including 3 new alarm API tests)
-- 12 Coordinator tests (including 2 new alarm data tests)
-- 10 Climate tests
-- 9 Sensor tests
-
-## Future Enhancements
-
-The alarm data from the dedicated endpoint can be used to:
-1. Create more detailed alarm sensors
-2. Provide historical alarm information
-3. Display alarm trends
-4. Enhanced alarm notifications with more context
-5. Alarm acknowledgment/clearing functionality (if the API supports it)
-
-## Notes
-
-- The alarm endpoint requires an installation ID, which is only available after the first successful call to `/data/elements`
-- If no installation ID is available, the method returns `None` without making a request
-- The endpoint uses the CSRF token for security, matching the pattern used in the provided curl command
-
+`tests/test_alarm_codes.py`, `tests/test_alarm_management.py`, `tests/test_alarm_polling.py`, and the alarm tests of `tests/test_api.py` and `tests/test_coordinator.py`.

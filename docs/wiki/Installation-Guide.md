@@ -6,7 +6,7 @@ This guide will walk you through installing the CSNet Home (unofficial, for Hita
 
 Before installing, ensure you have:
 
-✅ **Home Assistant** installed and running (version 2023.1.0 or newer recommended)  
+✅ **Home Assistant** installed and running, in a recent version. Each release is tested on the latest Home Assistant and its modules are loaded on the monthly release before it; older versions are not tested  
 ✅ **Hitachi heat pump** with ATW-IOT-01 module  
 ✅ **CSNet Manager account** (same credentials you use for the mobile app or website)  
 ✅ **Internet connection** from your Home Assistant instance  
@@ -293,8 +293,8 @@ If you see the integration in search results, installation was successful! 🎉
 **Problem**: Errors about missing modules or syntax errors.
 
 **Solutions**:
-1. **Verify Python version**: Home Assistant requires Python 3.11+
-2. **Check Home Assistant version**: Update to latest version
+1. **Check Home Assistant version**: Update to the latest version. An error about a missing name in a `homeassistant` module usually means Home Assistant is too old for this release
+2. **Python version**: nothing to do on Home Assistant OS or Container, which bring their own. Other installations need the version their Home Assistant release asks for (Python 3.14 since at least 2026.10)
 3. **Reinstall dependencies**: Delete the integration and reinstall
 4. **Check for file corruption**: Re-download and reinstall
 

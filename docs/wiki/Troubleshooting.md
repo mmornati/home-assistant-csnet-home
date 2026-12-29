@@ -415,11 +415,11 @@ The rule comes from the CSNet web app, not from Hitachi documentation. A unit in
 
 1. **Check Preset Modes Available**:
    - Look at `preset_modes:` attribute
-   - Should show `[comfort, eco]`
+   - Should show `[comfort, eco]`. No preset at all means the unit reports no eco/comfort choice for that zone
 
 2. **Verify ecocomfort Value**:
    - Check debug logs for the `ecocomfort` field
-   - Should be 0 (eco) or 1 (comfort); `-1` means the unit reports no eco/comfort mode for that zone, and the preset always shows Comfort
+   - Should be 0 (eco) or 1 (comfort); `-1` means the unit has no eco/comfort mode for that zone, and the climate entity then offers no preset
 
 3. **Try Temperature Change Instead**:
    - Manually adjust temperature
@@ -569,7 +569,7 @@ The rule comes from the CSNet web app, not from Hitachi documentation. A unit in
 1. **Filter the code in the integration**:
    - Settings → Devices & Services → CSNet Home (unofficial, for Hitachi) → ⋮ → **Reconfigure**
    - Add the code to **Filtered Alarm Codes** (comma-separated, e.g. `-1,42`), or turn off **Enable Alarm Notifications**
-   - Every entry must be an integer, otherwise the whole list is ignored
+   - Every entry must be an integer: the form refuses anything else
    - See [Built-in Alarm Notifications](Advanced-Features.md#built-in-alarm-notifications)
 
 2. **For your own automations, add a delay**:
@@ -589,7 +589,7 @@ The rule comes from the CSNet web app, not from Hitachi documentation. A unit in
    ```
 
 4. **Check Alarm History**:
-   - Review `sensor.alarm_history` attributes
+   - Review `sensor.installation_alarms_alarm_history` attributes
    - See if alarms are clearing quickly
    - Delete stale installation alarms with the `csnet_home.delete_alarm` service
 

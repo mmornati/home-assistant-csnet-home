@@ -18,7 +18,7 @@ Each air zone (C1/C2 room thermostat) and each water circuit (C1/C2 water) in yo
 
 Climate entities are named after the zone/room name configured in CSNet Manager:
 
-**Format**: `climate.{zone_name}`
+**Format**: `climate.{zone_name}`, or `climate.{device}_{zone}_{zone}` for an integration added on a recent Home Assistant version (seen on 2026.11 and 2026.12)
 
 **Examples**:
 - `climate.living_room`
@@ -77,7 +77,7 @@ If [Maximum Temperature Override](Configuration-Guide.md#field-details) is set, 
 
 ### Changing HVAC Mode
 
-Every climate entity lists all four modes; whether your unit accepts Cool or Heat/Cool depends on its configuration.
+A climate entity offers **Off** and **Heat**, plus **Cool** where the unit reports cooling and **Heat/Cool** where it reports an automatic mode. The mode the zone is in now is always listed.
 
 | Mode | CSNet mode | Description |
 |------|-----------|-------------|
@@ -144,7 +144,7 @@ Preset modes switch the circuit's eco/comfort setting on the unit (`ecoModeC{n}`
 | **Comfort** | Normal operation |
 | **Eco** | The unit's eco mode; how much the setpoint changes is configured on the unit, not in Home Assistant |
 
-If the unit reports no eco/comfort state for a zone, the preset shows as Comfort.
+A zone for which the unit has no eco/comfort choice offers no preset.
 
 **Via UI**:
 1. Open climate entity
@@ -196,7 +196,7 @@ Fan mode behavior depends on your system type:
 
 #### Non-Fan Coil Systems
 
-**Silent Mode** - Reduces outdoor unit noise:
+**Silent Mode** - Reduces outdoor unit noise. Offered only where the unit reports a silent mode:
 - **Auto** = Normal operation
 - **On** = Silent mode enabled
 
@@ -234,6 +234,7 @@ fan_coil_model: standard      # or legacy
 fan_modes: ["off", "low", "medium", "auto"]  # Fan coil, standard model
 fan_modes: ["low", "medium", "high", "auto"] # Fan coil, legacy model
 fan_modes: ["auto", "on"]                    # No fan coil (silent mode)
+# no fan_modes at all                        # No fan coil and no silent mode
 ```
 
 With the `standard` model, fan coil support is detected from the unit; with `legacy`, every climate entity is treated as a fan coil.
@@ -344,11 +345,9 @@ For **water zones** (zone_id 5 = C1 Water, zone_id 6 = C2 Water):
 
 #### Temperature Range
 
-The number entities use fixed ranges, in 1°C steps:
+The number entities use the limits the unit reports for the circuit, in 1°C steps. When the unit reports none, the ranges are:
 - **Heating**: 20°C to 80°C
 - **Cooling**: 5°C to 22°C
-
-The unit may apply narrower limits of its own.
 
 #### Why Don't I See the Number Entity?
 

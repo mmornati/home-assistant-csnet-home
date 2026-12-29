@@ -25,44 +25,14 @@ This document describes the comprehensive testing infrastructure for the CSNet H
 
 The CSNet Home integration uses a multi-layered testing approach to ensure compatibility across multiple Home Assistant versions and catch issues early:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Testing Pipeline                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                               │
-│  Phase 1: Quick Validation (2-3 minutes)                    │
-│  ├─ Code style checks (Black)                               │
-│  ├─ Linting (Pylint)                                        │
-│  ├─ Security scan (Bandit)                                  │
-│  ├─ Hassfest validation                                     │
-│  └─ HACS validation                                         │
-│                                                               │
-│  Phase 2: Unit Tests (5-10 minutes)                         │
-│  ├─ pytest with multiple HA versions                        │
-│  ├─ Python 3.11, 3.12 & 3.13                               │
-│  ├─ HA 2025.6, 2025.8, 2025.10                             │
-│  └─ Code coverage reporting                                 │
-│                                                               │
-│  Phase 3: Smoke Tests (2-3 minutes)                         │
-│  ├─ Import validation                                        │
-│  ├─ Manifest compatibility                                  │
-│  ├─ API compatibility checks                                │
-│  └─ 4 HA versions tested                                    │
-│                                                               │
-│  Phase 4: Integration Tests (10-15 minutes)                 │
-│  ├─ Docker-based HA container                               │
-│  ├─ Real integration loading                                │
-│  ├─ Discovery verification                                  │
-│  └─ Multiple HA versions                                    │
-│                                                               │
-│  Phase 5: Nightly Monitoring (Scheduled)                    │
-│  ├─ Latest stable HA version                                │
-│  ├─ HA dev branch (preview)                                 │
-│  ├─ Multiple version smoke tests                            │
-│  └─ Automatic issue creation on failure                     │
-│                                                               │
-└─────────────────────────────────────────────────────────────┘
-```
+| Stage | Workflow | When |
+|-------|----------|------|
+| Hassfest, HACS, Black, isort, unit tests on the latest HA | `validate.yaml` | Every pull request, push to main |
+| Pylint, Bandit, Safety (informational) | `static-analysis.yaml` | Python code changes, every Monday |
+| Import smoke test on the last 2 monthly HA releases | `smoke-test.yaml` | The integration changes |
+| Loading in a real HA container, last 2 monthly releases and `latest` | `integration-test.yaml` | The integration changes |
+| Replay of recorded data from real units, before and after | `replay.yaml` | Pull requests, see the workflow's `paths` |
+| Latest HA, recent releases and the next beta | `nightly-compatibility.yaml` | Every night |
 
 ---
 
@@ -136,10 +106,7 @@ the job on any error (no `continue-on-error`).
 
 **Speed**: ~10-15 minutes per version
 
-**Matrix Testing**:
-```yaml
-HA versions: [2025.9.0, 2025.10.0, latest]
-```
+**Matrix**: the newest patch of each of the last 2 monthly HA releases, resolved from PyPI on every run, and the `latest` image.
 
 **Example Output**:
 ```
@@ -323,41 +290,14 @@ Located in `tests/` directory:
 
 ## Home Assistant Version Compatibility
 
-### Currently Tested Versions
+No version is written in the workflows: they are looked up on PyPI at each run (`scripts/ci/ha_versions.py`; the integration test has its own lookup). The Python version follows what each release requires.
 
-| Version | Unit Tests | Smoke Test | Integration Test | Nightly Check |
-|---------|------------|------------|------------------|---------------|
-| 2025.4.0 | ❌ | ✅ | ❌ | ✅ |
-| 2025.6.0 | ✅ | ✅ | ❌ | ✅ |
-| 2025.8.0 | ✅ | ✅ | ❌ | ✅ |
-| 2025.9.0 | ❌ | ❌ | ✅ | ✅ |
-| 2025.10.0 | ✅ | ✅ | ✅ | ✅ |
-| latest (dynamic) 🔥 | ❌ | ❌ | ✅ | ✅ |
-| dev | ❌ | ❌ | ❌ | ✅ |
-
-**Note:** The "latest (dynamic)" version is automatically detected from PyPI every night. It could be 2025.10.2, 2025.11.0, or any future release - **no manual updates needed**!
-
-### Version Selection Strategy
-
-**Comprehensive Testing** (Unit tests):
-- Mid-year stable (2025.6.0)
-- Recent stable (2025.8.0)
-- Latest stable (2025.10.0)
-
-**Quick Validation** (Smoke tests):
-- Includes older versions for backward compatibility
-- 4 versions from 2025.4.0 to 2025.10.0
-
-**Real Environment** (Integration tests):
-- Recent stable versions
-- Latest release
-- 3 versions total (2025.9.0, 2025.10.0, latest)
-
-**Proactive Monitoring** (Nightly):
-- Latest stable release (🔥 **dynamically detected** from PyPI/GitHub, currently 2025.10.2)
-- Development branch (preview future changes)
-- 5 fixed versions + 1 dynamic latest for regression detection
-- **Total: 6 versions tested** (automatically adjusts when new HA releases)
+| Home Assistant | Unit tests | Import smoke | Docker |
+|----------------|------------|--------------|--------|
+| Latest stable | ✅ every pull request, every night | ✅ | ✅ |
+| Newest patch of the previous monthly release | – | ✅ | ✅ |
+| Next beta, when there is one | ✅ every night | ✅ every night | – |
+| Older releases | – | – | – |
 
 ---
 
@@ -373,8 +313,10 @@ Located in `tests/` directory:
 |---------|-------------|
 | `elements_two_zones.json` | Standard 2-zone heating system |
 | `elements_with_fan_speeds.json` | System with fan coil control |
+| `elements_with_swp.json` | System with a swimming pool |
 | `installation_devices.json` | Temperature limits and system config |
 | `installation_alarms.json` | Alarm data |
+| `translations_english_alarms.json`, `translations_french_alarms.json` | Alarm texts of CSNet Manager |
 
 ### Using Fixtures in Tests
 
@@ -392,7 +334,7 @@ def test_with_fixture():
 
 ### Creating New Fixtures
 
-See [`tests/fixtures/README.md`](../tests/fixtures/README.md) for detailed instructions on:
+See [`tests/fixtures/README.md`](tests/fixtures/README.md) for detailed instructions on:
 - Building fixtures from the diagnostics download or debug logs
 - Sanitizing sensitive data
 - Naming conventions
@@ -417,26 +359,19 @@ pytest --cov=custom_components --cov-report=html
 # Run specific test file
 pytest tests/test_api.py -v
 
-# Run tests with specific HA version
-pip install homeassistant==2025.10.0
+# Run tests with a specific HA version: installs it with its test harness, as CI does
+scripts/ci/install_ha.sh 2026.12.4 tests
 pytest tests/ -v
 ```
 
 ### Test Different HA Versions Locally
 
-```bash
-# Create virtual environments for each version
-python -m venv venv-2025.6
-source venv-2025.6/bin/activate
-pip install homeassistant==2025.6.0
-pip install -r custom_components/csnet_home/requirements-dev.txt
-pytest
+One virtual environment per version, with the Python that release needs (3.14 for current ones):
 
-# Test another version
-python -m venv venv-2025.10
-source venv-2025.10/bin/activate
-pip install homeassistant==2025.10.0
-pip install -r custom_components/csnet_home/requirements-dev.txt
+```bash
+python3.14 -m venv venv-ha
+source venv-ha/bin/activate
+scripts/ci/install_ha.sh 2026.12.4 tests
 pytest
 ```
 
@@ -456,10 +391,10 @@ make stop         # Stop when done
 
 ```bash
 # Install specific HA version
-pip install homeassistant==2025.10.0
+scripts/ci/install_ha.sh 2026.12.4 runtime
 
-# Test imports
-python -c "from custom_components.csnet_home import api, climate, sensor; print('✓ All imports successful')"
+# Import every module, as CI does
+python scripts/ci/import_smoke.py
 
 # Validate manifest
 python -c "import json; manifest = json.load(open('custom_components/csnet_home/manifest.json')); print(f'✓ Manifest valid: {manifest[\"version\"]}')"
@@ -527,11 +462,11 @@ FAILED tests/test_api.py::test_login_success
 #### Nightly Check Failure
 
 ```
-⚠️ HA Dev Branch: Tests Failed
+❌ Unit Tests - HA 2027.1.0b0 (beta)
 ```
 
 **Action**:
-1. Review HA dev branch changelog
+1. Review the beta's release notes
 2. Check for breaking changes
 3. Update integration code proactively
 4. Comment on auto-created issue with findings
@@ -551,8 +486,8 @@ FAILED tests/test_api.py::test_login_success
 
 **Solution**:
 ```bash
-# Match CI environment locally
-pip install homeassistant==2025.10.0  # Use version from CI
+# Match CI environment locally: use the version from the CI log
+scripts/ci/install_ha.sh 2026.12.4 tests
 pytest -v
 ```
 
@@ -597,14 +532,14 @@ docker logs ha-test
 **Solution**:
 - The workflow only creates ONE issue
 - Subsequent failures update the existing issue
-- Issue auto-closes when tests pass again
+- It comments again when the check is green; closing the issue is up to you
 
 ### Getting Help
 
 1. **Check workflow logs** in GitHub Actions
 2. **Review test output** for specific error messages
 3. **Run tests locally** with same HA version
-4. **Check recent HA changes** if dev branch fails
+4. **Check recent HA changes** if the beta fails
 5. **Open an issue** with:
    - Workflow run link
    - Error messages
@@ -624,8 +559,7 @@ actionlint
 # Install act: brew install act
 act pull_request -W .github/workflows/validate.yaml
 
-# Check Home Assistant version compatibility
-pip install homeassistant==2025.10.0
+# Check which Home Assistant version is installed
 python -c "import homeassistant; print(homeassistant.const.__version__)"
 ```
 
@@ -644,10 +578,9 @@ python -c "import homeassistant; print(homeassistant.const.__version__)"
 ### For Maintainers
 
 1. **Monitor nightly check results** weekly
-2. **Address dev branch failures** proactively
-3. **Update tested HA versions** quarterly
-4. **Review and close** auto-created compatibility issues
-5. **Keep fixtures up-to-date** with API changes
+2. **Address beta failures** before the release comes out
+3. **Review and close** auto-created compatibility issues
+4. **Keep fixtures up-to-date** with API changes
 
 ### For Users
 
@@ -663,7 +596,7 @@ python -c "import homeassistant; print(homeassistant.const.__version__)"
 Potential improvements to the testing infrastructure:
 
 - [ ] Performance benchmarking
-- [ ] Real API integration tests (with mock server)
+- [ ] API integration tests against a mock server
 - [ ] UI testing with Selenium
 - [ ] Load testing for coordinator updates
 - [ ] Multi-device configuration tests
@@ -677,11 +610,11 @@ Potential improvements to the testing infrastructure:
 - [Home Assistant Testing](https://developers.home-assistant.io/docs/development_testing)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
 - [Docker Documentation](https://docs.docker.com/)
-- [Test Fixtures Guide](../tests/fixtures/README.md)
-- [Integration Testing Guide](../INTEGRATION_TESTING.md)
+- [Test Fixtures Guide](tests/fixtures/README.md)
+- [Integration Testing Guide](INTEGRATION_TESTING.md)
 
 ---
 
-**Last Updated**: 2025-10-25
+**Last Updated**: 2026-12-29
 **Maintained by**: @mmornati
 

@@ -268,7 +268,7 @@
       </div>
       <dl class="tx-facts">
         <div><dt>Polling</dt><dd>Every 60 seconds by default. Configurable, but please keep it at 60 s or more.</dd></div>
-        <div><dt>Traffic</dt><dd>3 HTTPS requests per poll. Sign-in and alarm translations on start-up.</dd></div>
+        <div><dt>Traffic</dt><dd>2 HTTPS requests per poll, the alarms every 5 minutes and the energy records every 15. Sign-in and alarm translations on start-up.</dd></div>
         <div><dt>Destination</dt><dd><code>www.csnetmanager.com</code> only. No telemetry, no analytics, no third-party service.</dd></div>
         <div><dt>Credentials</dt><dd>Stored in your Home Assistant config entry. Sent only to CSNet Manager.</dd></div>
       </dl>
@@ -294,7 +294,7 @@
           <a class="tx-btn" href="{{ add_integration }}">Add integration</a>
         </li>
       </ol>
-      <p class="tx-install__req">You need an ATW-IOT-01 module on the unit, a working CSNet Manager account, and Home Assistant with HACS. No HACS? <a href="{{ 'wiki/Installation-Guide/' | url }}#manual-installation">Install manually</a>.</p>
+      <p class="tx-install__req">You need an ATW-IOT-01 module on the unit, a working CSNet Manager account, and Home Assistant with HACS. No HACS? <a href="{{ 'wiki/Installation-Guide/' | url }}#method-2-manual-installation-from-release">Install manually</a>.</p>
     </div>
   </section>
 

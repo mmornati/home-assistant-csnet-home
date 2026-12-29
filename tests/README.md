@@ -6,7 +6,7 @@ git clone https://github.com/mmornati/home-assistant-csnet-home
 cd home-assistant-csnet-home
 ```
 
-Next, create a virtual environment (make sure `python` is at least `v3.7`; you might need to use
+Next, create a virtual environment (make sure `python` is `v3.14`, which current Home Assistant releases need; you might need to use
 `python3` instead):
 ```bash
 python -m venv venv
@@ -44,4 +44,4 @@ pytest tests/test_api.py
 
 You can check coverage and list specific missing lines with:
 ```
-pytest --cov=custom_components/home-assistant-csnet-home --cov-report term-missing
+pytest --cov=custom_components/csnet_home --cov-report term-missing

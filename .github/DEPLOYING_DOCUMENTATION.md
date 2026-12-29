@@ -12,10 +12,10 @@ The documentation is automatically built and deployed to GitHub Pages using:
 ## 📋 Table of Contents
 
 - [Overview](#overview)
-- [Preview Documentation (PRs)](#preview-documentation-prs)
+- [Preview Documentation (PRs)](#-preview-documentation-prs)
 - [Automated Deployment](#automated-deployment)
 - [Local Development](#local-development)
-- [Troubleshooting](#troubleshooting)
+- [Troubleshooting](#troubleshooting-deployment)
 
 ---
 

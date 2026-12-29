@@ -73,6 +73,6 @@ isort custom_components/csnet_home/
 ## Configuration
 
 Formatting configuration is defined in:
-- **black:** `pyproject.toml` or `.black` config
-- **isort:** `setup.cfg` or `.isort.cfg`
+- **black:** `pyproject.toml`
+- **isort:** `pyproject.toml`
 - **pre-commit:** `.pre-commit-config.yaml`

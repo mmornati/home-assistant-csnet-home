@@ -28,10 +28,14 @@ Based on the CSNet Manager system, devices are categorized by **Unit Model** and
 - **Yutampo** - Specific regional model
 
 ### Zone Types
-- **Zone 1 (C1 Air)** - Air circuit 1 (room thermostats)
-- **Zone 2 (C2 Air)** - Air circuit 2 (room thermostats)
+- **Zone 1 (C1 Air)** - Circuit 1 controlled on the room temperature (room thermostat)
+- **Zone 2 (C2 Air)** - Circuit 2 controlled on the room temperature (room thermostat)
 - **Zone 3 (DHW)** - Domestic Hot Water
-- **Zone 5 (C1 Water)** - Water circuit 1 (floor heating, radiators)
+- **Zone 4 (SWP)** - Swimming pool
+- **Zone 5 (C1 Water)** - Circuit 1 controlled on the water temperature
+- **Zone 6 (C2 Water)** - Circuit 2 controlled on the water temperature
+
+"Air" and "Water" are CSNet's names for what the circuit is controlled on. In both cases the circuit carries water (floor heating, radiators, fan coils).
 
 ---
 
@@ -238,12 +242,12 @@ If your model isn't listed above, please add it here!
 Full control of your heat pump system through Home Assistant climate entities. One climate entity per zone/thermostat.
 
 ### Temperature Set
-Ability to set target temperature. Range varies by mode and configuration (typically 8-55°C).
+Ability to set target temperature. The range is the one the unit reports; without it, 11-35°C for a room temperature, 20-80°C (heating) or 5-22°C (cooling) for a water temperature, 30-80°C for the hot water and 24-33°C for the pool.
 
 ### HVAC Modes
 - **Heat** - Heating mode
 - **Cool** - Cooling mode (if supported by your system)
-- **Auto** - Automatic heating/cooling based on temperature
+- **Heat/Cool** - "Auto" on the unit (if supported by your system): automatic heating/cooling based on temperature
 - **Off** - System off
 
 ### Preset Modes
@@ -379,6 +383,6 @@ This document is part of the home-assistant-csnet-home project and is licensed u
 
 ---
 
-**Last Updated:** 2025-01-24
+**Last Updated:** 2026-12-29
 **Document Version:** 1.0
 
