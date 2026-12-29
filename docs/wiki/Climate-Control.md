@@ -18,7 +18,7 @@ Each air zone (C1/C2 room thermostat) and each water circuit (C1/C2 water) in yo
 
 Climate entities are named after the zone/room name configured in CSNet Manager:
 
-**Format**: `climate.{zone_name}`, or `climate.{device}_{zone}_{zone}` for an integration added on a recent Home Assistant version (seen on 2026.11 and 2026.12)
+**Format**: `climate.{zone_name}`, or `climate.{device}_{zone}_{zone}` for an integration added on Home Assistant 2026.4 or later
 
 **Examples**:
 - `climate.living_room`
