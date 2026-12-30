@@ -111,6 +111,8 @@ It needs an electricity figure (your meter, or the electricity CSNet records wit
 
 Interactive energy overview with period navigation (**Week**, **14d**, **30d**, **Month**), metric switcher (**Electricity**, **Heat**, **COP**, **Cost**, **Heat + Elec + COP**), previous-period and year-over-year comparisons, a breakdown bar by use (heat by use out of the box, or electricity by use when optional per-use electricity sensors are configured), and a clickable daily details table.
 
+Without per-use electricity sensors, the electricity of each day is shared from its heat and COP: what they don't explain is **Standby**. Days without a recorded heat or COP, such as those before the heat sensors existed, count as **Use not known**.
+
 Cost uses `price` / `price_entity` when configured, or falls back automatically to the electricity price from Home Assistant's Energy dashboard. Daily defrosts are counted automatically from the integration's `defrost` binary sensor, or read from `defrosts_entity` when a dedicated daily counter is configured.
 
 ## Less to configure
