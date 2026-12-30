@@ -29,18 +29,31 @@ def fixture_shown():
     return json.loads(result.stdout)
 
 
-def test_each_cost_uses_the_tariffs_of_its_own_period(shown):
-    """Only peak hours today (0.30), mostly off-peak over the month: the month is not priced at today's 0.30."""
-    assert shown["tariffs"]["today"]["value"] == "1.20"  # 4 kWh at 0.30
-    assert shown["tariffs"]["price"] == "0.300"
-    # 194 kWh, at (24 kWh x 0.30 + 171 kWh x 0.10) / 195 kWh
-    assert shown["tariffs"]["month"]["value"] == "24.18"
+def test_costs_are_what_the_heat_pump_paid(shown):
+    """Each hour of the heat pump's meter at the tariff of that hour, not at the home's share of each tariff."""
+    # 12 kWh off-peak at 0.10 and 4.5 at peak at 0.30, two of these hours without any purchase from the grid
+    assert shown["tariffs"]["today"]["value"] == "2.55"
+    assert shown["tariffs"]["price"] == "0.155"
+    # 19 days at 12 x 0.10 + 9 x 0.30, and today
+    assert shown["tariffs"]["month"]["value"] == "76.65"
+
+
+def test_without_a_meter_each_cost_uses_the_homes_tariffs_of_its_period(shown):
+    """No meter to follow by the hour: the home's share of each tariff, today's for today and the month's for the month."""
+    assert shown["no_meter"]["today"]["value"] == "2.08"  # 10 kWh at (6 x 0.10 + 7 x 0.30) / 13
+    assert shown["no_meter"]["month"]["value"] == "2.44"  # 10 kWh at (19 days x 5.40 + 2.70) / 431
+
+
+def test_a_price_entity_that_follows_the_tariff_counts_at_its_past_values(shown):
+    """0.30 now, but 0.10 last night: the same costs as with one counter per tariff."""
+    assert shown["price_entity"] == shown["tariffs"]
+    assert shown["kpi_price_entity"] == shown["kpi"]
 
 
 def test_a_price_set_on_the_card_still_wins(shown):
-    """A price of the card applies to today and to the month."""
-    assert shown["own_price"]["today"]["value"] == "0.80"
-    assert shown["own_price"]["month"]["value"] == "38.80"
+    """A price of the card applies to every hour."""
+    assert shown["own_price"]["today"]["value"] == "3.30"
+    assert shown["own_price"]["month"]["value"] == "83.10"
 
 
 def test_cost_entities_are_shown_as_they_are(shown):
@@ -52,9 +65,9 @@ def test_cost_entities_are_shown_as_they_are(shown):
 
 def test_one_cost_entity_leaves_the_other_cost_calculated(shown):
     """Only the month from an entity: today is still calculated, with its price."""
-    assert shown["own_month_only"]["today"]["value"] == "1.20"
+    assert shown["own_month_only"]["today"]["value"] == "2.55"
     assert shown["own_month_only"]["month"]["value"] == "45.60"
-    assert shown["own_month_only"]["price"] == "0.300"
+    assert shown["own_month_only"]["price"] == "0.155"
 
 
 def test_a_cost_entity_without_a_value_shows_a_dash(shown):
@@ -62,14 +75,13 @@ def test_a_cost_entity_without_a_value_shows_a_dash(shown):
     assert shown["lost_cost"]["today"] == {"entity": "sensor.lost", "value": "–", "unit": "EUR"}
 
 
-def test_energy_kpis_price_each_day_at_its_own_tariffs(shown):
-    """A past day uses its own peak and off-peak share, unless legacy_price is set."""
-    assert shown["kpi"]["before"] == pytest.approx(0.12)
-    assert shown["kpi"]["today"] == pytest.approx(0.30)
-    assert shown["kpi_legacy"] == {"before": None, "today": None}
+def test_energy_kpis_price_each_day_by_the_hour(shown):
+    """A past day at what the heat pump paid, unless legacy_price is set for past days."""
+    assert shown["kpi"]["before"] == pytest.approx(3.9 / 21)
+    assert shown["kpi"]["today"] == pytest.approx(2.55 / 16.5)
+    assert shown["kpi_legacy"]["before"] is None
 
 
-def test_energy_signature_uses_the_last_seven_days(shown):
-    """Whole days are priced at the tariffs' share of the last 7 days, not at the hours of today so far."""
-    # 7 days at 1 + 9 kWh, and 5 kWh of peak today
-    assert shown["signature_price"] == pytest.approx((12 * 0.30 + 63 * 0.10) / 75)
+def test_energy_signature_uses_the_last_seven_full_days(shown):
+    """Whole days are priced as whole days, not as the hours of today so far."""
+    assert shown["signature_price"] == pytest.approx(3.9 / 21)

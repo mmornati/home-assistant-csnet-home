@@ -30,9 +30,14 @@ const today = new Date(2026, 10, 20).getTime();
 // eslint-disable-next-line no-new-func
 new Function(fs.readFileSync(process.argv[2], "utf8"))();
 
-// The house: 1 kWh peak and 9 off-peak each day before today, only peak today.
-// The heat pump: 10 kWh a day, 4 so far today.
-const DAILY = { "sensor.grid_hp": [1, 5], "sensor.grid_hc": [9, 0], "sensor.pac_energy": [10, 4] };
+// Off-peak from 0:00 to 6:00. Each hour the home buys 1 kWh, except at 12:00
+// and 13:00 (solar). The heat pump: 2 kWh an hour off-peak, 0.5 at peak.
+const DAILY = (hour) => ({
+  "sensor.grid_hc": hour < 6 ? 1 : 0,
+  "sensor.grid_hp": hour >= 6 && hour !== 12 && hour !== 13 ? 1 : 0,
+  "sensor.pac_energy": hour < 6 ? 2 : 0.5,
+});
+const STEP = { "5minute": 300000, hour: 3600000 };
 const state = (value, unit) => ({ state: String(value), attributes: unit ? { unit_of_measurement: unit } : {} });
 const hass = {
   config: { currency: "EUR" },
@@ -40,8 +45,10 @@ const hass = {
   states: {
     "sensor.price_hp": state(0.3),
     "sensor.price_hc": state(0.1),
+    "sensor.price_now": state(0.3),
     "sensor.my_cost_today": state(1.23, "€"),
     "sensor.my_cost_month": state(45.6),
+    "sensor.estimate": state(10, "kWh"),
     "sensor.lost": state("unavailable"),
   },
   async callWS(msg) {
@@ -51,21 +58,34 @@ const hass = {
     }
     if (msg.type !== "recorder/statistics_during_period") return {};
     const out = {};
-    for (const id of msg.statistic_ids) {
-      if (!DAILY[id]) continue;
-      out[id] = [];
-      for (const d = new Date(Date.parse(msg.start_time)); d.getTime() < Date.parse(msg.end_time); d.setDate(d.getDate() + 1)) {
-        out[id].push({ start: d.getTime(), change: DAILY[id][d.getTime() === today ? 1 : 0] });
+    const add = (id, start, values) => (out[id] ||= []).push({ start, ...values });
+    const [from, to] = [Date.parse(msg.start_time), Math.min(Date.parse(msg.end_time), NOW)];
+    const step = STEP[msg.period];
+    if (step) {
+      for (let at = from; at < to; at += step) {
+        const hour = new Date(at).getHours();
+        for (const id of msg.statistic_ids) {
+          if (id in DAILY(0)) add(id, at, { change: (DAILY(hour)[id] * step) / 3600000 });
+          // a price that follows the tariff, with its history
+          if (id === "sensor.price_now") add(id, at, { mean: hour < 6 ? 0.1 : 0.3 });
+        }
+      }
+      return out;
+    }
+    for (const d = new Date(from); d.getTime() < to; d.setDate(d.getDate() + 1)) {
+      const hours = d.getTime() === today ? 15 : 24;
+      for (const id of msg.statistic_ids) {
+        if (id in DAILY(0)) add(id, d.getTime(), { change: [...Array(hours).keys()].reduce((sum, h) => sum + DAILY(h)[id], 0) });
       }
     }
     return out;
   },
 };
 
-async function heatPump(config) {
+async function heatPump(config, unit = { meter_energy: "sensor.pac_energy" }) {
   const card = new cards["csnet-heat-pump-card"]();
   card._config = config;
-  card._roles = { unit: { meter_energy: "sensor.pac_energy" }, circuits: [] };
+  card._roles = { unit, circuits: [] };
   card._hass = hass;
   card._data = await card.fetchData(hass);
   const html = card.content(hass);
@@ -81,8 +101,9 @@ async function kpiPrices(config) {
   card._config = { period: "week", ...config };
   card._roles = { unit: { meter_energy: "sensor.pac_energy" }, circuits: [] };
   card._hass = hass;
-  const { byDay } = await card.fetchData(hass);
-  return { before: byDay["2026-11-18"]?.price ?? null, today: byDay["2026-11-20"]?.price ?? null };
+  const { byDay, todayPrice } = await card.fetchData(hass);
+  card._data = { byDay, todayPrice };
+  return { before: byDay["2026-11-18"]?.price ?? null, today: card._livePrice(hass) };
 }
 
 (async () => {
@@ -94,11 +115,14 @@ async function kpiPrices(config) {
   console.log(
     JSON.stringify({
       tariffs: await heatPump({}),
+      no_meter: await heatPump({}, { energy_today: "sensor.estimate", server_electricity_month: "sensor.estimate" }),
+      price_entity: await heatPump({ price_entity: "sensor.price_now" }),
       own_price: await heatPump({ price: 0.2 }),
       own_costs: await heatPump({ cost_today_entity: "sensor.my_cost_today", cost_month_entity: "sensor.my_cost_month" }),
       own_month_only: await heatPump({ cost_month_entity: "sensor.my_cost_month" }),
       lost_cost: await heatPump({ cost_today_entity: "sensor.lost" }),
       kpi: await kpiPrices({}),
+      kpi_price_entity: await kpiPrices({ price_entity: "sensor.price_now" }),
       kpi_legacy: await kpiPrices({ legacy_price: 0.25 }),
       signature_price: signature.price(hass),
     }),

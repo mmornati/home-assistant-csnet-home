@@ -118,15 +118,21 @@ Cost uses `price` / `price_entity` when configured, or falls back automatically 
 The cards take what the integration already knows:
 
 - **Your electricity meter.** When you chose the heat pump's electricity meter in the integration settings (Reconfigure → Electricity meter of the heat pump), the cards use it for the electricity per day and the energy signature. For the power, they use the **power sensor** chosen in the settings (Power sensor of the heat pump) or, without one, the one on the meter's device (for example `…_total_active_power` next to `…_total_active_energy`), instead of the estimated power.
-- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. With one grid source per tariff (peak and off-peak, for example), the cards use the average price of the period they show: each tariff's price weighted by what it counted today for the cost of today, this month for the cost of the month, each day for the Energy KPIs, and the last 7 days for the energy signature. A card can set its own with `price` or `price_entity`. See [Peak and off-peak tariffs](#peak-and-off-peak-tariffs).
+- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. One grid source per tariff (peak and off-peak, for example) is supported. A card can set its own with `price` or `price_entity`. See [Peak and off-peak tariffs](#peak-and-off-peak-tariffs).
 - **The electricity meter's own statistics** for today and this month, when you chose a meter in the integration settings, so the overview shows what the meter counted from midnight even before the metered COP has a full day.
 - **The weather forecast** of your first weather entity, for the energy signature. A card can choose another with `weather_entity`.
 
 ### Peak and off-peak tariffs
 
-- **Leave `price` and `price_entity` empty** when your Energy dashboard has one grid source per tariff: a price set on the card replaces the average. `price_entity` suits a price that is the same all day. With an entity that follows the tariff of the moment, the Heat pump card multiplies the whole day and the whole month by the current price. The same happens when the Energy dashboard has a single grid source with such an entity.
-- **The average follows your whole home**, not the heat pump alone: a heat pump that runs mostly off-peak costs a little less than the card says.
-- **For an exact cost, give the Heat pump card your own cost entities**, with `cost_today_entity` and `cost_month_entity`. They are shown as they are, in their own unit. The integration does not create them: they come from your own helpers or sensors.
+With one grid source per tariff in the Energy dashboard, each with its price, there is nothing to set on the cards. **Leave `price` empty**: it applies to every hour.
+
+- **With an electricity meter of the heat pump**, the cards count what the heat pump paid hour by hour: its kWh of the hour, at the tariff whose counter rose in that hour. The price shown on the Heat pump card is then the heat pump's own average of the day.
+- **A price entity that follows the tariff** works too, in the Energy dashboard or as `price_entity`, when Home Assistant keeps its long-term statistics (a sensor with `state_class: measurement`). Without them, every hour counts at the price of the moment.
+- **Without a meter on the heat pump**, the cards use your home's average price of the period: each tariff weighted by what the whole home used.
+
+What stays approximate: an hour in which the tariff changes is shared as your home used it (today is counted by 5 minutes), and an hour without any purchase from the grid (solar) takes the price of the last one before it. With one counter per tariff, past hours count at today's price of that tariff, unless Home Assistant keeps the history of its price entity. The year view of the Energy KPIs uses your home's average price of each month.
+
+To show a cost worked out elsewhere, give the Heat pump card your own entities. They are shown as they are, in their own unit:
 
 ```yaml
 type: custom:csnet-heat-pump-card
