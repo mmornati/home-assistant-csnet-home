@@ -5,6 +5,8 @@ the alarm translation language and the device status sensors.
 """
 
 import asyncio
+import copy
+import itertools
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -12,11 +14,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 import pytest
 
-from custom_components.csnet_home.api import TRANSLATIONS_RETRY_SECONDS, CSNetHomeAPI
+from custom_components.csnet_home.api import TRANSLATIONS_RETRY_SECONDS, CSNetHomeAPI, with_units_in_order
 from custom_components.csnet_home.const import LOGIN_PATH
 from custom_components.csnet_home.coordinator import CSNetHomeCoordinator
 from custom_components.csnet_home.helpers import extract_heating_status, extract_indoor_data, find_indoor_unit
-from custom_components.csnet_home.sensor import CSNetHomeDeviceSensor
+from custom_components.csnet_home.sensor import CSNetHomeDeviceSensor, _get_heating_status_from_installation_data
 
 
 @pytest.fixture(autouse=True)
@@ -536,3 +538,63 @@ def test_device_sensor_without_status_is_unknown():
 
     assert sensor.native_value is None
     assert sensor.device_info.sw_version is None
+
+
+# --------------------------------------------------------------------------
+# Two units on one account: CSNet changes their order between polls (#343)
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("swapped", [False, True])
+async def test_first_unit_is_the_same_whatever_the_order_of_the_answer(hass, swapped):
+    """The unit sensors read the first unit: it must not depend on the order CSNet sends."""
+    payload = two_unit_installation()
+    if swapped:
+        payload["data"].reverse()
+    api = _api_with_session(hass, [FakeResponse(payload=payload)])
+
+    data = await api.async_get_installation_devices_data()
+
+    assert [device["id"] for device in data["data"]] == [1709, 1710]
+    assert find_indoor_unit(data)["id"] == 6996
+    assert _get_heating_status_from_installation_data(data)["tempDHW"] == 45
+
+
+def test_indoor_units_of_one_device_are_sorted():
+    """Two indoor units on one gateway get the same treatment."""
+    data = {"data": [{"id": 1, "indoors": [{"id": 200}, {"id": 100}]}]}
+
+    assert [indoor["id"] for indoor in with_units_in_order(data)["data"][0]["indoors"]] == [100, 200]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [None, [], {}, {"data": None}, {"data": "broken"}, {"data": [{"indoors": None}, None, {"id": None}, {"id": "x", "indoors": [None, {}]}]}],
+)
+def test_sorting_leaves_unusable_answers_alone(answer):
+    """Missing ids or a malformed answer keep their order and raise nothing."""
+    assert with_units_in_order(copy.deepcopy(answer)) == answer
+
+
+async def test_zones_are_in_the_same_order_whatever_the_order_of_the_answer(hass):
+    """Zones are grouped by unit; those without a name are named after their position."""
+    zones = [
+        {"deviceId": 1709, "parentId": 6996, "elementType": 1},
+        {"deviceId": 1710, "parentId": 7001, "elementType": 1},
+        {"deviceId": 1710, "parentId": 7002, "elementType": 1},
+    ]
+    seen = []
+    for order in itertools.permutations(zones):
+        api = _api_with_session(hass, [FakeResponse(payload={"status": "success", "data": {"elements": list(order)}})])
+        sensors = (await api.async_get_elements_data())["sensors"]
+        seen.append([(sensor["parent_id"], sensor["room_name"]) for sensor in sensors])
+
+    assert seen == [[(6996, "Room-6996-0"), (7001, "Room-7001-1"), (7002, "Room-7002-2")]] * 6
+
+
+async def test_zones_of_one_unit_keep_the_order_csnet_gives_them(hass):
+    """An account with one unit sees no change."""
+    zones = [{"deviceId": 1, "parentId": 2, "elementType": zone_type} for zone_type in (3, 2, 5, 1)]
+    api = _api_with_session(hass, [FakeResponse(payload={"status": "success", "data": {"elements": zones}})])
+
+    assert [sensor["zone_id"] for sensor in (await api.async_get_elements_data())["sensors"]] == [3, 2, 5, 1]

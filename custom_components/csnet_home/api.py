@@ -192,6 +192,31 @@ def without_empty_fields(answer):
     return answer
 
 
+def _id_order(item, *keys) -> tuple:
+    """Return a sort key made of the ids of an item; what has no numeric id goes last, in the order received."""
+    ids = [item.get(key) if isinstance(item, dict) else None for key in keys]
+    return tuple((0, value) if isinstance(value, int) else (1, 0) for value in ids)
+
+
+def with_units_in_order(answer):
+    """Return the installation devices answer with its devices, and the indoor units of each, sorted by id.
+
+    With two units on one account, CSNet lists them in an order that changes
+    from one poll to the next (issue #343). The unit sensors read the first
+    unit, so they jumped from one unit to the other. The web app sorts both
+    lists by id too before it shows them.
+    """
+    devices = answer.get("data") if isinstance(answer, dict) else None
+    if not isinstance(devices, list):
+        return answer
+    devices.sort(key=lambda device: _id_order(device, "id"))
+    for device in devices:
+        indoors = device.get("indoors") if isinstance(device, dict) else None
+        if isinstance(indoors, list):
+            indoors.sort(key=lambda indoor: _id_order(indoor, "id"))
+    return answer
+
+
 def translation_texts(answer) -> dict:
     """Return the texts of a CSNet translation file.
 
@@ -545,7 +570,9 @@ class CSNetHomeAPI:
                     _LOGGER.debug("Sensor data retrieved: %s", redact_data(data["data"]))
 
                 # Parse the sensor data from the API response
-                elements = data.get("data", {}).get("elements", [])
+                # The zones of several units come in an order that changes between polls (issue #343);
+                # those of one unit keep the order CSNet gives them
+                elements = sorted(data.get("data", {}).get("elements", []), key=lambda element: _id_order(element, "deviceId", "parentId"))
                 sensors = []
 
                 # Store installation ID for alarm API calls
@@ -645,7 +672,7 @@ class CSNetHomeAPI:
             if data is not None:
                 if _LOGGER.isEnabledFor(logging.DEBUG):
                     _LOGGER.debug("Installation devices data retrieved: %s", redact_data(data))
-                return without_empty_fields(data)
+                return with_units_in_order(without_empty_fields(data))
             # the reason is already logged
             return None
         except Exception as e:

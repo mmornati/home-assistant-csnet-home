@@ -257,6 +257,9 @@ action:
 
 Monitor hydraulic system operation (installation-wide). These sensors belong to the **System-Controller** device and are named `System Controller …`.
 
+!!! note "Two units on one account"
+    These sensors, like the **Compressor** ones, exist once and show one unit: the one with the lowest id in CSNet Manager. The climate and hot water entities exist for each unit.
+
 ### Pump Speed
 **Entity**: `sensor.system_controller_pump_speed`  
 **Unit**: % (0-100)  
