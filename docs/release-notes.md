@@ -7,6 +7,27 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.30.0
+
+*30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.0)
+
+With peak and off-peak tariffs, the dashboard cards now show what the heat pump really paid, and the estimated electricity counts the backup heater. Nothing new is sent to the unit, and no entity id changes.
+
+#### Before you update
+
+- **Costs on the cards can change** if your Energy dashboard has one grid source per tariff, or if your price follows the tariff. A `price` set on a card still applies to every hour. ([#347](https://github.com/mmornati/home-assistant-csnet-home/pull/347))
+- **Without an electricity meter, the estimated electricity goes up and the estimated COPs go down while the backup heater runs.** The figures already recorded are not changed. With a meter, these sensors do not change. ([#348](https://github.com/mmornati/home-assistant-csnet-home/pull/348))
+
+#### New
+
+- **Cost by the hour with peak and off-peak tariffs.** With an electricity meter on the heat pump, the Heat pump, Energy KPIs and Energy signature cards count each hour at the tariff of that hour, not at your home's average price of today. Nothing to set. Without a meter, they use your home's average price of the period shown. Thanks [Bamie59](https://github.com/Bamie59) for the idea. ([#346](https://github.com/mmornati/home-assistant-csnet-home/issues/346), [#347](https://github.com/mmornati/home-assistant-csnet-home/pull/347))
+- **The tariff of the moment on the Heat pump card:** choose the entity that gives it with `tariff_entity`, for example a Linky sensor. ([#347](https://github.com/mmornati/home-assistant-csnet-home/pull/347))
+- **Your own cost entities on the Heat pump card**, with `cost_today_entity` and `cost_month_entity`. ([#347](https://github.com/mmornati/home-assistant-csnet-home/pull/347))
+- **A guide for homes without a connected meter:** [two template sensors with fixed hours](wiki/Dashboard-Cards.md#no-tariff-from-your-meter-fixed-hours) give the tariff and its price. ([#347](https://github.com/mmornati/home-assistant-csnet-home/pull/347))
+- **The backup heater counts in the estimated electricity.** While the unit reports it on, the estimate adds the heat it gives to the water. The first minutes of a run are approximate, because the unit reports whole degrees. The tank's electric heater is still not counted. Thanks [Bamie59](https://github.com/Bamie59) for the report and the recording. ([#345](https://github.com/mmornati/home-assistant-csnet-home/issues/345), [#348](https://github.com/mmornati/home-assistant-csnet-home/pull/348))
+
+Reload the dashboard page after updating.
+
 ## 2.29.0
 
 *29 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.29.0)
