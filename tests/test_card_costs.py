@@ -121,3 +121,28 @@ def test_energy_kpis_follow_a_price_that_comes_back_or_is_corrected(shown):
 def test_a_price_entity_without_history_stays_live(shown):
     """Nothing to look up in the past: the entity's current value, followed as it changes."""
     assert shown["price_without_history"] == [{"entity": "sensor.price_hp"}] * 2
+
+
+def test_energy_kpis_share_out_the_past_days_of_a_unit_with_one_use(shown):
+    """No heat sensor per use, as the unit only heats: its past electricity is heating, not all standby."""
+    assert shown["split_heating"] == {"elec_heat": 16, "elec_dhw": 0, "elec_stby": 5, "elec_unknown": 0, "heat_heat": 48, "heat_dhw": 0}
+    # a Yutampo only makes hot water
+    assert shown["split_hot_water"] == {"elec_heat": 0, "elec_dhw": 16, "elec_stby": 5, "elec_unknown": 0, "heat_heat": 0, "heat_dhw": 48}
+
+
+def test_energy_kpis_share_out_the_year_of_a_unit_with_one_use(shown):
+    """The year view adds up the same days: most of the month is heating."""
+    year = shown["split_heating_year"]
+    assert year["elec_heat"] > 3 * year["elec_stby"] > 0
+
+
+def test_energy_kpis_keep_the_heat_sensors_per_use(shown):
+    """With a sensor per use, the whole heat never stands in for one of them."""
+    assert shown["split_by_use"] == {"elec_heat": 0, "elec_dhw": 4, "elec_stby": 17, "elec_unknown": 0, "heat_heat": 0, "heat_dhw": 12}
+
+
+def test_energy_kpis_do_not_call_standby_what_they_do_not_know(shown):
+    """Days before the heat sensor existed are of unknown use; a day without any heat really is standby."""
+    no_heat = {"elec_heat": 0, "elec_dhw": 0, "heat_heat": 0, "heat_dhw": 0}
+    assert shown["split_no_heat_yet"] == {**no_heat, "elec_stby": 0, "elec_unknown": 21}
+    assert shown["split_idle"] == {**no_heat, "elec_stby": 21, "elec_unknown": 0}

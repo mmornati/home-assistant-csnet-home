@@ -36,6 +36,9 @@ const DAILY = (hour) => ({
   "sensor.grid_hc": hour < 6 ? 1 : 0,
   "sensor.grid_hp": hour >= 6 && hour !== 12 && hour !== 13 ? 1 : 0,
   "sensor.pac_energy": hour < 6 ? 2 : 0.5,
+  "sensor.heat": 2,
+  "sensor.heat_dhw": 0.5,
+  "sensor.no_heat": 0,
 });
 // The grid counters' statistics start here (0: they always were there)
 let gridSince = 0;
@@ -70,6 +73,7 @@ const hass = {
         for (const id of msg.statistic_ids) {
           if (id.startsWith("sensor.grid_") && at < gridSince) continue;
           if (id in DAILY(0)) add(id, at, { change: (DAILY(hour)[id] * step) / 3600000 });
+          if (id === "sensor.cop") add(id, at, { mean: 3 });
           // a price that follows the tariff, with its history
           if (id === "sensor.price_now") add(id, at, { mean: hour < 6 ? 0.1 : 0.3 });
         }
@@ -107,6 +111,17 @@ async function loadedPrice(config) {
   card._hass = hass;
   const { price, monthPrice } = await card.fetchData(hass);
   return [price, monthPrice];
+}
+
+/** How the KPI card shares out 18 November's 21 kWh: 48 kWh of heat at a COP of 3 are 16 kWh, the rest is standby. */
+async function kpiSplit(unit, others, period = "week") {
+  const card = new cards["csnet-energy-kpi-card"]();
+  card._config = { period };
+  card._roles = { unit: { meter_energy: "sensor.pac_energy", ...unit }, circuits: [], ...others };
+  card._hass = hass;
+  const { byDay } = await card.fetchData(hass);
+  const day = byDay[period === "year" ? "2026-11" : "2026-11-18"];
+  return Object.fromEntries(["elec_heat", "elec_dhw", "elec_stby", "elec_unknown", "heat_heat", "heat_dhw"].map((k) => [k, day[k]]));
 }
 
 async function kpiPrices(config) {
@@ -167,6 +182,15 @@ async function kpiAfter(first, then) {
       kpi_price_back: await kpiAfter({ "sensor.price_hp": state("unavailable") }, {}),
       kpi_price_corrected: await kpiAfter({}, { "sensor.price_hp": state(0.5) }),
       price_without_history: await loadedPrice({ price_entity: "sensor.price_hp" }),
+      split_heating: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }),
+      split_heating_year: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }, "year"),
+      split_hot_water: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_dhw: "sensor.cop" }, { dhw: "water_heater.tank" }),
+      split_no_heat_yet: await kpiSplit({ server_heat_today: "sensor.new_heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }),
+      split_idle: await kpiSplit({ server_heat_today: "sensor.no_heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }),
+      split_by_use: await kpiSplit(
+        { server_heat_today: "sensor.heat", server_heat_today_dhw: "sensor.heat_dhw", daily_cop_hvac: "sensor.cop", daily_cop_dhw: "sensor.cop" },
+        { circuits: [{ circuit: 1 }] },
+      ),
       signature_price: signature.price(hass),
     }),
   );

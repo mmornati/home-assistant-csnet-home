@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.7.0";
+const CARD_VERSION = "1.7.1";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -214,6 +214,7 @@ const TEXTS = {
     kpi_heating: "Heating",
     kpi_cooling: "Cooling",
     kpi_standby: "Standby",
+    kpi_use_unknown: "Use not known",
     kpi_cost: "Cost",
     kpi_combo: "Heat + Elec + COP",
     kpi_cmp_both: "Previous + last year",
@@ -441,6 +442,7 @@ const TEXTS = {
     kpi_heating: "Chauffage",
     kpi_cooling: "Rafraîchissement",
     kpi_standby: "Veille",
+    kpi_use_unknown: "Usage inconnu",
     kpi_cost: "Coût",
     kpi_combo: "Chaleur + Élec + COP",
     kpi_cmp_both: "Précédent + an dernier",
@@ -668,6 +670,7 @@ const TEXTS = {
     kpi_heating: "Calefacción",
     kpi_cooling: "Refrigeración",
     kpi_standby: "Standby",
+    kpi_use_unknown: "Uso desconocido",
     kpi_cost: "Coste",
     kpi_combo: "Calor + Elec + COP",
     kpi_cmp_both: "Anterior + año pasado",
@@ -895,6 +898,7 @@ const TEXTS = {
     kpi_heating: "Ogrzewanie",
     kpi_cooling: "Chłodzenie",
     kpi_standby: "Czuwanie",
+    kpi_use_unknown: "Nieznane użycie",
     kpi_cost: "Koszt",
     kpi_combo: "Ciepło + Prąd + COP",
     kpi_cmp_both: "Poprzedni + zeszły rok",
@@ -1122,6 +1126,7 @@ const TEXTS = {
     kpi_heating: "Heizen",
     kpi_cooling: "Kühlen",
     kpi_standby: "Standby",
+    kpi_use_unknown: "Nutzung unbekannt",
     kpi_cost: "Kosten",
     kpi_combo: "Wärme + Strom + COP",
     kpi_cmp_both: "Vorperiode + Vorjahr",
@@ -1349,6 +1354,7 @@ const TEXTS = {
     kpi_heating: "Riscaldamento",
     kpi_cooling: "Raffrescamento",
     kpi_standby: "Standby",
+    kpi_use_unknown: "Uso sconosciuto",
     kpi_cost: "Costo",
     kpi_combo: "Calore + Elettr. + COP",
     kpi_cmp_both: "Precedente + anno scorso",
@@ -1576,6 +1582,7 @@ const TEXTS = {
     kpi_heating: "Verwarming",
     kpi_cooling: "Koeling",
     kpi_standby: "Stand-by",
+    kpi_use_unknown: "Gebruik onbekend",
     kpi_cost: "Kosten",
     kpi_combo: "Warmte + Elektra + COP",
     kpi_cmp_both: "Vorige + vorig jaar",
@@ -1803,6 +1810,7 @@ const TEXTS = {
     kpi_heating: "Aquecimento",
     kpi_cooling: "Arrefecimento",
     kpi_standby: "Standby",
+    kpi_use_unknown: "Utilização desconhecida",
     kpi_cost: "Custo",
     kpi_combo: "Calor + Eletr. + COP",
     kpi_cmp_both: "Anterior + ano passado",
@@ -4627,6 +4635,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const unit = this.unit;
     const csnet = this.unitFor("csnet");
     const c = this._config || {};
+    // a unit with one use has no sensor per use: all its heat is that use's, hot water without any circuit (Yutampo) or else heating
+    const single = !["heating", "dhw", "cooling", "pool"].some((use) => csnet[`server_heat_today_${use}`] || unit[`server_heat_today_${use}`]);
+    const singleUse = single ? (!this.circuits.length && this._roles?.dhw ? "dhw" : "heating") : null;
+    const heatOf = (from, use) => from[`server_heat_today_${use}`] || (use === singleUse ? from.server_heat_today : null) || null;
     return {
       elecTotal: electricityEntity(unit),
       elecToday: unit.energy_today,
@@ -4637,11 +4649,11 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       elecCooling: c.elec_cooling_entity || null,
       elecStandby: c.elec_standby_entity || null,
       heatTotal: unit.server_heat_today,
-      heatHeating: unit.server_heat_today_heating || null,
-      heatDhw: unit.server_heat_today_dhw || null,
+      heatHeating: heatOf(unit, "heating"),
+      heatDhw: heatOf(unit, "dhw"),
       heatCooling: unit.server_heat_today_cooling || null,
-      csnetHeatHeating: csnet.server_heat_today_heating || null,
-      csnetHeatDhw: csnet.server_heat_today_dhw || null,
+      csnetHeatHeating: heatOf(csnet, "heating"),
+      csnetHeatDhw: heatOf(csnet, "dhw"),
       csnetHeatCooling: csnet.server_heat_today_cooling || null,
       dailyCopHvac: unit.daily_cop_hvac || csnet.cop_today_estimated || null,
       dailyCopDhw: unit.daily_cop_dhw || null,
@@ -4727,9 +4739,9 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       readSeries(ids.heatHeating, (o, p) => { o.heat_heat = pos(p.change); });
       readSeries(ids.heatDhw, (o, p) => { o.heat_dhw = pos(p.change); });
       readSeries(ids.heatCooling, (o, p) => { o.heat_cool = pos(p.change); });
-      readSeries(ids.csnetHeatHeating, (o, p) => { o.cs_heat = pos(p.change); });
-      readSeries(ids.csnetHeatDhw, (o, p) => { o.cs_dhw = pos(p.change); });
-      readSeries(ids.csnetHeatCooling, (o, p) => { o.cs_cool = pos(p.change); });
+      readSeries(ids.csnetHeatHeating, (o, p) => { o.cs_heat = pos(p.change); o.cs_known = true; });
+      readSeries(ids.csnetHeatDhw, (o, p) => { o.cs_dhw = pos(p.change); o.cs_known = true; });
+      readSeries(ids.csnetHeatCooling, (o, p) => { o.cs_cool = pos(p.change); o.cs_known = true; });
       readSeries(ids.outdoor, (o, p) => { if (Number.isFinite(p.mean)) o.temp = p.mean; });
       readSeries(priceStatId, (o, p) => { if (Number.isFinite(p.mean) && p.mean >= 0) o.price = p.mean; });
       const used = {};
@@ -4784,7 +4796,11 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         o.elec_heat = eHeat;
         o.elec_cool = eCool;
         o.elec_dhw = eD;
-        o.elec_stby = Math.max(0, o.elec_all - eHeat - eCool - eD);
+        const rest = Math.max(0, o.elec_all - eHeat - eCool - eD);
+        // without that day's heat (before its sensor existed) or its COP, the rest is not standby: nobody knows what it was for
+        const known = o.cs_known && (hvacHeat <= 0 || copHvac > 0) && (o.cs_dhw <= 0 || copDhw > 0);
+        o.elec_stby = known ? rest : 0;
+        o.elec_unknown = known ? 0 : rest;
       }
     };
 
@@ -4835,6 +4851,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
             m.elec_dhw += d.elec_dhw;
             m.elec_cool += d.elec_cool;
             m.elec_stby += d.elec_stby;
+            m.elec_unknown = (m.elec_unknown || 0) + (d.elec_unknown || 0);
           }
         }
       }
@@ -4965,6 +4982,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       if (dhwE !== null && dhwE >= 0) base.elec_dhw = dhwE;
       if (hvacE !== null || dhwE !== null) {
         base.elec_stby = Math.max(0, base.elec_all - base.elec_heat - base.elec_dhw - base.elec_cool);
+        base.elec_unknown = 0;
       }
     }
     if (this.heatSource === "unit_counter" && base.heat_all > 0 && base.heat_heat + base.heat_dhw + base.heat_cool <= 0.01) {
@@ -5039,7 +5057,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     let sumCurE = 0, sumCurH = 0, sumCurCost = 0, hasCost = false;
     let sumPrevE = 0, sumPrevH = 0, sumPrevCost = 0;
     let sumYoyE = 0, sumYoyH = 0, sumYoyCost = 0;
-    let sumHeatE = 0, sumDhwE = 0, sumCoolE = 0, sumStbyE = 0;
+    let sumHeatE = 0, sumDhwE = 0, sumCoolE = 0, sumStbyE = 0, sumUnknownE = 0;
     let sumHeatH = 0, sumDhwH = 0, sumCoolH = 0;
     let tempSum = 0, tempCnt = 0, prevTempSum = 0, prevTempCnt = 0, yoyTempSum = 0, yoyTempCnt = 0, defSum = 0;
     let hasYoyData = false;
@@ -5096,7 +5114,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         sumCurH += cur.heat;
         if (cur.cost !== null) sumCurCost += cur.cost;
         if (rawC) {
-          sumHeatE += rawC.elec_heat; sumDhwE += rawC.elec_dhw; sumCoolE += rawC.elec_cool; sumStbyE += rawC.elec_stby;
+          sumHeatE += rawC.elec_heat; sumDhwE += rawC.elec_dhw; sumCoolE += rawC.elec_cool; sumStbyE += rawC.elec_stby; sumUnknownE += rawC.elec_unknown || 0;
           sumHeatH += rawC.heat_heat; sumDhwH += rawC.heat_dhw; sumCoolH += rawC.heat_cool;
           if (rawC.temp !== null) { tempSum += rawC.temp; tempCnt++; }
           defSum += rawC.defrosts;
@@ -5121,7 +5139,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         curE: sumCurE, curH: sumCurH, curCop, curCost: hasCost ? sumCurCost : null, avgPrice,
         prevE: sumPrevE, prevH: sumPrevH, prevCop, prevCost: hasCost ? sumPrevCost : null,
         yoyE: sumYoyE, yoyH: sumYoyH, yoyCop, yoyCost: hasCost ? sumYoyCost : null,
-        heatE: sumHeatE, dhwE: sumDhwE, coolE: sumCoolE, stbyE: sumStbyE,
+        heatE: sumHeatE, dhwE: sumDhwE, coolE: sumCoolE, stbyE: sumStbyE, unknownE: sumUnknownE,
         heatH: sumHeatH, dhwH: sumDhwH, coolH: sumCoolH,
         avgTemp: tempCnt ? tempSum / tempCnt : null,
         prevAvgTemp: prevTempCnt ? prevTempSum / prevTempCnt : null,
@@ -5372,7 +5390,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       .split-box { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--secondary-background-color, rgba(127,127,127,.07)); }
       .split-title { font-size: .92rem; font-weight: 600; color: var(--csnet-muted); margin-bottom: 8px; }
       .split-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--csnet-line); gap: 1px; }
-      .sp-heat { background: #f97316; } .sp-dhw { background: #3b82f6; } .sp-cool { background: #06b6d4; } .sp-stby { background: #94a3b8; }
+      .sp-heat { background: #f97316; } .sp-dhw { background: #3b82f6; } .sp-cool { background: #06b6d4; } .sp-stby { background: #94a3b8; } .sp-unknown { background: #475569; }
       .split-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; color: var(--csnet-muted); margin-top: 8px; }
       .split-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
       .tbl-wrap { margin-top: 16px; }
@@ -5459,7 +5477,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
     let splitHtml = "";
     if (this._zone === "all") {
-      const eTot = totals.heatE + totals.dhwE + totals.coolE + totals.stbyE;
+      const eTot = totals.heatE + totals.dhwE + totals.coolE + totals.stbyE + totals.unknownE;
       const hTot = totals.heatH + totals.dhwH + totals.coolH;
       const useElec = (hasPerUseElec || hasAutoElec) && eTot > 0.01;
       const useHeat = !useElec && hasPerUseHeat && hTot > 0.01;
@@ -5469,7 +5487,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         const vD = useElec ? totals.dhwE : totals.dhwH;
         const vC = useElec ? totals.coolE : totals.coolH;
         const vS = useElec ? totals.stbyE : 0;
-        const pH = (vH / tot) * 100, pD = (vD / tot) * 100, pC = (vC / tot) * 100, pS = (vS / tot) * 100;
+        const vU = useElec ? totals.unknownE : 0;
+        const pH = (vH / tot) * 100, pD = (vD / tot) * 100, pC = (vC / tot) * 100, pS = (vS / tot) * 100, pU = (vU / tot) * 100;
         splitHtml = `<div class="split-box">
           <div class="split-title">${escapeHtml(t(hass, useElec ? "kpi_split_elec" : "kpi_split_heat"))}</div>
           <div class="split-bar">
@@ -5477,12 +5496,14 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
             ${pD > 0 ? `<div style="width:${pD}%" class="sp-dhw"></div>` : ""}
             ${pC > 0 ? `<div style="width:${pC}%" class="sp-cool"></div>` : ""}
             ${pS > 0 ? `<div style="width:${pS}%" class="sp-stby"></div>` : ""}
+            ${pU > 0 ? `<div style="width:${pU}%" class="sp-unknown"></div>` : ""}
           </div>
           <div class="split-leg">
             ${vH > 0.01 ? `<span><i style="background:#f97316"></i>${escapeHtml(t(hass, "kpi_heating"))}: <b>${fmt(hass, vH, 1)} kWh</b> (${fmt(hass, pH, 0)}%)</span>` : ""}
             ${vD > 0.01 ? `<span><i style="background:#3b82f6"></i>${escapeHtml(t(hass, "hot_water"))}: <b>${fmt(hass, vD, 1)} kWh</b> (${fmt(hass, pD, 0)}%)</span>` : ""}
             ${vC > 0.01 ? `<span><i style="background:#06b6d4"></i>${escapeHtml(t(hass, "kpi_cooling"))}: <b>${fmt(hass, vC, 1)} kWh</b> (${fmt(hass, pC, 0)}%)</span>` : ""}
             ${vS > 0.01 ? `<span><i style="background:#94a3b8"></i>${escapeHtml(t(hass, "kpi_standby"))}: <b>${fmt(hass, vS, 2)} kWh</b> (${fmt(hass, pS, 0)}%)</span>` : ""}
+            ${vU > 0.01 ? `<span><i style="background:#475569"></i>${escapeHtml(t(hass, "kpi_use_unknown"))}: <b>${fmt(hass, vU, 1)} kWh</b> (${fmt(hass, pU, 0)}%)</span>` : ""}
           </div>
         </div>`;
       }
