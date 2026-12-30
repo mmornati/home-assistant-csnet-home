@@ -92,3 +92,32 @@ def test_energy_kpis_price_each_day_by_the_hour(shown):
 def test_energy_signature_uses_the_last_seven_full_days(shown):
     """Whole days are priced as whole days, not as the hours of today so far."""
     assert shown["signature_price"] == pytest.approx(3.9 / 21)
+
+
+def test_hours_without_grid_statistics_do_not_take_another_hours_tariff(shown):
+    """Counters added on the 18th at 10:00: the price is the average of the hours they cover, not the first one's for the days before."""
+    # from 18 Nov 10:00 to 20 Nov 15:00: 24 kWh off-peak at 0.10 and 20.5 at peak at 0.30
+    average = (24 * 0.10 + 20.5 * 0.30) / 44.5
+    assert float(shown["late_counters"]["month"]["value"]) == pytest.approx((19 * 21 + 16.5) * average, abs=0.01)
+    assert shown["late_counters"]["today"] == shown["tariffs"]["today"]
+
+
+def test_a_tariff_without_a_price_gives_no_cost(shown):
+    """The peak price is unavailable: no cost shown, not everything at the off-peak price."""
+    assert shown["lost_price"]["today"] is None
+    assert shown["lost_price"]["month"] is None
+
+
+def test_energy_kpis_follow_a_price_that_comes_back_or_is_corrected(shown):
+    """The past days' statistics are kept, not the prices they were first counted with."""
+    lost, back = shown["kpi_price_back"]
+    assert lost is None
+    assert back == pytest.approx(3.9 / 21)
+    before, corrected = shown["kpi_price_corrected"]
+    assert before == pytest.approx(3.9 / 21)
+    assert corrected == pytest.approx((12 * 0.10 + 9 * 0.50) / 21)
+
+
+def test_a_price_entity_without_history_stays_live(shown):
+    """Nothing to look up in the past: the entity's current value, followed as it changes."""
+    assert shown["price_without_history"] == [{"entity": "sensor.price_hp"}] * 2

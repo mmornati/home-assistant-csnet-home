@@ -2180,50 +2180,71 @@ function priceValue(hass, price) {
   if (price.number !== undefined) return price.number;
   if (price.entity) return num(hass, price.entity);
   if (!price.mix) return null;
-  const known = price.mix.map((m) => [m.number ?? num(hass, m.entity), m.kwh || 0]).filter(([v]) => Number.isFinite(v));
+  const all = price.mix.map((m) => [m.number ?? num(hass, m.entity), m.kwh || 0]);
+  // a tariff that was used has no price now: no average, rather than the other tariff's price
+  if (all.some(([v, k]) => k > 0 && !Number.isFinite(v))) return null;
+  const known = all.filter(([v]) => Number.isFinite(v));
   if (!known.length) return null;
   const kwh = known.reduce((sum, [, k]) => sum + k, 0);
   if (kwh > 0) return known.reduce((sum, [v, k]) => sum + v * k, 0) / kwh;
   return known.reduce((sum, [v]) => sum + v, 0) / known.length;
 }
 
+/** The statistics meterCosts works from: the meter's, and each price source's counter and price. */
+function costStatistics(hass, meter, sources, startMs, endMs, period) {
+  if (startMs >= endMs) return Promise.resolve({});
+  return statistics(hass, [meter, ...sources.flatMap((s) => [s.stat, s.entity])], startMs, period, ["change", "mean"], endMs);
+}
+
 /**
- * What a meter's electricity cost, bin by bin: [{ start, kwh, cost }].
+ * What a meter's electricity cost, bin by bin: [{ start, kwh, cost, live }].
  * With one grid source per tariff, the tariff of an hour is the one whose counter
  * rose in it (both, when it changes within the hour: shared as the home used them).
  * An hour without any purchase (solar) takes the price of the last one before it.
- * A price entity counts at the value it had then, when Home Assistant kept it.
+ * An hour the grid counters have no statistics for is left out: its tariff is not
+ * known. A price entity counts at the value it had then, when Home Assistant kept
+ * it, else at its current one (live). Nothing when a tariff that was used has no price.
  */
-async function meterCosts(hass, meter, sources, startMs, endMs, period) {
-  if (startMs >= endMs) return [];
-  const stats = await statistics(hass, [meter, ...sources.flatMap((s) => [s.stat, s.entity])], startMs, period, ["change", "mean"], endMs);
+function meterCosts(hass, stats, meter, sources) {
   const at = (id, key) => new Map((stats[id] || []).filter((r) => Number.isFinite(r[key])).map((r) => [r.start, r[key]]));
-  const tariffs = sources.map((s) => ({ ...s, used: at(s.stat, "change"), prices: at(s.entity, "mean") }));
-  const priceAt = (start) => {
-    const known = tariffs
-      .map((s) => [s.number ?? s.prices.get(start) ?? num(hass, s.entity), Math.max(0, s.used.get(start) || 0)])
-      .filter(([v]) => Number.isFinite(v));
-    if (sources.length === 1) return known.length ? known[0][0] : null;
-    const kwh = known.reduce((sum, [, k]) => sum + k, 0);
-    return kwh > 0 ? known.reduce((sum, [v, k]) => sum + v * k, 0) / kwh : null;
-  };
-  const rows = (stats[meter] || []).filter((r) => Number.isFinite(r.change)).map((r) => ({ start: r.start, kwh: Math.max(0, r.change), price: priceAt(r.start) }));
+  const tariffs = sources.map((s) => ({ ...s, now: s.number ?? num(hass, s.entity), used: at(s.stat, "change"), prices: at(s.entity, "mean") }));
+  const single = tariffs.length === 1;
+  const rows = [];
+  for (const { start, change } of stats[meter] || []) {
+    if (!Number.isFinite(change)) continue;
+    const parts = tariffs
+      .filter((s) => single || s.used.has(start))
+      .map((s) => ({ price: s.prices.get(start) ?? s.now, kwh: single ? 1 : Math.max(0, s.used.get(start)), live: s.number === undefined && !s.prices.has(start) }));
+    if (!parts.length) continue;
+    const bought = parts.filter((p) => p.kwh > 0);
+    if (bought.some((p) => !Number.isFinite(p.price))) {
+      if (single) continue;
+      return [];
+    }
+    const kwh = bought.reduce((sum, p) => sum + p.kwh, 0);
+    const price = kwh > 0 ? bought.reduce((sum, p) => sum + p.price * p.kwh, 0) / kwh : null;
+    rows.push({ start, kwh: Math.max(0, change), price, live: parts.some((p) => p.live) });
+  }
   let last = rows.find((r) => r.price !== null)?.price ?? null;
   if (last === null) return [];
-  return rows.map(({ start, kwh, price }) => {
+  return rows.map(({ start, kwh, price, live }) => {
     last = price ?? last;
-    return { start, kwh, cost: kwh * last };
+    return { start, kwh, cost: kwh * last, live };
   });
 }
 
-/** The average price of what a meter counted since startMs: by the hour, and by 5 minutes today. Null when it counted nothing. */
+/**
+ * The average price of what a meter counted since startMs: by the hour, and by 5 minutes today.
+ * Null when it counted nothing, or when the only price has no history: its current value then does, and stays live.
+ */
 async function meterPrice(hass, meter, sources, startMs, endMs = Date.now()) {
   const today = startOfDay();
   const parts = await Promise.all([
-    meterCosts(hass, meter, sources, startMs, Math.min(today, endMs), "hour"),
-    meterCosts(hass, meter, sources, Math.max(today, startMs), endMs, "5minute"),
+    costStatistics(hass, meter, sources, startMs, Math.min(today, endMs), "hour"),
+    costStatistics(hass, meter, sources, Math.max(today, startMs), endMs, "5minute"),
   ]).catch(() => []);
-  const rows = parts.flat();
+  const rows = parts.flatMap((stats) => meterCosts(hass, stats, meter, sources));
+  if (sources.length === 1 && rows.every((r) => r.live)) return null;
   const kwh = rows.reduce((sum, r) => sum + r.kwh, 0);
   return kwh > 0 ? rows.reduce((sum, r) => sum + r.cost, 0) / kwh : null;
 }
@@ -4633,7 +4654,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
   dataKey() {
     const ids = Object.values(this._ids()).filter(Boolean);
-    return ids.length ? `${ids.join("|")}|${this.activePeriod}|${this._offset}|${priceKey(this._config)}` : null;
+    return ids.length ? `${ids.join("|")}|${this.activePeriod}|${this._offset}|${priceKey(this._config)}|${this._config.legacy_price ?? ""}` : null;
   }
 
   refreshMs() {
@@ -4870,25 +4891,28 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
   /**
    * The average price the heat pump paid each past day, from its meter by the hour.
-   * Past days do not change: kept until the next day, not read again at every refresh.
+   * Past days do not change: their statistics are kept until the next day, not read
+   * again at every refresh. The prices are applied each time, as one can be corrected.
    */
   async _paidPrices(hass, meter, ranges) {
     const today = startOfDay();
     const key = JSON.stringify([meter, priceKey(this._config), ranges, today]);
-    if (this._paid?.key === key) return this._paid.prices;
     const sources = await priceSources(hass, this._config);
     if (!sources.length) return {};
-    const parts = await Promise.all(ranges.map(([from, to]) => meterCosts(hass, meter, sources, from, Math.min(to, today), "hour"))).catch(() => null);
-    if (!parts) return {};
+    let parts = this._paid?.key === key ? this._paid.parts : null;
+    if (!parts) {
+      parts = await Promise.all(ranges.map(([from, to]) => costStatistics(hass, meter, sources, from, Math.min(to, today), "hour"))).catch(() => null);
+      if (!parts) return {};
+      // just after midnight, the last hour of yesterday may not be written yet
+      if (Date.now() - today > 15 * 60000) this._paid = { key, parts };
+    }
     const days = {};
-    for (const { start, kwh, cost } of parts.flat()) {
+    for (const { start, kwh, cost } of parts.flatMap((stats) => meterCosts(hass, stats, meter, sources))) {
       const day = (days[this._dateKey(new Date(start))] ||= { kwh: 0, cost: 0 });
       day.kwh += kwh;
       day.cost += cost;
     }
-    const prices = Object.fromEntries(Object.entries(days).filter(([, d]) => d.kwh > 0).map(([dk, d]) => [dk, d.cost / d.kwh]));
-    this._paid = { key, prices };
-    return prices;
+    return Object.fromEntries(Object.entries(days).filter(([, d]) => d.kwh > 0).map(([dk, d]) => [dk, d.cost / d.kwh]));
   }
 
   _livePrice(hass) {

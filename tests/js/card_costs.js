@@ -37,6 +37,8 @@ const DAILY = (hour) => ({
   "sensor.grid_hp": hour >= 6 && hour !== 12 && hour !== 13 ? 1 : 0,
   "sensor.pac_energy": hour < 6 ? 2 : 0.5,
 });
+// The grid counters' statistics start here (0: they always were there)
+let gridSince = 0;
 const STEP = { "5minute": 300000, hour: 3600000 };
 const state = (value, unit) => ({ state: String(value), attributes: unit ? { unit_of_measurement: unit } : {} });
 const hass = {
@@ -66,6 +68,7 @@ const hass = {
       for (let at = from; at < to; at += step) {
         const hour = new Date(at).getHours();
         for (const id of msg.statistic_ids) {
+          if (id.startsWith("sensor.grid_") && at < gridSince) continue;
           if (id in DAILY(0)) add(id, at, { change: (DAILY(hour)[id] * step) / 3600000 });
           // a price that follows the tariff, with its history
           if (id === "sensor.price_now") add(id, at, { mean: hour < 6 ? 0.1 : 0.3 });
@@ -97,6 +100,15 @@ async function heatPump(config, unit = { meter_energy: "sensor.pac_energy" }) {
   return { today: stat("Cost today"), month: stat("Cost this month"), price: (html.match(/price ([\d.]+)/) || [])[1] || null, tariff: (html.match(/<div class="tariff"[^]*?<\/div>/) || [])[0] || null };
 }
 
+async function loadedPrice(config) {
+  const card = new cards["csnet-heat-pump-card"]();
+  card._config = config;
+  card._roles = { unit: { meter_energy: "sensor.pac_energy" }, circuits: [] };
+  card._hass = hass;
+  const { price, monthPrice } = await card.fetchData(hass);
+  return [price, monthPrice];
+}
+
 async function kpiPrices(config) {
   const card = new cards["csnet-energy-kpi-card"]();
   card._config = { period: "week", ...config };
@@ -105,6 +117,29 @@ async function kpiPrices(config) {
   const { byDay, todayPrice } = await card.fetchData(hass);
   card._data = { byDay, todayPrice };
   return { before: byDay["2026-11-18"]?.price ?? null, today: card._livePrice(hass) };
+}
+
+/** Run with changes to the prices or to the grid counters' first hour, then put them back. */
+async function given({ states = {}, since = 0 }, run) {
+  const before = { ...hass.states };
+  Object.assign(hass.states, states);
+  gridSince = since;
+  try {
+    return await run();
+  } finally {
+    hass.states = before;
+    gridSince = 0;
+  }
+}
+
+/** The KPI card's 18 November, before and after a change of the states, with the same card. */
+async function kpiAfter(first, then) {
+  const card = new cards["csnet-energy-kpi-card"]();
+  card._config = { period: "week" };
+  card._roles = { unit: { meter_energy: "sensor.pac_energy" }, circuits: [] };
+  card._hass = hass;
+  const read = async () => (await card.fetchData(hass)).byDay["2026-11-18"]?.price ?? null;
+  return [await given({ states: first }, read), await given({ states: then }, read)];
 }
 
 (async () => {
@@ -127,6 +162,11 @@ async function kpiPrices(config) {
       kpi: await kpiPrices({}),
       kpi_price_entity: await kpiPrices({ price_entity: "sensor.price_now" }),
       kpi_legacy: await kpiPrices({ legacy_price: 0.25 }),
+      late_counters: await given({ since: new Date(2026, 10, 18, 10).getTime() }, () => heatPump({})),
+      lost_price: await given({ states: { "sensor.price_hp": state("unavailable") } }, () => heatPump({})),
+      kpi_price_back: await kpiAfter({ "sensor.price_hp": state("unavailable") }, {}),
+      kpi_price_corrected: await kpiAfter({}, { "sensor.price_hp": state(0.5) }),
+      price_without_history: await loadedPrice({ price_entity: "sensor.price_hp" }),
       signature_price: signature.price(hass),
     }),
   );
