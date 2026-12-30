@@ -134,6 +134,46 @@ What stays approximate: an hour in which the tariff changes is shared as your ho
 
 To show the tariff of the moment on the Heat pump card, choose an entity that says it with `tariff_entity`, for example your electricity meter's tariff sensor or the `select` of a utility meter helper. It is only shown: the costs do not use it, since Home Assistant keeps the history of such an entity for a few days only.
 
+#### No tariff from your meter: fixed hours
+
+When nothing in Home Assistant says which tariff applies (no Linky or other connected meter), and your off-peak hours are the same every day, two template sensors are enough: one with the tariff, to show it, and one with its price, to count the cost. Add them to `configuration.yaml`, with your own hours and prices, then restart Home Assistant:
+
+```yaml
+template:
+  - sensor:
+      # Off-peak from 01:38 to 07:08 and from 13:08 to 15:38
+      - name: "Electricity tariff"
+        unique_id: electricity_tariff
+        state: >
+          {% set t = now().strftime('%H:%M') %}
+          {{ 'Off-peak' if '01:38' <= t < '07:08' or '13:08' <= t < '15:38' else 'Peak' }}
+
+      # Its price: state_class makes Home Assistant keep its history
+      - name: "Electricity price"
+        unique_id: electricity_price
+        unit_of_measurement: "EUR/kWh"
+        state_class: measurement
+        state: "{{ 0.1572 if is_state('sensor.electricity_tariff', 'Off-peak') else 0.2250 }}"
+```
+
+- **Hours that go past midnight** need `or`: for 22:30 to 06:30, write `t >= '22:30' or t < '06:30'`.
+- The sensors follow the clock and change within the minute.
+- You can also create them without YAML, in **Settings → Devices & services → Helpers → Create helper → Template → Sensor**: copy the text of `state`, and for the price also set the unit and the state class.
+
+Then give them to the card:
+
+```yaml
+type: custom:csnet-heat-pump-card
+tariff_entity: sensor.electricity_tariff
+price_entity: sensor.electricity_price
+```
+
+`price_entity` can also be set on the Energy KPIs and Energy signature cards. Or choose the price sensor once in the Energy dashboard (your grid consumption → *Use an entity with current price*): the cards then find it by themselves, without `price_entity`.
+
+The history of the price starts when you create the sensor. Hours before that count at the price of the moment, so the cost of the first month is only right from the following month. The hour by hour cost also needs an [electricity meter on the heat pump](Sensors-Reference.md#electricity-power): without one, the estimated electricity is multiplied by the price of the moment.
+
+#### Your own cost entities
+
 To show a cost worked out elsewhere, give the Heat pump card your own entities. They are shown as they are, in their own unit:
 
 ```yaml
