@@ -13,6 +13,7 @@ band of frequency.
 from __future__ import annotations
 
 import logging
+from collections import deque
 
 from homeassistant.helpers.storage import Store
 
@@ -146,3 +147,63 @@ class CrankcaseHeaterTracker:
                 self.heating = False
         self._temperature = discharge_temperature
         return self.heating
+
+
+# Readings the backup heater's temperature gain is averaged over: the probes
+# report whole degrees, and one degree is about 2 kW at 1.7 m³/h
+HEATER_READINGS = 10
+# Readings the heater has to be off for before the probes are compared again
+HEATER_SETTLE_READINGS = 5
+# The offset of the probes is the mean of this many readings, then follows slowly
+PROBE_OFFSET_READINGS = 120
+# A larger gap between the probes with the heater off is a change of flow or
+# temperature on its way through the unit, not an offset
+MAX_PROBE_OFFSET = 3.0
+# The most a unit's backup heater draws (three stages, three phase)
+MAX_BACKUP_HEATER_W = 9000.0
+# Watts that heat 1 m³/h of water by 1 K
+WATTS_PER_M3H_KELVIN = 1163.0
+
+
+class BackupHeaterTracker:
+    """Work out what the backup heater of the space heating draws, from the heat it adds (issue #345).
+
+    The heater sits between the heat pump's exchanger and the water outlet,
+    and turns practically all its electricity into heat: the gain between the
+    two probes is its power, whatever stages are on. The probes can differ by
+    themselves (the exchanger outlet of a Yutaki S reads about 1 K above the
+    water outlet), so that offset is learnt while the heater is off.
+    """
+
+    def __init__(self) -> None:
+        """Start with no offset: nothing is known until the heater has been off for a while."""
+        self.offset = 0.0
+        self._learnt = 0
+        self._readings_off = 0
+        self._gains: deque[float] = deque(maxlen=HEATER_READINGS)
+
+    def update(self, heater_on: bool, gain, learnable: bool) -> None:
+        """Take a new reading into account, once per reading.
+
+        ``gain`` is the water outlet minus the exchanger outlet in K, or None
+        when it cannot be measured. ``learnable`` says that the unit runs in a
+        state in which the probes can be compared.
+        """
+        if heater_on:
+            self._readings_off = 0
+            if gain is not None:
+                self._gains.append(gain)
+            return
+        self._gains.clear()
+        self._readings_off += 1
+        if gain is None or not learnable or self._readings_off <= HEATER_SETTLE_READINGS or abs(gain) > MAX_PROBE_OFFSET:
+            return
+        self._learnt = min(self._learnt + 1, PROBE_OFFSET_READINGS)
+        self.offset += (gain - self.offset) / self._learnt
+
+    def watts(self, water_flow) -> float:
+        """Return what the heater draws at this water flow (m³/h): 0 while it is off."""
+        if not self._gains or not water_flow or water_flow <= 0:
+            return 0.0
+        gain = sum(self._gains) / len(self._gains) - self.offset
+        return min(MAX_BACKUP_HEATER_W, max(0.0, gain * water_flow * WATTS_PER_M3H_KELVIN))

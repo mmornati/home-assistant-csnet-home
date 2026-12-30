@@ -651,12 +651,14 @@ Without a meter, the estimate, the sum of these parts:
 - **Outdoor unit**, while the compressor runs: estimated as 1.0 W per Hz and per bar of pressure difference (with corrections above 115 Hz and above 90 °C of discharge temperature), plus 35 W for its electronics, plus the outdoor fan (up to 90 W, following its speed; 40 W when the unit does not report it). Without a usable pressure difference (a defrost, crossed pressures, or a suction pressure of 128 from a unit without that sensor) the compressor is taken as 15 W per Hz. The result is clamped to the range given by the reported compressor current (current × 220 W up to (current + 0.99) × 220 W in single phase: the mains voltage times the power factor, fitted on a metered Yutaki S 2.0; about 658 W per A in three phase). On a single-phase unit using the pressure model, below 40 Hz the current only caps the estimate: at its minimum speed a Yutaki S 2.0 reports 2 A for under 400 W. Three-phase units, and units without the pressure model, keep the current as a floor at every speed.
 - **Auxiliary consumption**, which that current does not feed: 15 W for the controllers at all times, and the circulation pump while water flows.
 - **Crankcase heater**, 30 W while it heats the stopped compressor.
+- **Backup heater** of the space heating, while the unit reports it on (the Backup heater binary sensor): see [below](#backup-heater-in-the-estimate).
 
 | Part | Estimate |
 |------|----------|
 | Controllers (standby) | 15 W, always |
 | Crankcase (oil) heater | 30 W while the discharge temperature of the stopped compressor climbs, 0 W while it falls |
 | Circulation pump | Up to 47 W with the square of Pump Speed, while water flows or the compressor runs |
+| Backup heater | The heat it adds to the water, up to 9 kW, while the unit reports it on |
 | Outdoor fan | Up to 90 W at 900 rpm, with the cube of Outdoor Fan RPM; 40 W when the unit reports no speed, 0 W during a defrost |
 
 #### Self-calibration
@@ -668,9 +670,21 @@ The unit reports its current in whole Amps, truncated: 6 A means 6.0 to 6.99 A. 
 - Nothing is learnt during a defrost or without a usable pressure difference, which use a separate estimate (35 W + fan + 15 W per Hz). A defrost is taken from the unit's own defrost flag.
 - The learning happens once per update of the integration, whatever number of sensors show the power.
 
-With the compressor stopped the sensor shows 15 W, or 45 W while the crankcase heater is on, and more while the pump runs. Backup and tank heaters are not counted.
+With the compressor stopped the sensor shows 15 W, or 45 W while the crankcase heater is on, and more while the pump runs. The tank's electric heater is not counted.
 
 The crankcase heater runs in cycles: the discharge temperature of the stopped compressor climbs a few degrees while it heats and falls back while it rests. The integration follows the direction of that temperature. Right after a compressor run the heater is not counted until the temperature climbs again, and after a restart of Home Assistant it is counted until the temperature first moves.
+
+#### Backup heater in the estimate
+
+The backup heater warms the water between the heat pump's exchanger and the water outlet, and turns practically all its electricity into heat. While the unit reports it on, the estimate adds:
+
+water flow (m³/h) × 1163 × (Water Outlet Temperature − Heat Exchanger Water Outlet Temperature), in watts.
+
+- The unit reports whole degrees, and one degree is about 2 kW at 1.7 m³/h: the difference is averaged over the last 10 readings. The first minutes of a run are coarse.
+- The two probes can differ by themselves, by about 1 °C on some units. That offset is learnt while the unit heats with the heater off, and starts again after a restart of Home Assistant.
+- Nothing is added when one of the two probes is missing, while the tank is heated, or while a boiler runs.
+- As with a meter that includes the heater, the COPs that use the estimate go down while it runs: its electricity counts, while the calculated heat stays the heat pump's alone.
+- With an electricity meter, nothing changes: the meter is used.
 
 ### Heat power
 

@@ -60,7 +60,7 @@ from .helpers import (
     zone_device_identifier,
     zone_key,
 )
-from .power_calibration import CrankcaseHeaterTracker, PowerCalibration
+from .power_calibration import BackupHeaterTracker, CrankcaseHeaterTracker, PowerCalibration
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -2035,6 +2035,42 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
                 pass
         return tracker
 
+    def _backup_heater(self) -> BackupHeaterTracker:
+        """Return the backup heater tracker shared by the sensors of this coordinator."""
+        tracker = getattr(self._coordinator, "backup_heater", None)
+        if not isinstance(tracker, BackupHeaterTracker):
+            tracker = BackupHeaterTracker()
+            try:
+                self._coordinator.backup_heater = tracker
+            except AttributeError:  # pragma: no cover - a coordinator that takes no attribute
+                pass
+        return tracker
+
+    @staticmethod
+    def _backup_heater_reading(heating_status) -> tuple[bool, float | None, bool]:
+        """Return (heater on, water outlet minus exchanger outlet in K or None, whether the probes can be compared).
+
+        The boiler is left out: its heat is not electricity. While the tank is
+        heated the water outlet is not in the flow, and tells nothing.
+        """
+        flags = status_flags(heating_status.get("systemStatus2Flags")) or 0
+        heater_on = bool(flags & (1 << SYSTEM_STATUS_FLAG_BITS["space_heater_on"]))
+        boiler_on = bool(flags & (1 << SYSTEM_STATUS_FLAG_BITS["boiler_on"]))
+        outlet, exchanger = heating_status.get("waterOutletTemp"), heating_status.get("waterOutletHPTemp")
+        numbers = all(isinstance(value, (int, float)) and not _is_missing_probe(value) for value in (outlet, exchanger))
+        flowing = (heating_status.get("waterFlow") or 0) > 0
+        if not numbers or not flowing or boiler_on or heating_status.get("operationStatus") == 8:
+            return heater_on, None, False
+        learnable = (heating_status.get("ouHz") or 0) > 0 and not heating_status.get("defrosting")
+        return heater_on, outlet - exchanger, learnable
+
+    def _backup_heater_power(self, heating_status) -> float:
+        """Return the Watts of the space heating's backup heater, 0 while it is off or cannot be measured."""
+        heater_on, gain, _learnable = self._backup_heater_reading(heating_status)
+        if not heater_on or gain is None:
+            return 0.0
+        return self._backup_heater().watts(heating_status["waterFlow"] / 10.0)
+
     @property
     def extra_state_attributes(self):
         """Show the learnt correction factors: of the power on the consumption sensor, of the heat on the heat power."""
@@ -2075,12 +2111,14 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
     def observe_power_reading(self, heating_status) -> None:
         """Learn from a new reading of the unit: once per update of the coordinator.
 
-        The crankcase heater's state follows the discharge temperature, and
-        the model's correction factor follows the reported current. The power
+        The crankcase heater's state follows the discharge temperature, the
+        backup heater's power the temperatures around it, and the model's
+        correction factor the reported current. The power
         itself is then a plain calculation, however many sensors ask for it.
         """
         terms = self._power_terms(heating_status)
         self._crankcase_heater().update(terms["hz"] > 0, terms["discharge_temperature"])
+        self._backup_heater().update(*self._backup_heater_reading(heating_status))
         if terms["compressor_power"] is not None:
             base = terms["base_power"]
             self._power_calibration().learn(terms["hz"], terms["compressor_power"], terms["min_watts"] - base, terms["max_watts"] - base)
@@ -2120,7 +2158,7 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         return {
             "hz": hz,
             "discharge_temperature": t_discharge,
-            "auxiliary_power": STANDBY_POWER_W + self._pump_power(heating_status, hz > 0),
+            "auxiliary_power": STANDBY_POWER_W + self._pump_power(heating_status, hz > 0) + self._backup_heater_power(heating_status),
             "base_power": OUTDOOR_ELECTRONICS_POWER_W + self._fan_power(heating_status),
             "compressor_power": compressor_power,
             "min_watts": current_amps * watts_per_amp if floor else 0.0,
@@ -2131,13 +2169,13 @@ class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
         """Calculate power using the complex physical model with guardrails.
 
         The outdoor unit (compressor, inverter, fan) is kept inside the range
-        of its reported current. The pump and the controllers are fed apart
-        from that current and are added on top. It only reads what
+        of its reported current. The pump, the controllers and the backup
+        heater are fed apart from that current and are added on top. It only reads what
         observe_power_reading learnt: asking for it changes nothing.
         """
         terms = self._power_terms(heating_status)
         hz = terms["hz"]
-        # Controllers and pump: drawn whether or not the compressor runs
+        # Controllers, pump and backup heater: drawn whether or not the compressor runs
         auxiliary_power = terms["auxiliary_power"]
 
         # Compressor OFF (0 Hz): the auxiliary consumption, and the crankcase
