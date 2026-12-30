@@ -7,6 +7,19 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.30.1
+
+*30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.1)
+
+A fix for the Energy KPIs card, on a heat pump with a single use (heating only, or hot water only). Nothing is sent to the unit, and no entity changes.
+
+#### Fixed
+
+- **Energy KPIs: past days are no longer all "Standby".** On a unit with a single use, the breakdown bar counted the electricity of every past day as standby. It now goes to heating, or to hot water on a unit that only makes hot water. Totals, COPs and costs do not change. ([#349](https://github.com/mmornati/home-assistant-csnet-home/pull/349))
+- **Energy KPIs: "Use not known" for days without the data to tell.** On any unit, when the electricity is shared by COP, a day without a recorded heat or COP, such as those before the heat sensors existed, now shows apart instead of as standby. ([#349](https://github.com/mmornati/home-assistant-csnet-home/pull/349))
+
+Reload the dashboard page after updating.
+
 ## 2.30.0
 
 *30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.0)
