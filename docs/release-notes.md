@@ -11,11 +11,12 @@ Every version of the integration, newest first. Install or update from HACS; eac
 
 *30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.2)
 
-A fix for the average COP on the Energy KPIs card, when the heat was not recorded for the whole period. Nothing is sent to the unit, and no entity changes.
+Two fixes: the average COP on the Energy KPIs card when the heat was not recorded for the whole period, and the unit sensors of accounts with two units. Nothing is sent to the unit, and no entity changes.
 
 #### Fixed
 
 - **Energy KPIs: the COP only counts the days with both heat and electricity recorded.** Until now, a year in which the heat sensors started late showed a COP far too low, because all the electricity of the year was counted. The free kWh from the air follow the same rule. When days are left out, the card says how many it counted. Electricity, heat and costs do not change. ([#350](https://github.com/mmornati/home-assistant-csnet-home/pull/350))
+- **With two units on one account, the unit sensors no longer switch between them.** They stay on the unit with the lowest id in CSNet Manager. What was recorded before still mixes both units. Not yet tried on a real account with two units. Thanks [payorito](https://github.com/payorito) for finding the cause and suggesting the fix. ([#343](https://github.com/mmornati/home-assistant-csnet-home/issues/343), [#344](https://github.com/mmornati/home-assistant-csnet-home/pull/344))
 
 Reload the dashboard page after updating.
 
