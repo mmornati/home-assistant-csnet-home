@@ -7,6 +7,18 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.30.2
+
+*30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.2)
+
+A fix for the average COP on the Energy KPIs card, when the heat was not recorded for the whole period. Nothing is sent to the unit, and no entity changes.
+
+#### Fixed
+
+- **Energy KPIs: the COP only counts the days with both heat and electricity recorded.** Until now, a year in which the heat sensors started late showed a COP far too low, because all the electricity of the year was counted. The free kWh from the air follow the same rule. When days are left out, the card says how many it counted. Electricity, heat and costs do not change. ([#350](https://github.com/mmornati/home-assistant-csnet-home/pull/350))
+
+Reload the dashboard page after updating.
+
 ## 2.30.1
 
 *30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.1)
