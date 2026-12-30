@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.6.0";
+const CARD_VERSION = "1.7.0";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -141,6 +141,8 @@ const TEXTS = {
     price_used: "price {v} {c}/kWh",
     price: "Electricity price per kWh (optional)",
     price_entity: "Electricity price entity (optional)",
+    cost_today_entity: "Entity with today's cost (optional)",
+    cost_month_entity: "Entity with this month's cost (optional)",
     hours: "Hours shown",
     weather_entity: "Weather entity (optional)",
     demand_of: "Demand {name}",
@@ -365,6 +367,8 @@ const TEXTS = {
     price_used: "prix {v} {c}/kWh",
     price: "Prix de l'électricité par kWh (facultatif)",
     price_entity: "Entité du prix de l'électricité (facultatif)",
+    cost_today_entity: "Entité du coût du jour (facultatif)",
+    cost_month_entity: "Entité du coût du mois (facultatif)",
     hours: "Heures affichées",
     weather_entity: "Entité météo (facultatif)",
     demand_of: "Demande {name}",
@@ -589,6 +593,8 @@ const TEXTS = {
     price_used: "precio {v} {c}/kWh",
     price: "Precio de la electricidad por kWh (opcional)",
     price_entity: "Entidad del precio de la electricidad (opcional)",
+    cost_today_entity: "Entidad del coste de hoy (opcional)",
+    cost_month_entity: "Entidad del coste del mes (opcional)",
     hours: "Horas mostradas",
     weather_entity: "Entidad meteorológica (opcional)",
     demand_of: "Demanda {name}",
@@ -813,6 +819,8 @@ const TEXTS = {
     price_used: "cena {v} {c}/kWh",
     price: "Cena energii elektr. za kWh (opcjonalnie)",
     price_entity: "Encja ceny energii elektr. (opcjonalnie)",
+    cost_today_entity: "Encja kosztu dzisiaj (opcjonalnie)",
+    cost_month_entity: "Encja kosztu w tym miesiącu (opcjonalnie)",
     hours: "Wyświetlane godziny",
     weather_entity: "Encja pogody (opcjonalnie)",
     demand_of: "Zapotrz. {name}",
@@ -1037,6 +1045,8 @@ const TEXTS = {
     price_used: "Preis {v} {c}/kWh",
     price: "Strompreis pro kWh (optional)",
     price_entity: "Strompreis-Entität (optional)",
+    cost_today_entity: "Entität der heutigen Kosten (optional)",
+    cost_month_entity: "Entität der Kosten dieses Monats (optional)",
     hours: "Angezeigte Stunden",
     weather_entity: "Wetterentität (optional)",
     demand_of: "Anforderung {name}",
@@ -1261,6 +1271,8 @@ const TEXTS = {
     price_used: "prezzo {v} {c}/kWh",
     price: "Prezzo dell'elettricità per kWh (facoltativo)",
     price_entity: "Entità del prezzo dell'elettricità (facoltativa)",
+    cost_today_entity: "Entità del costo di oggi (facoltativa)",
+    cost_month_entity: "Entità del costo di questo mese (facoltativa)",
     hours: "Ore mostrate",
     weather_entity: "Entità meteo (facoltativa)",
     demand_of: "Richiesta {name}",
@@ -1485,6 +1497,8 @@ const TEXTS = {
     price_used: "prijs {v} {c}/kWh",
     price: "Elektriciteitsprijs per kWh (optioneel)",
     price_entity: "Entiteit elektriciteitsprijs (optioneel)",
+    cost_today_entity: "Entiteit kosten vandaag (optioneel)",
+    cost_month_entity: "Entiteit kosten deze maand (optioneel)",
     hours: "Getoonde uren",
     weather_entity: "Weerentiteit (optioneel)",
     demand_of: "Vraag {name}",
@@ -1709,6 +1723,8 @@ const TEXTS = {
     price_used: "preço {v} {c}/kWh",
     price: "Preço da eletricidade por kWh (opcional)",
     price_entity: "Entidade do preço da eletricidade (opcional)",
+    cost_today_entity: "Entidade do custo de hoje (opcional)",
+    cost_month_entity: "Entidade do custo deste mês (opcional)",
     hours: "Horas mostradas",
     weather_entity: "Entidade meteorológica (opcional)",
     demand_of: "Pedido {name}",
@@ -2137,13 +2153,16 @@ function loadEnergyPrices(hass) {
 /**
  * The electricity price of the Energy dashboard: { entity }, { number }, or null.
  * With one grid source per tariff (peak and off-peak, for example), { mix }:
- * each source with the kWh it counted today, so the price is today's average.
+ * each source with the kWh it counted since startMs (today by default), so the
+ * price is the average of that period. A cost must use the mix of its own days:
+ * today's mix on the month's kWh moved the month's cost all day long (issue #346).
  */
-async function loadEnergyPrice(hass) {
+async function loadEnergyPrice(hass, startMs = startOfDay()) {
   const sources = await loadEnergyPrices(hass);
   if (!sources.length) return null;
   if (sources.length === 1) return sources[0];
-  const used = await statistics(hass, sources.map((s) => s.stat), startOfDay(), "hour", ["change"]).catch(() => ({}));
+  const period = startMs < startOfDay() ? "day" : "hour";
+  const used = await statistics(hass, sources.map((s) => s.stat), startMs, period, ["change"]).catch(() => ({}));
   return { mix: sources.map((s) => ({ ...s, kwh: sumChange(used[s.stat]) })) };
 }
 
@@ -2158,6 +2177,13 @@ function priceValue(hass, price) {
   const kwh = known.reduce((sum, [, k]) => sum + k, 0);
   if (kwh > 0) return known.reduce((sum, [v, k]) => sum + v * k, 0) / kwh;
   return known.reduce((sum, [v]) => sum + v, 0) / known.length;
+}
+
+/** The first midnight of this month. */
+function startOfMonth() {
+  const d = new Date(startOfDay());
+  d.setDate(1);
+  return d.getTime();
 }
 
 /** The entities a loaded price depends on. */
@@ -2580,6 +2606,8 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
       { name: "max_power", selector: { number: { min: 500, max: 30000, step: 100, mode: "box" } } },
       { name: "price", selector: { number: { min: 0, max: 5, step: 0.001, mode: "box" } } },
       { name: "price_entity", selector: { entity: {} } },
+      { name: "cost_today_entity", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
+      { name: "cost_month_entity", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
       heatSourceField(false),
     ];
   }
@@ -2597,18 +2625,35 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
 
   async fetchData(hass) {
     const ownPrice = this._config.price || this._config.price_entity;
-    const [price, meter] = await Promise.all([ownPrice ? null : loadEnergyPrice(hass), meterPeriods(hass, this.unit.meter_energy)]);
+    const [price, monthPrice, meter] = await Promise.all([
+      ownPrice ? null : loadEnergyPrice(hass),
+      ownPrice ? null : loadEnergyPrice(hass, startOfMonth()),
+      meterPeriods(hass, this.unit.meter_energy),
+    ]);
     return {
       price,
+      monthPrice,
       meter,
       meterToday: meter?.now ?? null,
       meterMonth: meter && meter.now !== null && meter.monthBefore !== null ? meter.monthBefore + meter.now : null,
     };
   }
 
-  price(hass) {
+  /** The price of a kWh of today, or of this month with the month's loaded price. */
+  price(hass, loaded = this._data?.price) {
     const own = configuredPrice(hass, this._config);
-    return own !== undefined ? own : priceValue(hass, this._data?.price);
+    return own !== undefined ? own : priceValue(hass, loaded);
+  }
+
+  /**
+   * A cost: the user's own entity as it stands (cost_today_entity, cost_month_entity),
+   * else the kWh at their price. Null when there is neither. An entity without a
+   * value shows a dash: a calculated figure in its place would not be the same cost.
+   */
+  cost(hass, costEntity, kwh, kwhEntity, price) {
+    if (costEntity) return { entity: costEntity, value: num(hass, costEntity), unit: stateOf(hass, costEntity)?.attributes?.unit_of_measurement };
+    if (price === null || kwh === null) return null;
+    return { entity: kwhEntity, value: kwh * price };
   }
 
   watched() {
@@ -2666,9 +2711,14 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
     const status = stateOf(hass, unit.operation_status)?.state;
     const overridden = this._config.power_entity || (unit.meter_power && unit.power === unit.meter_power ? unit.meter_power : null);
     const extra = [];
-    if (price !== null && energy !== null) extra.push([energyEntity, t(hass, "cost_today"), `${fmt(hass, energy * price, 2)}<span class="unit">${currency}</span>`, "var(--csnet-heat)"]);
+    const addCost = (label, cost) => {
+      if (cost) extra.push([cost.entity, t(hass, label), `${fmt(hass, cost.value, 2)}<span class="unit">${cost.unit ? escapeHtml(cost.unit) : currency}</span>`, "var(--csnet-heat)"]);
+    };
+    addCost("cost_today", this.cost(hass, unit.cost_today, energy, energyEntity, price));
     if (month > 0) extra.push([monthEntity, t(hass, "this_month"), `${fmt(hass, month, 0)}<span class="unit">kWh</span>`, ""]);
-    if (price !== null && month > 0) extra.push([monthEntity, t(hass, "cost_month"), `${fmt(hass, month * price, 2)}<span class="unit">${currency}</span>`, "var(--csnet-heat)"]);
+    addCost("cost_month", this.cost(hass, unit.cost_month, month > 0 ? month : null, monthEntity, this.price(hass, this._data?.monthPrice)));
+    // the price below the figures is today's: left out when today's cost does not come from it
+    const priceShown = price !== null && !unit.cost_today;
     return `
       ${this.title(hass, "heat_pump")}
       <svg class="gauge" viewBox="0 0 200 200" data-entity="${escapeHtml(unit.power || "")}">
@@ -2689,7 +2739,7 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
         <div class="stat" data-entity="${escapeHtml(copEntity || "")}"><div class="label">${t(hass, "cop")}</div><div class="value" style="color:var(--csnet-ok)">${fmt(hass, copValue, 2)}</div></div>
         ${extra.map(([id, label, value, color]) => `<div class="stat" data-entity="${escapeHtml(id || "")}"><div class="label">${escapeHtml(label)}</div><div class="value" style="${color ? `color:${color}` : ""}">${value}</div></div>`).join("")}
       </div>
-      <div class="source">${overridden ? escapeHtml(t(hass, "power_from", { name: friendly(hass, overridden, overridden) })) : t(hass, "power_estimated")}${price !== null ? ` · ${escapeHtml(t(hass, "price_used", { v: fmt(hass, price, 3), c: hass.config?.currency || "€" }))}` : ""}</div>
+      <div class="source">${overridden ? escapeHtml(t(hass, "power_from", { name: friendly(hass, overridden, overridden) })) : t(hass, "power_estimated")}${priceShown ? ` · ${escapeHtml(t(hass, "price_used", { v: fmt(hass, price, 3), c: hass.config?.currency || "€" }))}` : ""}</div>
     `;
   }
 }
@@ -3763,7 +3813,8 @@ class CsnetEnergySignatureCard extends CsnetBaseCard {
       statistics(hass, [energy, unit.outdoor], today - this.days * 86400000, "day", ["change", "mean"], today),
       unit.power ? statistics(hass, [unit.power], today - 14 * 86400000, "hour", ["min"]) : Promise.resolve({}),
       loadForecast(hass, this.weather),
-      loadEnergyPrice(hass),
+      // whole days are priced here, tomorrow's included: the tariffs' share of the last 7 days
+      loadEnergyPrice(hass, startOfDay(today - 7 * 86400000 + 12 * 3600000)),
     ]);
     const outdoorByDay = new Map((daily[unit.outdoor] || []).filter((r) => Number.isFinite(r.mean)).map((r) => [startOfDay(r.start), r.mean]));
     const points = (daily[energy] || [])
@@ -4506,7 +4557,10 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const ids = this._ids();
     const energyPrice = configuredPrice(hass, this._config) === undefined ? await loadEnergyPrice(hass) : null;
     const priceStatId = ids.priceEntity || (energyPrice?.entity ? energyPrice.entity : null);
+    // one price per tariff: each day (or month) at its own mix, unless the user set a price for past days
+    const mix = this._config.legacy_price === undefined ? energyPrice?.mix : null;
     const statIds = [
+      ...(mix || []).map((m) => m.stat),
       ids.elecTotal,
       ids.elecHeating,
       ids.elecDhw,
@@ -4566,6 +4620,13 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       readSeries(ids.csnetHeatCooling, (o, p) => { o.cs_cool = pos(p.change); });
       readSeries(ids.outdoor, (o, p) => { if (Number.isFinite(p.mean)) o.temp = p.mean; });
       readSeries(priceStatId, (o, p) => { if (Number.isFinite(p.mean) && p.mean >= 0) o.price = p.mean; });
+      const used = {};
+      (mix || []).forEach((m, i) => {
+        for (const pt of (m.stat && res?.[m.stat]) || []) (used[kFn(pt.start)] ||= {})[i] = pos(pt.change);
+      });
+      for (const [dk, kwh] of Object.entries(used)) {
+        if (Object.values(kwh).some((v) => v > 0)) getSlot(dk).price = priceValue(hass, { mix: mix.map((m, i) => ({ ...m, kwh: kwh[i] || 0 })) });
+      }
       if (includeDefrost) {
         readSeries(ids.defrosts, (o, p) => { if (Number.isFinite(p.max) && p.max > 0 && Number.isFinite(p.mean) && p.mean >= 0.01) o.defrosts = Math.round(p.max); });
       }

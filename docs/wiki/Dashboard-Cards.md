@@ -118,9 +118,21 @@ Cost uses `price` / `price_entity` when configured, or falls back automatically 
 The cards take what the integration already knows:
 
 - **Your electricity meter.** When you chose the heat pump's electricity meter in the integration settings (Reconfigure → Electricity meter of the heat pump), the cards use it for the electricity per day and the energy signature. For the power, they use the **power sensor** chosen in the settings (Power sensor of the heat pump) or, without one, the one on the meter's device (for example `…_total_active_power` next to `…_total_active_energy`), instead of the estimated power.
-- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. With one grid source per tariff (peak and off-peak, for example), the cards use today's average: each tariff's price weighted by what it counted today. A card can set its own with `price` or `price_entity`.
+- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. With one grid source per tariff (peak and off-peak, for example), the cards use the average price of the period they show: each tariff's price weighted by what it counted today for the cost of today, this month for the cost of the month, each day for the Energy KPIs, and the last 7 days for the energy signature. A card can set its own with `price` or `price_entity`. See [Peak and off-peak tariffs](#peak-and-off-peak-tariffs).
 - **The electricity meter's own statistics** for today and this month, when you chose a meter in the integration settings, so the overview shows what the meter counted from midnight even before the metered COP has a full day.
 - **The weather forecast** of your first weather entity, for the energy signature. A card can choose another with `weather_entity`.
+
+### Peak and off-peak tariffs
+
+- **Leave `price` and `price_entity` empty** when your Energy dashboard has one grid source per tariff: a price set on the card replaces the average. `price_entity` suits a price that is the same all day. With an entity that follows the tariff of the moment, the Heat pump card multiplies the whole day and the whole month by the current price. The same happens when the Energy dashboard has a single grid source with such an entity.
+- **The average follows your whole home**, not the heat pump alone: a heat pump that runs mostly off-peak costs a little less than the card says.
+- **For an exact cost, give the Heat pump card your own cost entities**, with `cost_today_entity` and `cost_month_entity`. They are shown as they are, in their own unit. The integration does not create them: they come from your own helpers or sensors.
+
+```yaml
+type: custom:csnet-heat-pump-card
+cost_today_entity: sensor.heat_pump_cost_today
+cost_month_entity: sensor.heat_pump_cost_month
+```
 
 ## A ready-made view
 
@@ -167,6 +179,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heat pump | `power_entity` | A power sensor (W) to use instead of the integration's estimate, for example a real electricity meter on the heat pump's circuit |
 | Heat pump | `max_power` | Value of a full gauge, in W (default 4000) |
 | Heat pump, Energy signature | `price`, `price_entity` | Electricity price per kWh, instead of the Energy dashboard's |
+| Heat pump | `cost_today_entity`, `cost_month_entity` | Your own cost of today and of this month, shown instead of the calculated ones |
 | Temperatures, Activity, Connection | `hours` | Hours shown (default 24) |
 | Energy per day | `days` | Days shown (default 14) |
 | Heat pump, Performance, Energy per day | `heat_source` | Where the heat and the COPs come from: `csnet` (the heat sensors, as chosen in the settings; the default), `unit_counter` (the [unit's own heat counter](Sensors-Reference.md#heat-from-the-units-counter)) or, on Performance and Energy per day, `both`, to compare them. Energy per day then draws CSNet's heat as a lighter bar beside the counter's, each with its COP. The counter's heat has statistics from the day its sensors were created |
