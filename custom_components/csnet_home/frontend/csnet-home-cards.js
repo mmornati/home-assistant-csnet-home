@@ -141,6 +141,7 @@ const TEXTS = {
     price_used: "price {v} {c}/kWh",
     price: "Electricity price per kWh (optional)",
     price_entity: "Electricity price entity (optional)",
+    tariff_entity: "Entity with the current tariff, shown on the card (optional)",
     cost_today_entity: "Entity with today's cost (optional)",
     cost_month_entity: "Entity with this month's cost (optional)",
     hours: "Hours shown",
@@ -367,6 +368,7 @@ const TEXTS = {
     price_used: "prix {v} {c}/kWh",
     price: "Prix de l'électricité par kWh (facultatif)",
     price_entity: "Entité du prix de l'électricité (facultatif)",
+    tariff_entity: "Entité du tarif en cours, affiché sur la carte (facultatif)",
     cost_today_entity: "Entité du coût du jour (facultatif)",
     cost_month_entity: "Entité du coût du mois (facultatif)",
     hours: "Heures affichées",
@@ -593,6 +595,7 @@ const TEXTS = {
     price_used: "precio {v} {c}/kWh",
     price: "Precio de la electricidad por kWh (opcional)",
     price_entity: "Entidad del precio de la electricidad (opcional)",
+    tariff_entity: "Entidad de la tarifa actual, mostrada en la tarjeta (opcional)",
     cost_today_entity: "Entidad del coste de hoy (opcional)",
     cost_month_entity: "Entidad del coste del mes (opcional)",
     hours: "Horas mostradas",
@@ -819,6 +822,7 @@ const TEXTS = {
     price_used: "cena {v} {c}/kWh",
     price: "Cena energii elektr. za kWh (opcjonalnie)",
     price_entity: "Encja ceny energii elektr. (opcjonalnie)",
+    tariff_entity: "Encja bieżącej taryfy, pokazywana na karcie (opcjonalnie)",
     cost_today_entity: "Encja kosztu dzisiaj (opcjonalnie)",
     cost_month_entity: "Encja kosztu w tym miesiącu (opcjonalnie)",
     hours: "Wyświetlane godziny",
@@ -1045,6 +1049,7 @@ const TEXTS = {
     price_used: "Preis {v} {c}/kWh",
     price: "Strompreis pro kWh (optional)",
     price_entity: "Strompreis-Entität (optional)",
+    tariff_entity: "Entität des aktuellen Tarifs, auf der Karte angezeigt (optional)",
     cost_today_entity: "Entität der heutigen Kosten (optional)",
     cost_month_entity: "Entität der Kosten dieses Monats (optional)",
     hours: "Angezeigte Stunden",
@@ -1271,6 +1276,7 @@ const TEXTS = {
     price_used: "prezzo {v} {c}/kWh",
     price: "Prezzo dell'elettricità per kWh (facoltativo)",
     price_entity: "Entità del prezzo dell'elettricità (facoltativa)",
+    tariff_entity: "Entità della tariffa attuale, mostrata sulla scheda (facoltativa)",
     cost_today_entity: "Entità del costo di oggi (facoltativa)",
     cost_month_entity: "Entità del costo di questo mese (facoltativa)",
     hours: "Ore mostrate",
@@ -1497,6 +1503,7 @@ const TEXTS = {
     price_used: "prijs {v} {c}/kWh",
     price: "Elektriciteitsprijs per kWh (optioneel)",
     price_entity: "Entiteit elektriciteitsprijs (optioneel)",
+    tariff_entity: "Entiteit van het huidige tarief, getoond op de kaart (optioneel)",
     cost_today_entity: "Entiteit kosten vandaag (optioneel)",
     cost_month_entity: "Entiteit kosten deze maand (optioneel)",
     hours: "Getoonde uren",
@@ -1723,6 +1730,7 @@ const TEXTS = {
     price_used: "preço {v} {c}/kWh",
     price: "Preço da eletricidade por kWh (opcional)",
     price_entity: "Entidade do preço da eletricidade (opcional)",
+    tariff_entity: "Entidade da tarifa atual, mostrada no cartão (opcional)",
     cost_today_entity: "Entidade do custo de hoje (opcional)",
     cost_month_entity: "Entidade do custo deste mês (opcional)",
     hours: "Horas mostradas",
@@ -2677,6 +2685,7 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
       { name: "max_power", selector: { number: { min: 500, max: 30000, step: 100, mode: "box" } } },
       { name: "price", selector: { number: { min: 0, max: 5, step: 0.001, mode: "box" } } },
       { name: "price_entity", selector: { entity: {} } },
+      { name: "tariff_entity", selector: { entity: { domain: ["sensor", "select", "input_select"] } } },
       { name: "cost_today_entity", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
       { name: "cost_month_entity", selector: { entity: { domain: ["sensor", "input_number", "number"] } } },
       heatSourceField(false),
@@ -2713,6 +2722,15 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
     return loaded ? priceValue(hass, loaded) : (configuredPrice(hass, this._config) ?? null);
   }
 
+  /** The electricity tariff of the moment, as the user's entity (tariff_entity) says it. Nothing while it has no value: a meter's sensor drops out at times. */
+  tariff(hass) {
+    const id = this.unit.tariff;
+    const state = stateOf(hass, id);
+    if (!state || ["unavailable", "unknown", ""].includes(state.state)) return "";
+    const text = hass.formatEntityState ? hass.formatEntityState(state) : state.state;
+    return `<div class="tariff" data-entity="${escapeHtml(id)}">${escapeHtml(text)}</div>`;
+  }
+
   /**
    * A cost: the user's own entity as it stands (cost_today_entity, cost_month_entity),
    * else the kWh at their price. Null when there is neither. An entity without a
@@ -2733,6 +2751,8 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
       .gauge { display: block; margin: 0 auto; width: 100%; max-width: 230px; }
       .status { text-align: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; }
       .status .defrost { color: var(--csnet-cool); }
+      .tariff { width: fit-content; margin: 8px auto 0; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--csnet-line);
+        font-size: 11px; letter-spacing: .06em; color: var(--csnet-muted); }
       .source { font-size: 10px; color: var(--csnet-muted); text-align: center; margin-top: 10px; }
     `;
   }
@@ -2798,6 +2818,7 @@ class CsnetHeatPumpCard extends CsnetBaseCard {
         <text x="100" y="146" text-anchor="middle" font-size="14" fill="var(--secondary-text-color)">${kw ? "kW" : "W"}</text>
       </svg>
       <div class="status">${escapeHtml(status || (running ? t(hass, "running") : t(hass, "idle")))}${defrost ? ` · <span class="defrost">${t(hass, "defrost")}</span>` : ""}</div>
+      ${this.tariff(hass)}
       <div class="stats">
         <div class="stat" data-entity="${escapeHtml(unit.compressor_frequency || "")}"><div class="label">${t(hass, "compressor")}</div><div class="value">${fmt(hass, num(hass, unit.compressor_frequency), 0)}<span class="unit">Hz</span></div></div>
         <div class="stat" data-entity="${escapeHtml(unit.outdoor || "")}"><div class="label">${t(hass, "outdoor")}</div><div class="value" style="color:var(--csnet-cool)">${fmt(hass, num(hass, unit.outdoor))}<span class="unit">°C</span></div></div>

@@ -132,10 +132,13 @@ With one grid source per tariff in the Energy dashboard, each with its price, th
 
 What stays approximate: an hour in which the tariff changes is shared as your home used it (today is counted by 5 minutes), and an hour without any purchase from the grid (solar) takes the price of the last one before it. With one counter per tariff, past hours count at today's price of that tariff, unless Home Assistant keeps the history of its price entity. The year view of the Energy KPIs uses your home's average price of each month.
 
+To show the tariff of the moment on the Heat pump card, choose an entity that says it with `tariff_entity`, for example your electricity meter's tariff sensor or the `select` of a utility meter helper. It is only shown: the costs do not use it, since Home Assistant keeps the history of such an entity for a few days only.
+
 To show a cost worked out elsewhere, give the Heat pump card your own entities. They are shown as they are, in their own unit:
 
 ```yaml
 type: custom:csnet-heat-pump-card
+tariff_entity: sensor.linky_current_price
 cost_today_entity: sensor.heat_pump_cost_today
 cost_month_entity: sensor.heat_pump_cost_month
 ```
@@ -185,6 +188,7 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heat pump | `power_entity` | A power sensor (W) to use instead of the integration's estimate, for example a real electricity meter on the heat pump's circuit |
 | Heat pump | `max_power` | Value of a full gauge, in W (default 4000) |
 | Heat pump, Energy signature | `price`, `price_entity` | Electricity price per kWh, instead of the Energy dashboard's |
+| Heat pump | `tariff_entity` | An entity with the current electricity tariff, shown under the gauge |
 | Heat pump | `cost_today_entity`, `cost_month_entity` | Your own cost of today and of this month, shown instead of the calculated ones |
 | Temperatures, Activity, Connection | `hours` | Hours shown (default 24) |
 | Energy per day | `days` | Days shown (default 14) |

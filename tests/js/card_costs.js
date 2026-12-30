@@ -49,6 +49,7 @@ const hass = {
     "sensor.my_cost_today": state(1.23, "€"),
     "sensor.my_cost_month": state(45.6),
     "sensor.estimate": state(10, "kWh"),
+    "sensor.tariff": state("HEURE <PLEINE>"),
     "sensor.lost": state("unavailable"),
   },
   async callWS(msg) {
@@ -93,7 +94,7 @@ async function heatPump(config, unit = { meter_energy: "sensor.pac_energy" }) {
     const m = html.match(new RegExp(`data-entity="([^"]*)"><div class="label">${label}</div><div class="value"[^>]*>([^<]*)<span class="unit">([^<]*)<`));
     return m ? { entity: m[1], value: m[2], unit: m[3] } : null;
   };
-  return { today: stat("Cost today"), month: stat("Cost this month"), price: (html.match(/price ([\d.]+)/) || [])[1] || null };
+  return { today: stat("Cost today"), month: stat("Cost this month"), price: (html.match(/price ([\d.]+)/) || [])[1] || null, tariff: (html.match(/<div class="tariff"[^]*?<\/div>/) || [])[0] || null };
 }
 
 async function kpiPrices(config) {
@@ -121,6 +122,8 @@ async function kpiPrices(config) {
       own_costs: await heatPump({ cost_today_entity: "sensor.my_cost_today", cost_month_entity: "sensor.my_cost_month" }),
       own_month_only: await heatPump({ cost_month_entity: "sensor.my_cost_month" }),
       lost_cost: await heatPump({ cost_today_entity: "sensor.lost" }),
+      tariff: (await heatPump({ tariff_entity: "sensor.tariff" })).tariff,
+      lost_tariff: (await heatPump({ tariff_entity: "sensor.lost" })).tariff,
       kpi: await kpiPrices({}),
       kpi_price_entity: await kpiPrices({ price_entity: "sensor.price_now" }),
       kpi_legacy: await kpiPrices({ legacy_price: 0.25 }),

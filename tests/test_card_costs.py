@@ -75,6 +75,13 @@ def test_a_cost_entity_without_a_value_shows_a_dash(shown):
     assert shown["lost_cost"]["today"] == {"entity": "sensor.lost", "value": "–", "unit": "EUR"}
 
 
+def test_the_current_tariff_is_shown_when_it_has_a_value(shown):
+    """The user's tariff entity as it says it, and nothing without one or while it is unavailable."""
+    assert shown["tariff"] == '<div class="tariff" data-entity="sensor.tariff">HEURE &lt;PLEINE&gt;</div>'
+    assert shown["lost_tariff"] is None
+    assert shown["tariffs"]["tariff"] is None
+
+
 def test_energy_kpis_price_each_day_by_the_hour(shown):
     """A past day at what the heat pump paid, unless legacy_price is set for past days."""
     assert shown["kpi"]["before"] == pytest.approx(3.9 / 21)
