@@ -42,6 +42,8 @@ const DAILY = (hour) => ({
 });
 // The grid counters' statistics start here (0: they always were there)
 let gridSince = 0;
+// The heat sensor's statistics start here (0: they always were there)
+let heatSince = 0;
 const STEP = { "5minute": 300000, hour: 3600000 };
 const state = (value, unit) => ({ state: String(value), attributes: unit ? { unit_of_measurement: unit } : {} });
 const hass = {
@@ -72,6 +74,7 @@ const hass = {
         const hour = new Date(at).getHours();
         for (const id of msg.statistic_ids) {
           if (id.startsWith("sensor.grid_") && at < gridSince) continue;
+          if (id === "sensor.heat" && at < heatSince) continue;
           if (id in DAILY(0)) add(id, at, { change: (DAILY(hour)[id] * step) / 3600000 });
           if (id === "sensor.cop") add(id, at, { mean: 3 });
           // a price that follows the tariff, with its history
@@ -83,7 +86,13 @@ const hass = {
     for (const d = new Date(from); d.getTime() < to; d.setDate(d.getDate() + 1)) {
       const hours = d.getTime() === today ? 15 : 24;
       for (const id of msg.statistic_ids) {
-        if (id in DAILY(0)) add(id, d.getTime(), { change: [...Array(hours).keys()].reduce((sum, h) => sum + DAILY(h)[id], 0) });
+        if (id === "sensor.heat" && d.getTime() < heatSince) continue;
+        if (!(id in DAILY(0))) continue;
+        const change = [...Array(hours).keys()].reduce((sum, h) => sum + DAILY(h)[id], 0);
+        const start = msg.period === "month" ? new Date(d.getFullYear(), d.getMonth(), 1).getTime() : d.getTime();
+        const last = out[id]?.at(-1);
+        if (last?.start === start) last.change += change;
+        else add(id, start, { change });
       }
     }
     return out;
@@ -122,6 +131,20 @@ async function kpiSplit(unit, others, period = "week") {
   const { byDay } = await card.fetchData(hass);
   const day = byDay[period === "year" ? "2026-11" : "2026-11-18"];
   return Object.fromEntries(["elec_heat", "elec_dhw", "elec_stby", "elec_unknown", "heat_heat", "heat_dhw"].map((k) => [k, day[k]]));
+}
+
+/** The COP the KPI card shows for a period, when the heat is only recorded since `since`. */
+async function kpiCop(period, since) {
+  heatSince = since;
+  const card = new cards["csnet-energy-kpi-card"]();
+  card._config = { period };
+  card._roles = { unit: { meter_energy: "sensor.pac_energy", server_heat_today: "sensor.heat" }, circuits: [{ circuit: 1 }] };
+  card._hass = hass;
+  card._data = await card.fetchData(hass);
+  const { totals, items } = card._buildSeries(hass, card._range(hass));
+  heatSince = 0;
+  const { curE, curH, curCop, freeH, copDays, copPartial } = totals;
+  return { curE, curH, curCop, freeH, copDays, copPartial, cops: items.map((x) => x.cur.cop) };
 }
 
 async function kpiPrices(config) {
@@ -182,6 +205,9 @@ async function kpiAfter(first, then) {
       kpi_price_back: await kpiAfter({ "sensor.price_hp": state("unavailable") }, {}),
       kpi_price_corrected: await kpiAfter({}, { "sensor.price_hp": state(0.5) }),
       price_without_history: await loadedPrice({ price_entity: "sensor.price_hp" }),
+      cop_year: await kpiCop("year", new Date(2026, 10, 16).getTime()),
+      cop_week: await kpiCop("week", new Date(2026, 10, 18).getTime()),
+      cop_week_full: await kpiCop("week", 0),
       split_heating: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }),
       split_heating_year: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_hvac: "sensor.cop" }, { circuits: [{ circuit: 1 }] }, "year"),
       split_hot_water: await kpiSplit({ server_heat_today: "sensor.heat", daily_cop_dhw: "sensor.cop" }, { dhw: "water_heater.tank" }),

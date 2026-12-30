@@ -146,3 +146,24 @@ def test_energy_kpis_do_not_call_standby_what_they_do_not_know(shown):
     no_heat = {"elec_heat": 0, "elec_dhw": 0, "heat_heat": 0, "heat_dhw": 0}
     assert shown["split_no_heat_yet"] == {**no_heat, "elec_stby": 0, "elec_unknown": 21}
     assert shown["split_idle"] == {**no_heat, "elec_stby": 21, "elec_unknown": 0}
+
+
+def test_energy_kpis_count_the_cop_on_days_with_both_heat_and_electricity(shown):
+    """Heat recorded since 16 November only: the COP of the year leaves out the electricity of the months before."""
+    year = shown["cop_year"]
+    # four full days of 48 kWh for 21, and today's 30 for 16.5
+    assert year["curCop"] == pytest.approx(222 / 100.5)
+    assert year["freeH"] == pytest.approx(222 - 100.5)
+    assert (year["copDays"], year["copPartial"]) == (5, True)
+    # the electricity itself still counts in full, and the months without heat have no COP
+    assert year["curE"] > 6000
+    assert year["cops"] == [None] * 10 + [pytest.approx(222 / 100.5), None]
+
+
+def test_energy_kpis_cop_of_a_week_the_heat_sensor_started_in(shown):
+    """Same for the days before the sensor; a week known in full is as before, without the note."""
+    assert shown["cop_week"]["curCop"] == pytest.approx(126 / 58.5)
+    assert (shown["cop_week"]["copDays"], shown["cop_week"]["copPartial"]) == (3, True)
+    assert shown["cop_week"]["cops"][:2] == [None, None]
+    assert shown["cop_week_full"]["curCop"] == pytest.approx(222 / 100.5)
+    assert shown["cop_week_full"]["copPartial"] is False

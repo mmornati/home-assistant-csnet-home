@@ -113,6 +113,8 @@ Interactive energy overview with period navigation (**Week**, **14d**, **30d**, 
 
 Without per-use electricity sensors, the electricity of each day is shared from its heat and COP: what they don't explain is **Standby**. Days without a recorded heat or COP, such as those before the heat sensors existed, count as **Use not known**.
 
+The **COP** and the free kWh from the air only count the days with both heat and electricity recorded. When days are left out, the card says how many it counted: a year in which the heat sensors started in November shows the COP since November.
+
 Cost uses `price` / `price_entity` when configured, or falls back automatically to the electricity price from Home Assistant's Energy dashboard. Daily defrosts are counted automatically from the integration's `defrost` binary sensor, or read from `defrosts_entity` when a dedicated daily counter is configured.
 
 ## Less to configure

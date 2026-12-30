@@ -12,7 +12,7 @@
  * power meter.
  */
 
-const CARD_VERSION = "1.7.1";
+const CARD_VERSION = "1.7.2";
 
 // ---------------------------------------------------------------------------
 // Texts
@@ -215,6 +215,7 @@ const TEXTS = {
     kpi_cooling: "Cooling",
     kpi_standby: "Standby",
     kpi_use_unknown: "Use not known",
+    kpi_cop_days: "over the {n} days with known heat",
     kpi_cost: "Cost",
     kpi_combo: "Heat + Elec + COP",
     kpi_cmp_both: "Previous + last year",
@@ -443,6 +444,7 @@ const TEXTS = {
     kpi_cooling: "Rafraîchissement",
     kpi_standby: "Veille",
     kpi_use_unknown: "Usage inconnu",
+    kpi_cop_days: "sur les {n} jours où la chaleur est connue",
     kpi_cost: "Coût",
     kpi_combo: "Chaleur + Élec + COP",
     kpi_cmp_both: "Précédent + an dernier",
@@ -671,6 +673,7 @@ const TEXTS = {
     kpi_cooling: "Refrigeración",
     kpi_standby: "Standby",
     kpi_use_unknown: "Uso desconocido",
+    kpi_cop_days: "en los {n} días con calor conocido",
     kpi_cost: "Coste",
     kpi_combo: "Calor + Elec + COP",
     kpi_cmp_both: "Anterior + año pasado",
@@ -899,6 +902,7 @@ const TEXTS = {
     kpi_cooling: "Chłodzenie",
     kpi_standby: "Czuwanie",
     kpi_use_unknown: "Nieznane użycie",
+    kpi_cop_days: "z {n} dni ze znanym ciepłem",
     kpi_cost: "Koszt",
     kpi_combo: "Ciepło + Prąd + COP",
     kpi_cmp_both: "Poprzedni + zeszły rok",
@@ -1127,6 +1131,7 @@ const TEXTS = {
     kpi_cooling: "Kühlen",
     kpi_standby: "Standby",
     kpi_use_unknown: "Nutzung unbekannt",
+    kpi_cop_days: "über die {n} Tage mit bekannter Wärme",
     kpi_cost: "Kosten",
     kpi_combo: "Wärme + Strom + COP",
     kpi_cmp_both: "Vorperiode + Vorjahr",
@@ -1355,6 +1360,7 @@ const TEXTS = {
     kpi_cooling: "Raffrescamento",
     kpi_standby: "Standby",
     kpi_use_unknown: "Uso sconosciuto",
+    kpi_cop_days: "sui {n} giorni con calore noto",
     kpi_cost: "Costo",
     kpi_combo: "Calore + Elettr. + COP",
     kpi_cmp_both: "Precedente + anno scorso",
@@ -1583,6 +1589,7 @@ const TEXTS = {
     kpi_cooling: "Koeling",
     kpi_standby: "Stand-by",
     kpi_use_unknown: "Gebruik onbekend",
+    kpi_cop_days: "over de {n} dagen met bekende warmte",
     kpi_cost: "Kosten",
     kpi_combo: "Warmte + Elektra + COP",
     kpi_cmp_both: "Vorige + vorig jaar",
@@ -1811,6 +1818,7 @@ const TEXTS = {
     kpi_cooling: "Arrefecimento",
     kpi_standby: "Standby",
     kpi_use_unknown: "Utilização desconhecida",
+    kpi_cop_days: "nos {n} dias com calor conhecido",
     kpi_cost: "Custo",
     kpi_combo: "Calor + Eletr. + COP",
     kpi_cmp_both: "Anterior + ano passado",
@@ -4756,6 +4764,22 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       }
     };
 
+    // a COP needs both the heat and the electricity: what was recorded on days with only one of them stays out of it
+    const markAlone = (res, kFn = keyOf) => {
+      const days = {};
+      for (const [id, key] of [[ids.elecTotal, "elec"], [ids.heatTotal, "heat"]]) {
+        for (const pt of (id && res?.[id]) || []) if (Number.isFinite(pt.change)) (days[pt.start] ||= {})[key] = pos(pt.change);
+      }
+      const found = {};
+      for (const [start, { elec, heat }] of Object.entries(days)) {
+        const o = (found[kFn(Number(start))] ||= { elec_alone: 0, heat_alone: 0, cop_days: 0 });
+        if (elec !== undefined && heat !== undefined) o.cop_days += 1;
+        else if (elec !== undefined) o.elec_alone += elec;
+        else o.heat_alone += heat;
+      }
+      for (const [dk, o] of Object.entries(found)) Object.assign(ensure(dk), o);
+    };
+
     const eodCopMap = (res, id) => {
       const out = {};
       if (!id) return out;
@@ -4810,14 +4834,16 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       const nonDefIds = statIds.filter((id) => id !== ids.defrosts);
       const binStart = Math.max(range.curStart.getTime(), Date.now() - 31 * 86400000);
       const binEnd = Math.min(Date.now(), yEndMs);
-      const [resMonths, resDefDays, defrostPeriods] = await Promise.all([
+      const [resMonths, resDays, resDefDays, defrostPeriods] = await Promise.all([
         statistics(hass, nonDefIds, yStartMs, "month", ["change", "mean", "max"], yEndMs),
+        statistics(hass, [ids.elecTotal, ids.heatTotal], yStartMs, "day", ["change"], yEndMs),
         ids.defrosts ? statistics(hass, [ids.defrosts], yStartMs, "day", ["max", "mean"], yEndMs) : Promise.resolve({}),
         !ids.defrosts && ids.defrostBinary && binStart < binEnd
           ? onPeriods(hass, [ids.defrostBinary], binStart, binEnd).catch(() => ({}))
           : Promise.resolve({}),
       ]);
       ingest(resMonths, false);
+      markAlone(resDays);
       if (isCounter) {
         for (const o of Object.values(byDay)) {
           if (o.heat_all > 0 && o.heat_heat + o.heat_dhw + o.heat_cool <= 0.01) {
@@ -4888,6 +4914,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     ]);
     ingest(resYoy);
     ingest(resCur);
+    markAlone(resYoy);
+    markAlone(resCur);
     const copHvacAll = { ...eodCopMap(resCopYoy, ids.dailyCopHvac), ...eodCopMap(resCopCur, ids.dailyCopHvac) };
     const copDhwAll = { ...eodCopMap(resCopYoy, ids.dailyCopDhw), ...eodCopMap(resCopCur, ids.dailyCopDhw) };
     for (const [dk, o] of Object.entries(byDay)) {
@@ -4960,6 +4988,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     upd("elec_cool", ids.elecCooling);
     upd("elec_stby", ids.elecStandby);
     upd("heat_all", ids.heatTotal, true);
+    if (ids.heatTotal && Number.isFinite(num(hass, ids.heatTotal))) Object.assign(base, { elec_alone: 0, heat_alone: 0, cop_days: 1 });
     upd("heat_heat", ids.heatHeating);
     upd("heat_dhw", ids.heatDhw);
     upd("heat_cool", ids.heatCooling);
@@ -5026,18 +5055,20 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
   _extractZone(d, zone, isToday, livePrice) {
     const legacy = this._config.legacy_price !== undefined ? Number(this._config.legacy_price) : livePrice;
     const fallbackP = isToday ? livePrice : (Number.isFinite(legacy) ? legacy : livePrice);
-    if (!d) return { elec: 0, heat: 0, cop: null, cost: null, price: fallbackP, temp: null, defrosts: 0, hasData: false };
+    if (!d) return { elec: 0, heat: 0, copElec: 0, copHeat: 0, cop: null, cost: null, price: fallbackP, temp: null, defrosts: 0, hasData: false };
     let elec = 0;
     let heat = 0;
     if (zone === "all") { elec = d.elec_all; heat = d.heat_all; }
     else if (zone === "heating") { heat = d.heat_heat; elec = d.elec_heat; }
     else if (zone === "dhw") { heat = d.heat_dhw; elec = d.elec_dhw; }
     else if (zone === "cooling") { heat = d.heat_cool; elec = d.elec_cool; }
-    const rawCop = elec >= 0.2 && heat > 0 ? heat / elec : null;
+    const copElec = zone === "all" ? Math.max(0, elec - (d.elec_alone || 0)) : elec;
+    const copHeat = zone === "all" ? Math.max(0, heat - (d.heat_alone || 0)) : heat;
+    const rawCop = copElec >= 0.2 && copHeat > 0 ? copHeat / copElec : null;
     const cop = rawCop !== null && rawCop <= 15 ? rawCop : null;
     const price = d.price !== null ? d.price : fallbackP;
     const cost = price !== null ? elec * price : null;
-    return { elec, heat, cop, cost, price, temp: d.temp, defrosts: d.defrosts, hasData: d.hasData || elec > 0 || heat > 0 };
+    return { elec, heat, copElec, copHeat, cop, cost, price, temp: d.temp, defrosts: d.defrosts, hasData: d.hasData || elec > 0 || heat > 0 };
   }
 
   _buildSeries(hass, range) {
@@ -5061,6 +5092,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     let sumHeatH = 0, sumDhwH = 0, sumCoolH = 0;
     let tempSum = 0, tempCnt = 0, prevTempSum = 0, prevTempCnt = 0, yoyTempSum = 0, yoyTempCnt = 0, defSum = 0;
     let hasYoyData = false;
+    const both = { cur: { e: 0, h: 0 }, prev: { e: 0, h: 0 }, yoy: { e: 0, h: 0 } };
+    let copDays = 0;
 
     for (let i = 0; i < totalSlots; i++) {
       let cd, pd, yd, ck, pk, yk, isFuture, isToday, rawC, rawP, rawY, dowShort, dowFull, dateNum, dateStr, prevDateStr, yoyDateStr, monthShort;
@@ -5110,6 +5143,8 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
       if (cur.cost !== null || prev.cost !== null || yoy.cost !== null) hasCost = true;
 
       if (!isFuture) {
+        for (const [key, o] of Object.entries({ cur, prev, yoy })) { both[key].e += o.copElec; both[key].h += o.copHeat; }
+        copDays += rawC?.cop_days || 0;
         sumCurE += cur.elec;
         sumCurH += cur.heat;
         if (cur.cost !== null) sumCurCost += cur.cost;
@@ -5127,16 +5162,17 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
 
       items.push({ idx: i, ck, isFuture, isToday, dowShort, dowFull, monthShort, dateNum, dateStr, prevDateStr, yoyDateStr, cur, prev, yoy });
     }
-    const curCop = sumCurE >= 0.2 && sumCurH > 0 ? sumCurH / sumCurE : null;
-    const prevCop = sumPrevE >= 0.2 && sumPrevH > 0 ? sumPrevH / sumPrevE : null;
-    const yoyCop = sumYoyE >= 0.2 && sumYoyH > 0 ? sumYoyH / sumYoyE : null;
+    const copOf = ({ e, h }) => (e >= 0.2 && h > 0 ? h / e : null);
+    const curCop = copOf(both.cur);
+    const prevCop = copOf(both.prev);
+    const yoyCop = copOf(both.yoy);
     const avgPrice = hasCost && sumCurE > 0.01 ? sumCurCost / sumCurE : livePrice;
     return {
       items,
       hasYoyData,
       hasCost: hasCost || livePrice !== null,
       totals: {
-        curE: sumCurE, curH: sumCurH, curCop, curCost: hasCost ? sumCurCost : null, avgPrice,
+        curE: sumCurE, curH: sumCurH, curCop, freeH: Math.max(0, both.cur.h - both.cur.e), copDays, copPartial: sumCurE - both.cur.e > 0.01 * sumCurE, curCost: hasCost ? sumCurCost : null, avgPrice,
         prevE: sumPrevE, prevH: sumPrevH, prevCop, prevCost: hasCost ? sumPrevCost : null,
         yoyE: sumYoyE, yoyH: sumYoyH, yoyCop, yoyCost: hasCost ? sumYoyCost : null,
         heatE: sumHeatE, dhwE: sumDhwE, coolE: sumCoolE, stbyE: sumStbyE, unknownE: sumUnknownE,
@@ -5447,7 +5483,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
     const isYear = this.activePeriod === "year";
     const showPrev = !isYear && (this._compare === "prev" || this._compare === "both");
     const showYoy = isYear ? this._compare !== "none" : (this._compare === "yoy" || this._compare === "both");
-    const freeKwh = Math.max(0, totals.curH - totals.curE);
+    const freeKwh = totals.freeH;
     const yoyYear = range.yoyStart.getFullYear();
 
     const kpiDelta = (curV, prevV, yoyV, invertGood) =>
@@ -5575,6 +5611,7 @@ class CsnetEnergyKpiCard extends CsnetBaseCard {
         <div class="kpi">
           <div class="kpi-lbl">🌿 ${escapeHtml(t(hass, "kpi_cop_avg"))}</div>
           <div class="kpi-val ${this._copClass(totals.curCop)}">${totals.curCop !== null ? fmt(hass, totals.curCop, 2) : "—"}</div>
+          ${totals.copPartial && totals.curCop !== null ? `<div class="kpi-sub">${escapeHtml(t(hass, "kpi_cop_days", { n: totals.copDays }))}</div>` : ""}
           <div class="kpi-sub">${kpiDelta(totals.curCop, totals.prevCop, totals.yoyCop, false)}</div>
         </div>
         <div class="kpi" ${ids.outdoor ? `data-entity="${escapeHtml(ids.outdoor)}"` : ""}>
