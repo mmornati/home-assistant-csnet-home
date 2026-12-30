@@ -118,9 +118,70 @@ Cost uses `price` / `price_entity` when configured, or falls back automatically 
 The cards take what the integration already knows:
 
 - **Your electricity meter.** When you chose the heat pump's electricity meter in the integration settings (Reconfigure → Electricity meter of the heat pump), the cards use it for the electricity per day and the energy signature. For the power, they use the **power sensor** chosen in the settings (Power sensor of the heat pump) or, without one, the one on the meter's device (for example `…_total_active_power` next to `…_total_active_energy`), instead of the estimated power.
-- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. With one grid source per tariff (peak and off-peak, for example), the cards use today's average: each tariff's price weighted by what it counted today. A card can set its own with `price` or `price_entity`.
+- **The electricity price** set in the Energy dashboard (grid consumption → price), to show the cost of today and of this month. One grid source per tariff (peak and off-peak, for example) is supported. A card can set its own with `price` or `price_entity`. See [Peak and off-peak tariffs](#peak-and-off-peak-tariffs).
 - **The electricity meter's own statistics** for today and this month, when you chose a meter in the integration settings, so the overview shows what the meter counted from midnight even before the metered COP has a full day.
 - **The weather forecast** of your first weather entity, for the energy signature. A card can choose another with `weather_entity`.
+
+### Peak and off-peak tariffs
+
+With one grid source per tariff in the Energy dashboard, each with its price, there is nothing to set on the cards. **Leave `price` empty**: it applies to every hour.
+
+- **With an electricity meter of the heat pump**, the cards count what the heat pump paid hour by hour: its kWh of the hour, at the tariff whose counter rose in that hour. The price shown on the Heat pump card is then the heat pump's own average of the day.
+- **A price entity that follows the tariff** works too, in the Energy dashboard or as `price_entity`, when Home Assistant keeps its long-term statistics (a sensor with `state_class: measurement`). Without them, every hour counts at the price of the moment.
+- **Without a meter on the heat pump**, the cards use your home's average price of the period: each tariff weighted by what the whole home used.
+
+What stays approximate: an hour in which the tariff changes is shared as your home used it (today is counted by 5 minutes), and an hour without any purchase from the grid (solar) takes the price of the last one before it. Hours your counters have no statistics for (before you added them, for example) count at the average price of the other hours of the period. With one counter per tariff, past hours count at today's price of that tariff, unless Home Assistant keeps the history of its price entity. The year view of the Energy KPIs uses your home's average price of each month.
+
+To show the tariff of the moment on the Heat pump card, choose an entity that says it with `tariff_entity`, for example your electricity meter's tariff sensor or the `select` of a utility meter helper. It is only shown: the costs do not use it, since Home Assistant keeps the history of such an entity for a few days only.
+
+#### No tariff from your meter: fixed hours
+
+When nothing in Home Assistant says which tariff applies (no Linky or other connected meter), and your off-peak hours are the same every day, two template sensors are enough: one with the tariff, to show it, and one with its price, to count the cost. Add them to `configuration.yaml`, with your own hours and prices, then restart Home Assistant:
+
+```yaml
+template:
+  - sensor:
+      # Off-peak from 01:38 to 07:08 and from 13:08 to 15:38
+      - name: "Electricity tariff"
+        unique_id: electricity_tariff
+        state: >
+          {% set t = now().strftime('%H:%M') %}
+          {{ 'Off-peak' if '01:38' <= t < '07:08' or '13:08' <= t < '15:38' else 'Peak' }}
+
+      # Its price: state_class makes Home Assistant keep its history
+      - name: "Electricity price"
+        unique_id: electricity_price
+        unit_of_measurement: "EUR/kWh"
+        state_class: measurement
+        state: "{{ 0.1572 if is_state('sensor.electricity_tariff', 'Off-peak') else 0.2250 }}"
+```
+
+- **Hours that go past midnight** need `or`: for 22:30 to 06:30, write `t >= '22:30' or t < '06:30'`.
+- The sensors follow the clock and change within the minute.
+- You can also create them without YAML, in **Settings → Devices & services → Helpers → Create helper → Template → Sensor**: copy the text of `state`, and for the price also set the unit and the state class.
+
+Then give them to the card:
+
+```yaml
+type: custom:csnet-heat-pump-card
+tariff_entity: sensor.electricity_tariff
+price_entity: sensor.electricity_price
+```
+
+`price_entity` can also be set on the Energy KPIs and Energy signature cards. Or choose the price sensor once in the Energy dashboard (your grid consumption → *Use an entity with current price*): the cards then find it by themselves, without `price_entity`.
+
+The history of the price starts when you create the sensor. Hours before that count at the price of the moment, so the cost of the first month is only right from the following month. The hour by hour cost also needs an [electricity meter on the heat pump](Sensors-Reference.md#electricity-power): without one, the estimated electricity is multiplied by the price of the moment.
+
+#### Your own cost entities
+
+To show a cost worked out elsewhere, give the Heat pump card your own entities. They are shown as they are, in their own unit:
+
+```yaml
+type: custom:csnet-heat-pump-card
+tariff_entity: sensor.linky_current_price
+cost_today_entity: sensor.heat_pump_cost_today
+cost_month_entity: sensor.heat_pump_cost_month
+```
 
 ## A ready-made view
 
@@ -167,6 +228,8 @@ Every card accepts `title` (an empty title hides it) and `language` (`auto`, `en
 | Heat pump | `power_entity` | A power sensor (W) to use instead of the integration's estimate, for example a real electricity meter on the heat pump's circuit |
 | Heat pump | `max_power` | Value of a full gauge, in W (default 4000) |
 | Heat pump, Energy signature | `price`, `price_entity` | Electricity price per kWh, instead of the Energy dashboard's |
+| Heat pump | `tariff_entity` | An entity with the current electricity tariff, shown under the gauge |
+| Heat pump | `cost_today_entity`, `cost_month_entity` | Your own cost of today and of this month, shown instead of the calculated ones |
 | Temperatures, Activity, Connection | `hours` | Hours shown (default 24) |
 | Energy per day | `days` | Days shown (default 14) |
 | Heat pump, Performance, Energy per day | `heat_source` | Where the heat and the COPs come from: `csnet` (the heat sensors, as chosen in the settings; the default), `unit_counter` (the [unit's own heat counter](Sensors-Reference.md#heat-from-the-units-counter)) or, on Performance and Energy per day, `both`, to compare them. Energy per day then draws CSNet's heat as a lighter bar beside the counter's, each with its COP. The counter's heat has statistics from the day its sensors were created |
