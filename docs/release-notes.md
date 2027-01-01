@@ -7,6 +7,27 @@ description: What changed in each version of the CSNet Home (unofficial, for Hit
 
 Every version of the integration, newest first. Install or update from HACS; each version is also on the [GitHub releases page](https://github.com/mmornati/home-assistant-csnet-home/releases).
 
+## 2.31.0
+
+*1 January 2027* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.31.0)
+
+With several heat pumps on one account, each unit now has its own sensors, energy, COP and monitoring. With a single unit almost nothing changes: see below for the sensors that go away. Nothing new is sent to any unit.
+
+#### Before you update
+
+- **The "Secondary" compressor sensors go away on units without a second cycle that sent 0 for it:** seen on a Yutaki M and on a Yutaki S 8 kW single phase. Their values meant nothing. The Yutaki S80, which has this cycle, keeps them. Remove them from your dashboards if you show them. ([#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+- **With several units on one account, the heat recorded by CSNet drops on the main unit,** the one with the lowest id in CSNet Manager: it no longer includes the other units. If you set an electricity meter, it stays the heat of all units, because the meter may count them all. With the "Automatic" heat source, this month's and last month's COP stay too high until the days already recorded are past. ([#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+- **With several units, a "heat today" sensor that the main unit only had because of another one goes away,** such as space cooling on a heating-only unit. ([#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+
+#### New
+
+- **Each unit of an account has its own sensors.** The main unit keeps its entities and their history. Each other unit gets its own devices, with its name in CSNet Manager: readings, compressor, energy and COP, what it runs now, and monitoring, for what it has. The heating curve sensors, the fixed water temperature and the dashboard cards still show one unit. Units in cascade stay one. Tried on a real account with a Yutaki S80 and a Yutaki M; hot water on a second unit is not tried yet. Thanks [payorito](https://github.com/payorito) for the report, the recording and the tests. ([#343](https://github.com/mmornati/home-assistant-csnet-home/issues/343), [#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+- **The power supply of the other units,** single or three phase, under **Configure → Power supply of the other units**. Their estimated electricity and COP depend on it. ([#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+
+#### Fixed
+
+- **No more false high pressure on a unit that always sends 4.0 bar,** such as a Yutaki M without a pressure sensor. ([#351](https://github.com/mmornati/home-assistant-csnet-home/pull/351))
+
 ## 2.30.2
 
 *30 December 2026* · [GitHub release](https://github.com/mmornati/home-assistant-csnet-home/releases/tag/2.30.2)
