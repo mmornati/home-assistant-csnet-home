@@ -568,7 +568,8 @@
                     "heating_curves": "Krzywe grzewcze",
                     "monitoring": "Nadzór pompy ciepła",
                     "recalculate_cop": "Przelicz wcześniejsze COP",
-                    "restore_cop": "Przywróć COP sprzed przeliczenia"
+                    "restore_cop": "Przywróć COP sprzed przeliczenia",
+                    "unit_power_supply": "Zasilanie pozostałych jednostek"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "Poniżej tej wartości przez 5 minut przy pracującej sprężarce woda słabo krąży (domyślnie 0,3 m³/h)",
                     "health_starts_per_hour": "Więcej uruchomień niż ta liczba w ciągu godziny to krótkie cykle (domyślnie 6)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Zasilanie pozostałych jednostek",
+                "description": "Jak zasilana jest jednostka zewnętrzna każdej innej pompy ciepła na Twoim koncie, do szacowania jej zużycia prądu i COP. Jednostkę główną ({main}) ustawia się w ustawieniach integracji (Skonfiguruj ponownie). Tryb automatyczny przyjmuje jednostki 8 i 10 KM jako trójfazowe, a pozostałe jako jednofazowe. Nic nie jest wysyłane do jednostek."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Zapisane przez CSNet",
                 "calculated": "Wyliczone przez integrację",
                 "auto": "Automatycznie: CSNet, wyliczone tam, gdzie CSNet pominął godziny"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatycznie",
+                "single_phase": "Jednofazowe",
+                "three_phase": "Trójfazowe"
             }
         }
     },

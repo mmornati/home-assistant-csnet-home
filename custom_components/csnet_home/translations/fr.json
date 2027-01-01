@@ -568,7 +568,8 @@
                     "heating_curves": "Lois d'eau",
                     "monitoring": "Surveillance de la pompe à chaleur",
                     "recalculate_cop": "Recalculer les COP passés",
-                    "restore_cop": "Remettre les COP d'avant le recalcul"
+                    "restore_cop": "Remettre les COP d'avant le recalcul",
+                    "unit_power_supply": "Alimentation des autres unités"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "En dessous pendant 5 minutes quand le compresseur tourne, l'eau circule mal (0,3 m³/h par défaut)",
                     "health_starts_per_hour": "Au-delà de ce nombre de démarrages en une heure, ce sont des cycles courts (6 par défaut)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Alimentation des autres unités",
+                "description": "Comment l'unité extérieure de chaque autre pompe à chaleur de votre compte est alimentée, pour estimer son électricité et son COP. L'unité principale ({main}) se règle dans les paramètres de l'intégration (Reconfigurer). Automatique considère les unités de 8 et 10 CV comme triphasées, les autres comme monophasées. Rien n'est envoyé aux unités."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Enregistrée par CSNet",
                 "calculated": "Calculée par l'intégration",
                 "auto": "Automatique : CSNet, calculée là où CSNet a manqué des heures"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatique",
+                "single_phase": "Monophasé",
+                "three_phase": "Triphasé"
             }
         }
     },

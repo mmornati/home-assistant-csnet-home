@@ -568,7 +568,8 @@
                     "heating_curves": "Stooklijnen",
                     "monitoring": "Bewaking van de warmtepomp",
                     "recalculate_cop": "Eerdere COP's herberekenen",
-                    "restore_cop": "De COP's terugzetten zoals ze vóór de herberekening waren"
+                    "restore_cop": "De COP's terugzetten zoals ze vóór de herberekening waren",
+                    "unit_power_supply": "Voeding van de andere units"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "5 minuten daaronder terwijl de compressor draait: het water circuleert slecht (standaard 0,3 m³/h)",
                     "health_starts_per_hour": "Meer starts dan dit aantal binnen een uur zijn korte cycli (standaard 6)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Voeding van de andere units",
+                "description": "Hoe de buitenunit van elke andere warmtepomp van uw account wordt gevoed, om de elektriciteit en de COP ervan te schatten. De hoofdunit ({main}) stelt u in bij de instellingen van de integratie (Opnieuw configureren). Automatisch neemt units van 8 en 10 pk als driefasig en de andere als eenfasig. Er wordt niets naar de units gestuurd."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Geregistreerd door CSNet",
                 "calculated": "Berekend door de integratie",
                 "auto": "Automatisch: CSNet, berekend waar CSNet uren mist"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatisch",
+                "single_phase": "Eenfasig",
+                "three_phase": "Driefasig"
             }
         }
     },

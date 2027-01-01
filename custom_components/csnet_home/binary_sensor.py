@@ -25,6 +25,7 @@ from .coordinator import CSNetHomeConfigEntry, CSNetHomeCoordinator
 from .health import HEALTH_CHECKS
 from .helpers import status_flags
 from .sensor import SYSTEM_STATUS_FLAG_BITS, _get_heating_status_from_installation_data, unit_device_info
+from .units import main_unit, unit_suffix, unit_views
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,6 +164,14 @@ def _read(heating_status, description: CSNetHomeBinarySensorDescription) -> bool
 async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry, async_add_entities) -> None:
     """Set up the binary sensors of the unit."""
     coordinator = entry.runtime_data.coordinator
+    # there from the start: it matters most when no reading comes
+    async_add_entities([CSNetHomeCloudConnectionSensor(coordinator)])
+    for unit in unit_views(coordinator):
+        _add_unit_sensors(entry, unit, async_add_entities)
+
+
+def _add_unit_sensors(entry: CSNetHomeConfigEntry, coordinator, async_add_entities) -> None:
+    """Add the binary sensors of one unit: now, and after the polls that report more."""
     created: set[str] = set()
 
     @callback
@@ -199,8 +208,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry, as
         if entities:
             async_add_entities(entities)
 
-    # there from the start: it matters most when no reading comes
-    async_add_entities([CSNetHomeCloudConnectionSensor(coordinator)])
     _add_reported()
     entry.async_on_unload(coordinator.async_add_listener(_add_reported))
 
@@ -215,7 +222,7 @@ class CSNetHomeBinarySensor(CoordinatorEntity, BinarySensorEntity):
         """Initialize the binary sensor."""
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{DOMAIN}-binary-{description.key}"
+        self._attr_unique_id = f"{DOMAIN}-binary-{description.key}{unit_suffix(coordinator)}"
 
     def _heating_status(self):
         """Return the unit status of the last poll."""
@@ -244,7 +251,7 @@ class CSNetHomeHealthSensor(CoordinatorEntity, BinarySensorEntity):
         super().__init__(coordinator)
         self._check = check
         self.entity_description = BinarySensorEntityDescription(key=f"health_{check}", translation_key=f"health_{check}")
-        self._attr_unique_id = f"{DOMAIN}-health-{check}"
+        self._attr_unique_id = f"{DOMAIN}-health-{check}{unit_suffix(coordinator)}"
 
     @property
     def is_on(self) -> bool:
@@ -294,4 +301,4 @@ class CSNetHomeCloudConnectionSensor(CoordinatorEntity, BinarySensorEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return the device of the unit, the one its sensors are on."""
-        return unit_device_info(self.coordinator)
+        return unit_device_info(main_unit(self.coordinator))

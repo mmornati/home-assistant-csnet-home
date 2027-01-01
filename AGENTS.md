@@ -22,6 +22,7 @@ custom_components/csnet_home/
 ├── cloud_connection.py  how the polls went, for the connection sensor
 ├── config_flow.py       setup, reauthentication, and the options menu
 ├── const.py             constants: zone types, modes, limits, option keys
+├── units.py             accounts with several units: the main one, and a view of the coordinator per unit
 ├── helpers.py           finding an indoor unit and its sections in the answers
 ├── climate.py           circuits (C1/C2, room or water control)
 ├── water_heater.py      hot water tank and swimming pool
@@ -92,9 +93,9 @@ Stop the test instance when nothing is being checked: it polls the same CSNet ac
 ## CSNet facts that are easy to get wrong
 
 - `/data/elements` gives the zones: element type 1/2 are circuits 1/2 controlled on the room temperature, 5/6 the same circuits controlled on the water temperature, 3 the hot water tank. Types 1 and 2 are water circuits with a room thermostat, not "air zones".
-- `/data/installationdevices` gives each indoor unit's `heatingStatus` (over a hundred fields). Most unit sensors read the first indoor unit; `find_indoor_unit` falls back to it when a zone's unit is not found.
+- `/data/installationdevices` gives each indoor unit's `heatingStatus` (over a hundred fields). Unit sensors read the first indoor unit of what their coordinator gives them: with several units on one account, a `UnitView` (`units.py`) that holds one unit only. `find_indoor_unit` falls back to the first one when a zone's unit is not found.
 - Scales: `waterFlow` is tenths of m³/h, `waterPressure` fiftieths of a bar. A temperature of -127 or -67 means the probe is not fitted.
-- A unit without a sensor reports a placeholder, not an absence: a Yutaki S without a pressure sensor sends 4.48 bar, a unit without a pulse meter sends 0 kWh of electricity.
+- A unit without a sensor reports a placeholder, not an absence: a Yutaki S without a pressure sensor sends 4.48 bar and a Yutaki M 4.0 bar, a unit without a pulse meter sends 0 kWh of electricity. A unit without a second cycle sends 127 for its pressures, or 0 for the discharge one (Yutaki M).
 - `systemStatus2Flags` is not reliable on every model: a Yutaki S2 keeps the compressor and pump flags set while it idles. Take the compressor at its frequency (`ouHz`).
 - An expired session answers 200 with the login page. A refused login raises `ConfigEntryAuthFailed` after several rejections in a row, so the account does not get locked.
 - CSNet never fills in the end date of an alarm: whether one still goes on is read from what the zones and the gateway report now.

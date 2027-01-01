@@ -33,6 +33,7 @@ from .const import (
     CONF_LANGUAGE,
     CONF_MAX_TEMP_OVERRIDE,
     CONF_POWER_SUPPLY,
+    CONF_UNIT_POWER_SUPPLY,
     CONF_USER_AGENT,
     DEFAULT_ALWAYS_OFFER_DHW_BOOST,
     DEFAULT_CARD_LANGUAGE,
@@ -385,9 +386,39 @@ class CsnetHomeOptionsFlow(_OptionsFlowBase):
         from .cop_history import async_backup_hours  # pylint: disable=import-outside-toplevel
 
         options = ["heating_curves", "monitoring", "recalculate_cop"]
+        if self._other_units():
+            options.insert(2, "unit_power_supply")
         if await async_backup_hours(self.hass, self.config_entry):
             options.append("restore_cop")
         return self.async_show_menu(step_id="init", menu_options=options)
+
+    def _other_units(self) -> list:
+        """Return the units of the account other than the main one, empty while the integration is not loaded."""
+        from .units import is_other_unit, unit_views  # pylint: disable=import-outside-toplevel
+
+        coordinator = getattr(getattr(self.config_entry, "runtime_data", None), "coordinator", None)
+        return [] if coordinator is None else [unit for unit in unit_views(coordinator) if is_other_unit(unit)]
+
+    async def async_step_unit_power_supply(self, user_input=None):
+        """Ask how the outdoor units other than the main one are powered: each can differ."""
+        units = self._other_units()
+        if not units:
+            return self.async_abort(reason="not_loaded")
+        current = dict(self.config_entry.options)
+        stored = current.get(CONF_UNIT_POWER_SUPPLY)
+        supplies = dict(stored) if isinstance(stored, dict) else {}
+        if user_input is not None:
+            # the fields are named like the units: nothing else tells them apart in the form
+            supplies.update({unit.indoor_id: user_input[unit.name] for unit in units if unit.name in user_input})
+            return self.async_create_entry(data={**current, CONF_UNIT_POWER_SUPPLY: supplies})
+        selector = SelectSelector(SelectSelectorConfig(options=POWER_SUPPLY_OPTIONS, translation_key="power_supply", mode=SelectSelectorMode.DROPDOWN))
+        fields = {vol.Required(unit.name, default=supplies.get(unit.indoor_id, DEFAULT_POWER_SUPPLY)): selector for unit in units}
+        return self.async_show_form(step_id="unit_power_supply", data_schema=vol.Schema(fields), description_placeholders={"main": self._main_unit_name()})
+
+    def _main_unit_name(self) -> str:
+        from .units import main_unit  # pylint: disable=import-outside-toplevel
+
+        return getattr(main_unit(self.config_entry.runtime_data.coordinator), "name", "")
 
     async def async_step_monitoring(self, user_input=None):
         """Ask for the thresholds of the heat pump monitoring; an emptied field goes back to its default."""
@@ -497,11 +528,16 @@ class CsnetHomeOptionsFlow(_OptionsFlowBase):
         from .const import OTC_HEATING_TYPE_NAMES  # pylint: disable=import-outside-toplevel
         from .heating_curve import FIELDS_BY_TYPE, VERTEX_OFFSET, curve_circuits, option_key  # pylint: disable=import-outside-toplevel
         from .sensor import _get_heating_status_from_installation_data  # pylint: disable=import-outside-toplevel
+        from .units import is_other_unit, main_unit, unit_views  # pylint: disable=import-outside-toplevel
 
         runtime_data = getattr(self.config_entry, "runtime_data", None)
         coordinator = getattr(runtime_data, "coordinator", None)
         if coordinator is None:
             return self.async_abort(reason="not_loaded")
+        if (units := unit_views(coordinator)) and all(is_other_unit(unit) for unit in units):
+            # these options are the main unit's, and CSNet left it out at setup
+            return self.async_abort(reason="not_loaded")
+        coordinator = main_unit(coordinator)
         status = _get_heating_status_from_installation_data(coordinator.get_installation_devices_data())
         zone_ids = {sensor.get("zone_id") for sensor in coordinator.get_sensors_data()}
         circuits = curve_circuits(status, zone_ids)

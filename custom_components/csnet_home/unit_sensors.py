@@ -21,6 +21,7 @@ from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfVolumeF
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CIRCUIT_1_ZONES, CIRCUIT_2_ZONES, DHW_ZONES, DOMAIN
+from .units import unit_suffix
 
 # Outdoor unit code of the R290 units, the only ones with a primary water flow
 OU_CODE_R290 = 8
@@ -265,7 +266,7 @@ class CSNetHomeUnitSensor(CoordinatorEntity, SensorEntity):
         """Initialize the sensor; ``read_unit`` returns the indoor unit of the last poll."""
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{DOMAIN}-unit-{description.key}"
+        self._attr_unique_id = f"{DOMAIN}-unit-{description.key}{unit_suffix(coordinator)}"
         self._attr_device_info = device_info
         self._read_unit = read_unit
 

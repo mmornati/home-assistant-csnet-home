@@ -25,6 +25,12 @@ def test_yutaki_s_hides_suction_pressure_and_second_cycle():
     assert unsupported_compressor_sensor_keys(YUTAKI_S) == SECONDARY_KEYS | {"suction_pressure", "suction_pressure_correction"}
 
 
+def test_yutaki_m_hides_the_second_cycle_it_sends_as_zeros():
+    """A Yutaki M sends 0 for the discharge pressure of a cycle it does not have (issue #343)."""
+    data = _installation({"unitModel": 3, "ouSuctionPress": 9}, {"dischargeTemp": 0, "dischargePressure": 0, "suctionPressure": 127})
+    assert unsupported_compressor_sensor_keys(data) == SECONDARY_KEYS
+
+
 def test_yutaki_s80_keeps_second_cycle():
     """The S80 has a second refrigerant cycle: its sensors stay."""
     data = _installation({"unitModel": 2, "ouSuctionPress": 9}, {"dischargePressure": 127})

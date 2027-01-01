@@ -431,3 +431,10 @@ def test_every_monitoring_text_exists_in_each_language():
         assert set(step["data_description"]) == fields, file.name
         assert texts["options"]["step"]["init"]["menu_options"]["monitoring"], file.name
         assert texts["options"]["error"]["pressure_max_not_above_min"], file.name
+
+
+@pytest.mark.parametrize("raw", [200, 224])
+def test_the_pressure_of_a_unit_without_a_sensor_is_no_reading(raw):
+    """A Yutaki M sends 4.0 bar all along (issue #343), a Yutaki S 4.48 bar: neither is a high pressure."""
+    assert health_sample({"waterPressure": raw}, 0).pressure is None
+    assert health_sample({"waterPressure": 199}, 0).pressure == 3.98

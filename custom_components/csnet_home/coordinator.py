@@ -25,6 +25,7 @@ from .cloud_connection import CloudConnection
 from .const import DOMAIN, MIN_SCAN_INTERVAL
 from .health import HealthMonitor, HealthSettings, health_sample
 from .helpers import extract_indoor_data, is_central_control_enabled
+from .units import UnitView
 
 if TYPE_CHECKING:
     from .api import CSNetHomeAPI
@@ -314,6 +315,8 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         self.kept_last_readings = False
         # Signs of trouble found in the unit's readings, for the monitoring binary sensors
         self.health = HealthMonitor(HealthSettings.from_options(getattr(config_entry, "options", None) or {}))
+        # A view per unit for an account with several (see units.py); empty with a single unit
+        self.unit_views: list[UnitView] = []
         super().__init__(
             hass,
             _LOGGER,
@@ -456,8 +459,27 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Could not update the central control repair issue: %s", exc)
 
     def _update_health(self, installation_devices_data) -> None:
-        """Give the monitoring the unit status of this poll, unless the gateway went silent: CSNet then repeats old values."""
+        """Give the monitoring of each unit its status of this poll."""
         statuses = (self._device_data.get("common_data") or {}).get("device_status") or {}
+        if not self.unit_views:
+            self._update_unit_health(self.health, statuses, installation_devices_data)
+        for unit in self.unit_views:
+            self._update_view_health(unit, statuses)
+
+    def async_update_units_health(self) -> None:
+        """Give the monitoring of each unit the poll made before their views."""
+        statuses = (self._device_data.get("common_data") or {}).get("device_status") or {}
+        for unit in self.unit_views:
+            self._update_view_health(unit, statuses)
+
+    def _update_view_health(self, unit: UnitView, statuses: dict) -> None:
+        # each unit has its own gateway
+        own = {key: status for key, status in statuses.items() if key == unit.device_id}
+        self._update_unit_health(unit.health, own, unit.get_installation_devices_data())
+
+    @staticmethod
+    def _update_unit_health(health: HealthMonitor, statuses: dict, installation_devices_data) -> None:
+        """Give a monitoring the unit status of this poll, unless the gateway went silent: CSNet then repeats old values."""
         heard = [
             status["currentTimeMillis"] - status["lastComm"] <= GATEWAY_SILENT_MS
             for status in statuses.values()
@@ -466,7 +488,7 @@ class CSNetHomeCoordinator(DataUpdateCoordinator):
         if heard and not any(heard):
             return
         heating_status = extract_indoor_data(installation_devices_data, "heatingStatus")
-        self.health.update(health_sample(heating_status, dt_util.utcnow().timestamp()))
+        health.update(health_sample(heating_status, dt_util.utcnow().timestamp()))
 
     def _indoor_unit_names(self, indoor_ids) -> str:
         """Return the names CSNet gives the indoor units (their zones' device name), joined."""

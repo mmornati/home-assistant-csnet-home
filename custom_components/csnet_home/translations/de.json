@@ -568,7 +568,8 @@
                     "heating_curves": "Heizkurven",
                     "monitoring": "Überwachung der Wärmepumpe",
                     "recalculate_cop": "Vergangene COPs neu berechnen",
-                    "restore_cop": "COPs auf den Stand vor der Neuberechnung zurücksetzen"
+                    "restore_cop": "COPs auf den Stand vor der Neuberechnung zurücksetzen",
+                    "unit_power_supply": "Stromversorgung der anderen Geräte"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "5 Minuten lang darunter bei laufendem Verdichter: das Wasser zirkuliert schlecht (Standard 0,3 m³/h)",
                     "health_starts_per_hour": "Mehr Starts als dieser Wert innerhalb einer Stunde sind kurze Takte (Standard 6)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Stromversorgung der anderen Geräte",
+                "description": "Wie die Außeneinheit jeder weiteren Wärmepumpe Ihres Kontos versorgt wird, um ihren Strom und ihren COP zu schätzen. Das Hauptgerät ({main}) wird in den Einstellungen der Integration (Neu konfigurieren) festgelegt. Automatisch nimmt Geräte mit 8 und 10 PS als dreiphasig an, die anderen als einphasig. Es wird nichts an die Geräte gesendet."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Von CSNet erfasst",
                 "calculated": "Von der Integration berechnet",
                 "auto": "Automatisch: CSNet, berechnet für Stunden, die CSNet fehlen"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatisch",
+                "single_phase": "Einphasig",
+                "three_phase": "Dreiphasig"
             }
         }
     },

@@ -568,7 +568,8 @@
                     "heating_curves": "Heating curves",
                     "monitoring": "Heat pump monitoring",
                     "recalculate_cop": "Recalculate past COPs",
-                    "restore_cop": "Put back the COPs as they were before the recalculation"
+                    "restore_cop": "Put back the COPs as they were before the recalculation",
+                    "unit_power_supply": "Power supply of the other units"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "Below this for 5 minutes while the compressor runs, the water does not circulate well (default 0.3 m³/h)",
                     "health_starts_per_hour": "More starts than this within an hour are short cycles (default 6)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Power supply of the other units",
+                "description": "How the outdoor unit of each other heat pump of your account is powered, used to estimate its electricity and COP. The main unit ({main}) is set in the integration's settings (Reconfigure). Auto takes 8 and 10 HP units as three phase, the others as single phase. Nothing is sent to the units."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Recorded by CSNet",
                 "calculated": "Calculated by the integration",
                 "auto": "Automatic: CSNet, calculated where CSNet missed hours"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatic",
+                "single_phase": "Single phase",
+                "three_phase": "Three phase"
             }
         }
     },

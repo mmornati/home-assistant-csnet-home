@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from homeassistant.components.climate.const import HVACMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import (
+    ATTR_RESTORED,
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     STATE_OFF,
@@ -30,11 +31,12 @@ from homeassistant.util import dt as dt_util
 
 from .alarm_codes import AlarmDetails
 from .const import (
+    CIRCUIT_2_ZONES,
     CONF_ENERGY_METER_POWER,
     CONF_HEAT_SOURCE,
-    CONF_POWER_SUPPLY,
     DEFAULT_HEAT_SOURCE,
     DEFAULT_POWER_SUPPLY,
+    DHW_ZONES,
     DOMAIN,
     HEAT_SOURCE_AUTO,
     HEAT_SOURCE_CALCULATED,
@@ -47,6 +49,7 @@ from .const import (
 )
 from .coordinator import ALARM_NOT_RECOVERED, CSNetHomeCoordinator
 from .energy_meter import MeterReadings, usable_meter
+from .health import PRESSURE_PLAUSIBLE_MAX
 from .heat_calibration import HeatCalibration
 from .helpers import (
     CENTRAL_CONFIG_TOTAL,
@@ -61,6 +64,7 @@ from .helpers import (
     zone_key,
 )
 from .power_calibration import BackupHeaterTracker, CrankcaseHeaterTracker, PowerCalibration
+from .units import UnitView, is_other_unit, unit_device_name, unit_power_supply, unit_suffix, unit_views
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -772,7 +776,7 @@ def unsupported_compressor_sensor_keys(installation_data) -> set[str]:
 
     Units report placeholders for missing sensors instead of omitting them:
     a constant 128 for the suction pressure, 127 for the second cycle
-    pressures, and drifting meaningless temperatures for a second cycle that
+    pressures (0 for the discharge one of a Yutaki M, issue #343), and drifting meaningless temperatures for a second cycle that
     only the Yutaki S80 has. Those sensors are not created.
     """
     heating_status = _get_heating_status_from_installation_data(installation_data) or {}
@@ -785,6 +789,7 @@ def unsupported_compressor_sensor_keys(installation_data) -> set[str]:
     # Only the S80 has a second (R134a) refrigerant cycle
     has_second_cycle = heating_status.get("unitModel") == YUTAKI_S80_UNIT_MODEL or second_cycle.get("dischargePressure") not in (
         None,
+        0,
         SECOND_CYCLE_PRESSURE_ABSENT,
     )
     if not has_second_cycle:
@@ -881,11 +886,11 @@ def unit_device_info(coordinator) -> DeviceInfo:
     unit_model = heating_status.get("unitModel") if isinstance(heating_status, dict) else None
     known = isinstance(unit_model, int) and not isinstance(unit_model, bool)
     return DeviceInfo(
-        name="System-Controller",
+        name=unit_device_name(coordinator, "System-Controller"),
         manufacturer="Hitachi",
         model=UNIT_MODEL_NAMES.get(unit_model, "HVAC System") if known else "HVAC System",
         sw_version=firmware_version((coordinator.get_common_data() or {}).get("firmware")),
-        identifiers={(DOMAIN, "System-Controller")},
+        identifiers={(DOMAIN, f"System-Controller{unit_suffix(coordinator)}")},
     )
 
 
@@ -914,6 +919,10 @@ def _heating_curve_sensors(hass, entry, coordinator, remove_stale: bool = True) 
         curve_from_options,
         unique_id,
     )
+
+    if is_other_unit(coordinator):
+        # the options hold the curves of the main unit's circuits
+        return []
 
     def read_status():
         return _get_heating_status_from_installation_data(coordinator.get_installation_devices_data())
@@ -1041,6 +1050,11 @@ def _heat_use(op_status) -> str:
     return "spaceHeating"
 
 
+def _unit_meter(hass, entry, coordinator) -> str | None:
+    """Return the user's electricity meter for a unit: the settings have one, which goes with the main unit."""
+    return None if is_other_unit(coordinator) else usable_meter(hass, entry.data)
+
+
 def _electricity_tracker(hass, entry, coordinator):
     """Return (tracker, "metered" or "estimated", estimate counter) for the electricity of the period sensors.
 
@@ -1051,15 +1065,16 @@ def _electricity_tracker(hass, entry, coordinator):
     """
     from .server_energy import MeterTracker, estimated_meter_storage_key  # pylint: disable=import-outside-toplevel
 
-    meter = usable_meter(hass, entry.data)
+    meter = _unit_meter(hass, entry, coordinator)
     counter = getattr(coordinator, "estimated_energy", None)
     if meter:
         return _shared(coordinator, "meter_tracker", lambda: MeterTracker(hass, entry.entry_id, meter)), "metered", counter
     if counter is not None:
+        stored_as = f"{entry.entry_id}{unit_suffix(coordinator)}"
         tracker = _shared(
             coordinator,
             "estimate_tracker",
-            lambda: MeterTracker(hass, entry.entry_id, "estimate", reader=counter.reading_kwh, storage_key=estimated_meter_storage_key(entry.entry_id)),
+            lambda: MeterTracker(hass, stored_as, "estimate", reader=counter.reading_kwh, storage_key=estimated_meter_storage_key(stored_as)),
         )
         return tracker, "estimated", counter
     return None, None, counter
@@ -1119,7 +1134,7 @@ def _server_energy_sensors(hass, entry, coordinator) -> list:
     device_info = unit_device_info(coordinator)
     produced = getattr(coordinator, "produced_energy", None)
     heat_uses = _heat_uses(coordinator, energy) if produced is not None else None
-    meter = usable_meter(hass, entry.data)
+    meter = _unit_meter(hass, entry, coordinator)
     tracker, electricity, counter = _electricity_tracker(hass, entry, coordinator)
     estimate = counter if not meter else None
 
@@ -1146,10 +1161,40 @@ def _server_energy_sensors(hass, entry, coordinator) -> list:
     # and the sensors that are no more
     entity_registry = er.async_get(hass)
     for key in [description.key for description in unused] + list(REMOVED_ENERGY_KEYS):
-        entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-{key}")
+        entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-{key}{unit_suffix(coordinator)}")
         if entity_id:
             entity_registry.async_remove(entity_id)
+    _remove_heat_uses_of_other_units(hass, coordinator)
     return sensors
+
+
+def _remove_heat_uses_of_other_units(hass, coordinator) -> None:
+    """Drop the "heat today" sensors the main unit had for a use that only another unit has.
+
+    The records of all the units were read as one before each had its own: a
+    heating only unit got the space cooling of the other (issue #343).
+    """
+    from .server_energy import HEAT, USES, has_energy  # pylint: disable=import-outside-toplevel
+
+    if not isinstance(coordinator, UnitView) or not coordinator.is_main:
+        return
+    energy = coordinator.get_server_energy()
+    if not has_energy(energy, HEAT):
+        # not read yet, or nothing to tell the uses from
+        return
+    used = {use for use in USES if has_energy(energy, HEAT, use)}
+    entity_registry = er.async_get(hass)
+    for use in USES:
+        # with a single use there is no split at all
+        if use in used and len(used) > 1:
+            continue
+        for key in ("server_heat_today", "unit_heat_today"):
+            entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-{key}_{use.lower()}")
+            state = hass.states.get(entity_id) if entity_id else None
+            # only what an earlier version left: never a sensor in use
+            if entity_id and (state is None or state.attributes.get(ATTR_RESTORED)):
+                entity_registry.async_remove(entity_id)
+                _LOGGER.info("Removed %s: only another unit of the account has this use", entity_id)
 
 
 def _apply_description_attrs(entity: SensorEntity, description: SensorEntityDescription) -> None:
@@ -1179,11 +1224,11 @@ def _apply_description_attrs(entity: SensorEntity, description: SensorEntityDesc
     entity.entity_description = description
 
 
-def _remove_unsupported_compressor_entities(hass, unsupported_keys) -> None:
+def _remove_unsupported_compressor_entities(hass, unsupported_keys, suffix: str = "") -> None:
     """Drop registry entries left by sensors earlier versions created regardless."""
     entity_registry = er.async_get(hass)
     for key in unsupported_keys:
-        entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-compressor-{key}")
+        entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-compressor-{key}{suffix}")
         if entity_id:
             entity_registry.async_remove(entity_id)
             _LOGGER.info("Removed %s: the outdoor unit has no such sensor", entity_id)
@@ -1203,6 +1248,214 @@ def _meter_power_sensor(hass, entry) -> str | None:
             power,
         )
     return power
+
+
+# The device of the installation-level sensors
+SYSTEM_DEVICE_DATA = {
+    "device_name": "System",
+    "device_id": "global",
+    "room_name": "Controller",
+    "parent_id": "global",
+    "room_id": "global",
+}
+COMPRESSOR_DEVICE_DATA = {
+    "device_name": "Compressor",
+    "device_id": "compressor",
+    "room_name": "Outdoor Unit",
+    "parent_id": "compressor",
+    "room_id": "compressor",
+}
+
+# Sensors that only mean something with a circuit 2 or a hot water tank
+CIRCUIT_2_SENSOR_KEYS = frozenset({"c2_water_temperature", "mix_valve_position", "c2_thermostat_present", "otc_heating_type_c2", "otc_cooling_type_c2"})
+DHW_SENSOR_KEYS = frozenset({"bottom_dhw_temperature", "top_dhw_temperature", "daily_cop_dhw"})
+
+
+def _applies_to_unit(coordinator, key: str) -> bool:
+    """Return whether a sensor is about something the unit has.
+
+    Only asked for the units other than the main one: the main unit has always
+    had every sensor, and keeps them.
+    """
+    if key == "weather_temperature":
+        # the same for the whole account
+        return False
+    zone_ids = {sensor.get("zone_id") for sensor in coordinator.get_sensors_data()}
+    if key in CIRCUIT_2_SENSOR_KEYS:
+        return bool(zone_ids & CIRCUIT_2_ZONES)
+    if key in DHW_SENSOR_KEYS:
+        return bool(zone_ids & DHW_ZONES)
+    return True
+
+
+def _installation_sensors(coordinator, known=frozenset()) -> list:
+    """Return the readings of a unit; for a unit other than the main one, only what it reports and is not in ``known``."""
+    sensors = []
+    for description in INSTALLATION_SENSOR_DESCRIPTIONS:
+        if is_other_unit(coordinator) and not _applies_to_unit(coordinator, description.key):
+            continue
+        if f"{DOMAIN}-installation-{description.key}{unit_suffix(coordinator)}" in known:
+            continue
+        sensor = CSNetHomeInstallationSensor(coordinator, SYSTEM_DEVICE_DATA, coordinator.get_common_data(), description)
+        if is_other_unit(coordinator):
+            value = sensor.native_value
+            if value is None or (description.key == "water_pressure" and value >= PRESSURE_PLAUSIBLE_MAX):
+                continue
+        sensors.append(sensor)
+    return sensors
+
+
+def _compressor_sensors(coordinator, known=frozenset()) -> list:
+    """Return the sensors of a unit's outdoor unit, without those it has no hardware for."""
+    unsupported = unsupported_compressor_sensor_keys(coordinator.get_installation_devices_data())
+    sensors = []
+    for description in COMPRESSOR_SENSOR_DESCRIPTIONS:
+        if description.key in unsupported or f"{DOMAIN}-compressor-{description.key}{unit_suffix(coordinator)}" in known:
+            continue
+        sensor = CSNetHomeCompressorSensor(coordinator, COMPRESSOR_DEVICE_DATA, coordinator.get_common_data(), description)
+        if is_other_unit(coordinator) and sensor.native_value is None:
+            continue
+        sensors.append(sensor)
+    return sensors
+
+
+async def _async_unit_entities(hass, entry, coordinator) -> list:
+    """Return the sensors of one unit, and start what counts and learns for them."""
+    sensors: list = []
+    # what is learnt and counted is stored per unit, under the entry's id for the main one
+    stored_as = f"{entry.entry_id}{unit_suffix(coordinator)}"
+    installation_devices_data = coordinator.get_installation_devices_data()
+    if installation_devices_data:
+        common_data = coordinator.get_common_data()
+        power_supply = unit_power_supply(entry, coordinator)
+        # What the power model learnt about this unit, kept across restarts
+        calibration = PowerCalibration(hass, stored_as)
+        await calibration.async_load()
+        coordinator.power_calibration = calibration
+        # The power model's own instance: it learns from each reading once,
+        # before the sensors ask for the power, and feeds the estimate
+        observer = CSNetHomeCalculatedSensor(coordinator, SYSTEM_DEVICE_DATA, common_data, CALCULATED_SENSOR_DESCRIPTIONS["instant_consumption"])
+        observer.power_supply = power_supply
+
+        # Where the electricity comes from: the user's meter (and the power
+        # sensor they chose, else the one of the same device), or else the estimate
+        energy_meter = _unit_meter(hass, entry, coordinator)
+        energy_meter_power = None
+        if energy_meter:
+            energy_meter_power = _meter_power_sensor(hass, entry)
+            if isinstance(coordinator, UnitView):
+                # it may count the electricity of every unit: the heat divided by it stays that of all of them
+                coordinator.heat_of_all_units = True
+            coordinator.estimated_energy = None
+        else:
+            from .server_energy import EstimatedEnergyCounter  # pylint: disable=import-outside-toplevel
+
+            max_hours = observer._max_integration_hours()  # pylint: disable=protected-access
+            counter = EstimatedEnergyCounter(hass, stored_as, max_hours=max_hours)
+            await counter.async_load()
+            coordinator.estimated_energy = counter
+
+        # Where the heat produced comes from: the heat CSNet records, the
+        # integration's own measure, or CSNet's hours with the integration's
+        # measure for the hours CSNet missed ("auto"), by the user's choice.
+        # A unit CSNet has recorded no heat for gets the integration's measure.
+        from .server_energy import HEAT, AutoHeatCounter, ProducedEnergyCounter, has_energy  # pylint: disable=import-outside-toplevel
+
+        heat_source = entry.data.get(CONF_HEAT_SOURCE, DEFAULT_HEAT_SOURCE)
+        server_energy = coordinator.get_server_energy()
+        # only once CSNet has answered: records that could not be read yet are no sign of a unit without them
+        if heat_source != HEAT_SOURCE_CALCULATED and server_energy is not None and not has_energy(server_energy, HEAT):
+            heat_source = HEAT_SOURCE_CALCULATED
+        coordinator.heat_source = heat_source
+        coordinator.produced_energy = None
+        if heat_source in (HEAT_SOURCE_CALCULATED, HEAT_SOURCE_AUTO):
+            max_hours = observer._max_integration_hours()  # pylint: disable=protected-access
+            if heat_source == HEAT_SOURCE_AUTO:
+                produced = AutoHeatCounter(hass, stored_as, coordinator.get_server_energy, max_hours=max_hours)
+            else:
+                produced = ProducedEnergyCounter(hass, stored_as, max_hours=max_hours)
+            await produced.async_load()
+            coordinator.produced_energy = produced
+
+        # The unit's own heat counter, counted beside the heat above when the unit reports one
+        from .server_energy import UnitHeatCounter  # pylint: disable=import-outside-toplevel
+
+        # made also when the first reading has no counter yet (a slow first answer):
+        # it counts from the first reading that has one, and gets sensors once it rose
+        unit_heat = UnitHeatCounter(hass, stored_as)
+        await unit_heat.async_load()
+        coordinator.unit_heat = unit_heat
+        # The measured heat, corrected by what that counter teaches, kept across restarts
+        heat_calibration = HeatCalibration(hass, stored_as)
+        await heat_calibration.async_load()
+        coordinator.heat_calibration = heat_calibration
+
+        follow = _power_reading_follower(coordinator, observer)
+        follow()
+        entry.async_on_unload(coordinator.async_add_listener(follow))
+        # delayed saves are written when Home Assistant stops, not when the entry is reloaded
+        for kept in (coordinator.estimated_energy, coordinator.produced_energy, unit_heat, heat_calibration):
+            if kept is not None:
+                entry.async_on_unload(kept.async_flush)
+
+        # Sensors that are no more: Daily Output Energy gave way to the heat
+        # sensors, and the Defrost sensor repeated the Defrost binary sensor
+        registry = er.async_get(hass)
+        for key in REMOVED_INSTALLATION_SENSOR_KEYS:
+            stale = registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-installation-{key}")
+            if stale:
+                registry.async_remove(stale)
+
+        sensors.extend(_installation_sensors(coordinator))
+
+        # ----------------------------------------------------------------------
+        # Calculated Sensors (Instantaneous)
+        # ----------------------------------------------------------------------
+        for description in CALCULATED_SENSOR_DESCRIPTIONS.values():
+            calculated_sensor = CSNetHomeCalculatedSensor(
+                coordinator,
+                SYSTEM_DEVICE_DATA,
+                common_data,
+                _named_for_its_electricity(description, energy_meter),
+            )
+            calculated_sensor.power_supply = power_supply
+            calculated_sensor.energy_meter = energy_meter
+            calculated_sensor.energy_meter_power = energy_meter_power
+            sensors.append(calculated_sensor)
+
+        # ----------------------------------------------------------------------
+        # Accumulated Sensors (Daily)
+        # ----------------------------------------------------------------------
+        for description in DAILY_SENSOR_DESCRIPTIONS.values():
+            if is_other_unit(coordinator) and not _applies_to_unit(coordinator, description.key):
+                continue
+            calculated_sensor = CSNetHomeDailySensor(
+                coordinator,
+                SYSTEM_DEVICE_DATA,
+                common_data,
+                _named_for_its_electricity(description, energy_meter),
+            )
+            calculated_sensor.power_supply = power_supply
+            calculated_sensor.energy_meter = energy_meter
+            calculated_sensor.heat_source = heat_source
+            sensors.append(calculated_sensor)
+
+    # Energy the server recorded for the unit, and COP from the user's own meter
+    sensors.extend(_server_energy_sensors(hass, entry, coordinator))
+    # Heat and COP from the unit's own heat counter, beside them
+    sensors.extend(_unit_heat_sensors(hass, entry, coordinator))
+
+    # More readings of the unit, where the unit reports them
+    sensors.extend(_unit_sensors(coordinator))
+
+    # Water temperature of each heating curve the user entered in the options
+    sensors.extend(_heating_curve_sensors(hass, entry, coordinator))
+
+    # Add compressor/outdoor unit sensors
+    if installation_devices_data:
+        _remove_unsupported_compressor_entities(hass, unsupported_compressor_sensor_keys(installation_devices_data), unit_suffix(coordinator))
+        sensors.extend(_compressor_sensors(coordinator))
+    return sensors
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -1236,144 +1489,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 )
             )
 
-    # Add installation devices sensors
-    installation_devices_data = coordinator.get_installation_devices_data()
-    if installation_devices_data:
-        # Create a global device for installation-level sensors
-        global_device_data = {
-            "device_name": "System",
-            "device_id": "global",
-            "room_name": "Controller",
-            "parent_id": "global",
-            "room_id": "global",
-        }
-        common_data = coordinator.get_common_data()
-        power_supply = entry.data.get(CONF_POWER_SUPPLY, DEFAULT_POWER_SUPPLY)
-        # What the power model learnt about this unit, kept across restarts
-        calibration = PowerCalibration(hass, entry.entry_id)
-        await calibration.async_load()
-        coordinator.power_calibration = calibration
-        # The power model's own instance: it learns from each reading once,
-        # before the sensors ask for the power, and feeds the estimate
-        observer = CSNetHomeCalculatedSensor(coordinator, global_device_data, common_data, CALCULATED_SENSOR_DESCRIPTIONS["instant_consumption"])
-        observer.power_supply = power_supply
-
-        # Where the electricity comes from: the user's meter (and the power
-        # sensor they chose, else the one of the same device), or else the estimate
-        energy_meter = usable_meter(hass, entry.data)
-        energy_meter_power = None
-        if energy_meter:
-            energy_meter_power = _meter_power_sensor(hass, entry)
-            coordinator.estimated_energy = None
-        else:
-            from .server_energy import EstimatedEnergyCounter  # pylint: disable=import-outside-toplevel
-
-            max_hours = observer._max_integration_hours()  # pylint: disable=protected-access
-            counter = EstimatedEnergyCounter(hass, entry.entry_id, max_hours=max_hours)
-            await counter.async_load()
-            coordinator.estimated_energy = counter
-
-        # Where the heat produced comes from: the heat CSNet records, the
-        # integration's own measure, or CSNet's hours with the integration's
-        # measure for the hours CSNet missed ("auto"), by the user's choice.
-        # A unit CSNet has recorded no heat for gets the integration's measure.
-        from .server_energy import HEAT, AutoHeatCounter, ProducedEnergyCounter, has_energy  # pylint: disable=import-outside-toplevel
-
-        heat_source = entry.data.get(CONF_HEAT_SOURCE, DEFAULT_HEAT_SOURCE)
-        server_energy = coordinator.get_server_energy()
-        # only once CSNet has answered: records that could not be read yet are no sign of a unit without them
-        if heat_source != HEAT_SOURCE_CALCULATED and server_energy is not None and not has_energy(server_energy, HEAT):
-            heat_source = HEAT_SOURCE_CALCULATED
-        coordinator.heat_source = heat_source
-        coordinator.produced_energy = None
-        if heat_source in (HEAT_SOURCE_CALCULATED, HEAT_SOURCE_AUTO):
-            max_hours = observer._max_integration_hours()  # pylint: disable=protected-access
-            if heat_source == HEAT_SOURCE_AUTO:
-                produced = AutoHeatCounter(hass, entry.entry_id, coordinator.get_server_energy, max_hours=max_hours)
-            else:
-                produced = ProducedEnergyCounter(hass, entry.entry_id, max_hours=max_hours)
-            await produced.async_load()
-            coordinator.produced_energy = produced
-
-        # The unit's own heat counter, counted beside the heat above when the unit reports one
-        from .server_energy import UnitHeatCounter  # pylint: disable=import-outside-toplevel
-
-        # made also when the first reading has no counter yet (a slow first answer):
-        # it counts from the first reading that has one, and gets sensors once it rose
-        unit_heat = UnitHeatCounter(hass, entry.entry_id)
-        await unit_heat.async_load()
-        coordinator.unit_heat = unit_heat
-        # The measured heat, corrected by what that counter teaches, kept across restarts
-        heat_calibration = HeatCalibration(hass, entry.entry_id)
-        await heat_calibration.async_load()
-        coordinator.heat_calibration = heat_calibration
-
-        follow = _power_reading_follower(coordinator, observer)
-        follow()
-        entry.async_on_unload(coordinator.async_add_listener(follow))
-        # delayed saves are written when Home Assistant stops, not when the entry is reloaded
-        for kept in (coordinator.estimated_energy, coordinator.produced_energy, unit_heat, heat_calibration):
-            if kept is not None:
-                entry.async_on_unload(kept.async_flush)
-
-        # Sensors that are no more: Daily Output Energy gave way to the heat
-        # sensors, and the Defrost sensor repeated the Defrost binary sensor
-        registry = er.async_get(hass)
-        for key in REMOVED_INSTALLATION_SENSOR_KEYS:
-            stale = registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-installation-{key}")
-            if stale:
-                registry.async_remove(stale)
-
-        for description in INSTALLATION_SENSOR_DESCRIPTIONS:
-            sensors.append(
-                CSNetHomeInstallationSensor(
-                    coordinator,
-                    global_device_data,
-                    common_data,
-                    description,
-                )
-            )
-
-        # ----------------------------------------------------------------------
-        # Calculated Sensors (Instantaneous)
-        # ----------------------------------------------------------------------
-        for description in CALCULATED_SENSOR_DESCRIPTIONS.values():
-            calculated_sensor = CSNetHomeCalculatedSensor(
-                coordinator,
-                global_device_data,
-                common_data,
-                _named_for_its_electricity(description, energy_meter),
-            )
-            calculated_sensor.power_supply = power_supply
-            calculated_sensor.energy_meter = energy_meter
-            calculated_sensor.energy_meter_power = energy_meter_power
-            sensors.append(calculated_sensor)
-
-        # ----------------------------------------------------------------------
-        # Accumulated Sensors (Daily)
-        # ----------------------------------------------------------------------
-        for description in DAILY_SENSOR_DESCRIPTIONS.values():
-            calculated_sensor = CSNetHomeDailySensor(
-                coordinator,
-                global_device_data,
-                common_data,
-                _named_for_its_electricity(description, energy_meter),
-            )
-            calculated_sensor.power_supply = power_supply
-            calculated_sensor.energy_meter = energy_meter
-            calculated_sensor.heat_source = heat_source
-            sensors.append(calculated_sensor)
-
-    # Energy the server recorded for the unit, and COP from the user's own meter
-    sensors.extend(_server_energy_sensors(hass, entry, coordinator))
-    # Heat and COP from the unit's own heat counter, beside them
-    sensors.extend(_unit_heat_sensors(hass, entry, coordinator))
-
-    # More readings of the unit, where the unit reports them
-    sensors.extend(_unit_sensors(coordinator))
-
-    # Water temperature of each heating curve the user entered in the options
-    sensors.extend(_heating_curve_sensors(hass, entry, coordinator))
+    # The readings, energy and compressor sensors of each unit
+    units = unit_views(coordinator)
+    for unit in units:
+        sensors.extend(await _async_unit_entities(hass, entry, unit))
 
     # Add alarm history sensor (shows recent alarms from installation alarms API)
     sensors.append(CSNetHomeAlarmHistorySensor(coordinator, coordinator.get_common_data()))
@@ -1401,38 +1520,18 @@ async def async_setup_entry(hass, entry, async_add_entities):
         )
     )
 
-    # Add compressor/outdoor unit sensors
-    if installation_devices_data:
-        compressor_device_data = {
-            "device_name": "Compressor",
-            "device_id": "compressor",
-            "room_name": "Outdoor Unit",
-            "parent_id": "compressor",
-            "room_id": "compressor",
-        }
-        common_data = coordinator.get_common_data()
-
-        unsupported = unsupported_compressor_sensor_keys(installation_devices_data)
-        _remove_unsupported_compressor_entities(hass, unsupported)
-
-        for description in COMPRESSOR_SENSOR_DESCRIPTIONS:
-            if description.key in unsupported:
-                continue
-            sensors.append(
-                CSNetHomeCompressorSensor(
-                    coordinator,
-                    compressor_device_data,
-                    common_data,
-                    description,
-                )
-            )
-
     async_add_entities(sensors)
 
     # The energy and unit sensors exist only for what the unit reports. When a
     # request failed during setup, or the unit starts reporting something
     # later, they are added then instead of waiting for a reload.
     known = {sensor.unique_id for sensor in sensors if sensor.unique_id}
+    for unit in units:
+        _add_sensors_once_reported(hass, entry, unit, known, async_add_entities)
+
+
+def _add_sensors_once_reported(hass, entry, coordinator, known: set, async_add_entities) -> None:
+    """Follow the polls, to add the sensors of a unit that could not be told at setup."""
     seen: list = [id(coordinator.get_server_energy())]
 
     @callback
@@ -1447,6 +1546,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         if id(coordinator.get_server_energy()) != seen[0]:
             seen[0] = id(coordinator.get_server_energy())
             candidates = [*_server_energy_sensors(hass, entry, coordinator), *candidates]
+        if is_other_unit(coordinator) and coordinator.get_installation_devices_data():
+            candidates += [*_installation_sensors(coordinator, known), *_compressor_sensors(coordinator, known)]
         new = [s for s in candidates if s.unique_id not in known]
         if new:
             known.update(s.unique_id for s in new)
@@ -1796,7 +1897,7 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
     def device_info(self) -> DeviceInfo:
         """Return device information."""
         return DeviceInfo(
-            name=f"{self._device_data['device_name']}-{self._device_data['room_name']}",
+            name=unit_device_name(self._coordinator, f"{self._device_data['device_name']}-{self._device_data['room_name']}"),
             manufacturer="Hitachi",
             # the unit's commercial name when the unit reports a known model
             model=self._unit_model_name(),
@@ -1804,7 +1905,7 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
             identifiers={
                 (
                     DOMAIN,
-                    f"{self._device_data['device_name']}-{self._device_data['room_name']}",
+                    f"{self._device_data['device_name']}-{self._device_data['room_name']}{unit_suffix(self._coordinator)}",
                 )
             },
         )
@@ -1812,7 +1913,7 @@ class CSNetHomeInstallationSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return unique id."""
-        return f"{DOMAIN}-installation-{self._key}"
+        return f"{DOMAIN}-installation-{self._key}{unit_suffix(self._coordinator)}"
 
 
 class CSNetHomeCalculatedSensor(CSNetHomeInstallationSensor):
@@ -3293,14 +3394,14 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
                 ou_software = f"0x{ou_pcb:04X}"
 
         return DeviceInfo(
-            name=f"{self._device_data['device_name']} {self._device_data['room_name']}",
+            name=unit_device_name(self._coordinator, f"{self._device_data['device_name']} {self._device_data['room_name']}"),
             manufacturer="Hitachi",
             model=f"{ou_model} Outdoor Unit",
             sw_version=ou_software,
             identifiers={
                 (
                     DOMAIN,
-                    f"{self._device_data['device_name']}-{self._device_data['room_name']}",
+                    f"{self._device_data['device_name']}-{self._device_data['room_name']}{unit_suffix(self._coordinator)}",
                 )
             },
         )
@@ -3308,4 +3409,4 @@ class CSNetHomeCompressorSensor(CoordinatorEntity, SensorEntity):
     @property
     def unique_id(self) -> str:
         """Return unique id."""
-        return f"{DOMAIN}-compressor-{self._key}"
+        return f"{DOMAIN}-compressor-{self._key}{unit_suffix(self._coordinator)}"
