@@ -23,6 +23,7 @@ from custom_components.csnet_home import _async_reload_once_a_unit_appears, asyn
 from custom_components.csnet_home.const import CONF_UNIT_POWER_SUPPLY, DOMAIN
 from custom_components.csnet_home.coordinator import CSNetHomeCoordinator
 from custom_components.csnet_home.health import HealthMonitor
+from custom_components.csnet_home.sensor import _remove_heat_uses_of_other_units
 from custom_components.csnet_home.server_energy import METER_STORAGE_VERSION, estimated_energy_storage_key, unit_heat_storage_key
 from custom_components.csnet_home.units import (
     UNITS_STORAGE_VERSION,
@@ -414,3 +415,42 @@ async def test_removing_the_entry_removes_what_is_stored_for_each_unit(hass, has
     assert await Store(hass, UNITS_STORAGE_VERSION, units_storage_key(entry.entry_id)).async_load() == {"main": "1", "others": ["2"]}
     await async_remove_entry(hass, entry)
     assert not [key for key in hass_storage if entry.entry_id in key]
+
+
+def _heat_records(unit: int, **capacity) -> dict:
+    return {"indoorId": unit, "monthly": [{"time": {"year": 2026, "month": 12}, "capacity": capacity, "input": {}}]}
+
+
+async def test_the_main_unit_loses_the_heat_sensors_of_a_use_only_another_unit_has(hass):
+    """The cooling of the other unit gave the main one a sensor, left unavailable once each has its own records."""
+    coordinator = _coordinator(_device(10, 1), _device(20, 2))
+    entry, (main, other) = await _views(hass, coordinator)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+
+    def left(key):
+        return registry.async_get_or_create("sensor", DOMAIN, f"{DOMAIN}-{key}", config_entry=entry).entity_id
+
+    stale = [left("server_heat_today_spacecooling"), left("unit_heat_today_spacecooling")]
+    kept = [left("server_heat_today"), left("server_heat_today_spaceheating"), left("server_heat_today_dhw"), left("server_heat_today_spacecooling-2")]
+    in_use = left("unit_heat_today_swp")
+    hass.states.async_set(in_use, "1")
+
+    # records not read yet: nothing can be told
+    coordinator.get_server_energy = lambda: None
+    _remove_heat_uses_of_other_units(hass, main)
+    assert all(registry.async_get(entity_id) for entity_id in stale)
+
+    records = [_heat_records(1, spaceHeating=100, dhw=5), _heat_records(2, spaceHeating=50, spaceCooling=40)]
+    coordinator.get_server_energy = lambda: records
+    _remove_heat_uses_of_other_units(hass, other)
+    _remove_heat_uses_of_other_units(hass, coordinator)
+    # beside a meter the main unit has the heat of all units, cooling included
+    main.heat_of_all_units = True
+    _remove_heat_uses_of_other_units(hass, main)
+    assert all(registry.async_get(entity_id) for entity_id in stale)
+
+    main.heat_of_all_units = False
+    _remove_heat_uses_of_other_units(hass, main)
+    assert not [entity_id for entity_id in stale if registry.async_get(entity_id)]
+    assert all(registry.async_get(entity_id) for entity_id in (*kept, in_use))

@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from homeassistant.components.climate.const import HVACMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import (
+    ATTR_RESTORED,
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     STATE_OFF,
@@ -775,7 +776,7 @@ def unsupported_compressor_sensor_keys(installation_data) -> set[str]:
 
     Units report placeholders for missing sensors instead of omitting them:
     a constant 128 for the suction pressure, 127 for the second cycle
-    pressures, and drifting meaningless temperatures for a second cycle that
+    pressures (0 for the discharge one of a Yutaki M, issue #343), and drifting meaningless temperatures for a second cycle that
     only the Yutaki S80 has. Those sensors are not created.
     """
     heating_status = _get_heating_status_from_installation_data(installation_data) or {}
@@ -788,6 +789,7 @@ def unsupported_compressor_sensor_keys(installation_data) -> set[str]:
     # Only the S80 has a second (R134a) refrigerant cycle
     has_second_cycle = heating_status.get("unitModel") == YUTAKI_S80_UNIT_MODEL or second_cycle.get("dischargePressure") not in (
         None,
+        0,
         SECOND_CYCLE_PRESSURE_ABSENT,
     )
     if not has_second_cycle:
@@ -1162,7 +1164,37 @@ def _server_energy_sensors(hass, entry, coordinator) -> list:
         entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-{key}{unit_suffix(coordinator)}")
         if entity_id:
             entity_registry.async_remove(entity_id)
+    _remove_heat_uses_of_other_units(hass, coordinator)
     return sensors
+
+
+def _remove_heat_uses_of_other_units(hass, coordinator) -> None:
+    """Drop the "heat today" sensors the main unit had for a use that only another unit has.
+
+    The records of all the units were read as one before each had its own: a
+    heating only unit got the space cooling of the other (issue #343).
+    """
+    from .server_energy import HEAT, USES, has_energy  # pylint: disable=import-outside-toplevel
+
+    if not isinstance(coordinator, UnitView) or not coordinator.is_main:
+        return
+    energy = coordinator.get_server_energy()
+    if not has_energy(energy, HEAT):
+        # not read yet, or nothing to tell the uses from
+        return
+    used = {use for use in USES if has_energy(energy, HEAT, use)}
+    entity_registry = er.async_get(hass)
+    for use in USES:
+        # with a single use there is no split at all
+        if use in used and len(used) > 1:
+            continue
+        for key in ("server_heat_today", "unit_heat_today"):
+            entity_id = entity_registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}-{key}_{use.lower()}")
+            state = hass.states.get(entity_id) if entity_id else None
+            # only what an earlier version left: never a sensor in use
+            if entity_id and (state is None or state.attributes.get(ATTR_RESTORED)):
+                entity_registry.async_remove(entity_id)
+                _LOGGER.info("Removed %s: only another unit of the account has this use", entity_id)
 
 
 def _apply_description_attrs(entity: SensorEntity, description: SensorEntityDescription) -> None:
