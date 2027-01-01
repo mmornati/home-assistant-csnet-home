@@ -40,6 +40,8 @@ DEFAULT_ENABLE_ALARM_NOTIFICATIONS = True
 DEFAULT_FILTERED_ALARM_CODES = "-1"
 # Outdoor unit power supply, used by the instant power estimation (Issue #229)
 CONF_POWER_SUPPLY = "power_supply"
+# In the options: {indoor unit id: power supply} of the units other than the main one
+CONF_UNIT_POWER_SUPPLY = "unit_power_supply"
 POWER_SUPPLY_AUTO = "auto"
 POWER_SUPPLY_SINGLE_PHASE = "single_phase"
 POWER_SUPPLY_THREE_PHASE = "three_phase"

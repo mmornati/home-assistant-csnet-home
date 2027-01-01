@@ -51,7 +51,9 @@ from custom_components.csnet_home.server_energy import (
     estimated_meter_storage_key,
     meter_storage_key,
     produced_energy_storage_key,
+    unit_heat_storage_key,
 )
+from custom_components.csnet_home.units import UNITS_STORAGE_VERSION, async_setup_units, async_stored_suffixes, has_unit_without_sensors, units_storage_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -134,6 +136,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
         )
 
         async_update_meter_loop_issue(hass, entry)
+        await async_setup_units(hass, entry, coordinator)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         # a failed setup is never unloaded, and a retry makes a new client:
@@ -142,6 +145,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CSNetHomeConfigEntry):
         raise
 
     _async_reload_once_unit_status_is_known(hass, entry)
+    _async_reload_once_a_unit_appears(hass, entry)
 
     await async_restore_lovelace_resource(hass)
 
@@ -239,6 +243,34 @@ def _async_reload_once_unit_status_is_known(hass: HomeAssistant, entry: CSNetHom
     entry.async_on_unload(coordinator.async_add_listener(_reload_when_known))
 
 
+@callback
+def _async_reload_once_a_unit_appears(hass: HomeAssistant, entry: CSNetHomeConfigEntry) -> None:
+    """Reload the entry when CSNet reports a unit that was not there at setup, to add its entities."""
+    coordinator = entry.runtime_data.coordinator
+    if not extract_indoor_data(coordinator.get_installation_devices_data(), "heatingStatus"):
+        # no unit at all at setup: _async_reload_once_unit_status_is_known reloads for it
+        return
+    requested: list[bool] = []
+
+    @callback
+    def _reload_when_there() -> None:
+        # a sample recording would be cut short: wait until it is over
+        if requested or entry.state is not ConfigEntryState.LOADED or entry.runtime_data.api.sample_recorder is not None:
+            return
+        if not has_unit_without_sensors(coordinator):
+            return
+        requested.append(True)
+        reloads = hass.data.setdefault(DATA_RELOADS_FOR_UNIT_STATUS, {})
+        if reloads.get(entry.entry_id, 0) >= MAX_RELOADS_FOR_UNIT_STATUS:
+            _LOGGER.warning("CSNet Manager reports a unit that was missing at setup again: reload the integration to add its entities")
+            return
+        reloads[entry.entry_id] = reloads.get(entry.entry_id, 0) + 1
+        _LOGGER.info("CSNet Manager reports one more unit, reloading to add its entities")
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(coordinator.async_add_listener(_reload_when_there))
+
+
 def _loaded_entry(hass: HomeAssistant) -> CSNetHomeConfigEntry:
     """Return the loaded entry, or raise the error a service shows."""
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -326,14 +358,22 @@ async def async_remove_config_entry_device(hass: HomeAssistant, config_entry: Co
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete what the removed entry kept in storage."""
     await Store(hass, ALARM_STORAGE_VERSION, alarm_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, METER_STORAGE_VERSION, meter_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, METER_STORAGE_VERSION, estimated_meter_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, METER_STORAGE_VERSION, estimated_energy_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, METER_STORAGE_VERSION, produced_energy_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, METER_STORAGE_VERSION, auto_heat_storage_key(entry.entry_id)).async_remove()
     await Store(hass, BACKUP_STORAGE_VERSION, backup_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key(entry.entry_id)).async_remove()
-    await Store(hass, HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key(entry.entry_id)).async_remove()
+    # what was learnt and counted for each unit
+    for suffix in await async_stored_suffixes(hass, entry.entry_id):
+        stored_as = f"{entry.entry_id}{suffix}"
+        for key in (
+            meter_storage_key,
+            estimated_meter_storage_key,
+            estimated_energy_storage_key,
+            produced_energy_storage_key,
+            auto_heat_storage_key,
+            unit_heat_storage_key,
+        ):
+            await Store(hass, METER_STORAGE_VERSION, key(stored_as)).async_remove()
+        await Store(hass, POWER_CALIBRATION_STORAGE_VERSION, power_calibration_storage_key(stored_as)).async_remove()
+        await Store(hass, HEAT_CALIBRATION_STORAGE_VERSION, heat_calibration_storage_key(stored_as)).async_remove()
+    await Store(hass, UNITS_STORAGE_VERSION, units_storage_key(entry.entry_id)).async_remove()
     # the last entry gone, the cards are no longer served: their dashboard resource would answer 404
     if not [other for other in hass.config_entries.async_entries(DOMAIN) if other.entry_id != entry.entry_id]:
         await async_remove_lovelace_resource(hass)

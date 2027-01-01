@@ -13,8 +13,9 @@ comes from the recorded samples of real units:
 - the compressor is taken at its frequency (``ouHz``), not at its status flag:
   a Yutaki S2 keeps the compressor and pump flags set while it idles;
 - circulation is judged while the compressor runs, for the same reason;
-- a pressure above ``PRESSURE_PLAUSIBLE_MAX`` is not a reading: a unit without
-  a pressure sensor reports a placeholder (4.48 bar on a Yutaki S);
+- a pressure of ``PRESSURE_PLAUSIBLE_MAX`` or more is not a reading: a unit without
+  a pressure sensor reports a placeholder (4.48 bar on a Yutaki S, 4.0 bar on a
+  Yutaki M);
 - the heat is looked for on both outlet probes, since the circuit probe reads
   below the return while the unit heats the tank.
 
@@ -60,7 +61,7 @@ PRESSURE_WINDOW_SECONDS = 3 * 3600
 PRESSURE_MIN_COVERAGE_SECONDS = 3600
 # Pressures are compared at return water temperatures this close (°C): water expands as it warms
 PRESSURE_SAME_TEMPERATURE = 3
-# Above this (bar) the value is the placeholder of a unit without a pressure sensor (the safety valve opens at 3 bar)
+# From this (bar) on the value is the placeholder of a unit without a pressure sensor (the safety valve opens at 3 bar)
 PRESSURE_PLAUSIBLE_MAX = 4.0
 # Margin a pressure must pass back over its limit before the problem is over (bar)
 PRESSURE_HYSTERESIS = 0.05
@@ -172,7 +173,7 @@ def health_sample(heating_status, now: float) -> HealthSample | None:
         return None
     raw_pressure = _number(heating_status.get("waterPressure"))
     pressure = None
-    if raw_pressure is not None and raw_pressure > 0 and raw_pressure / 50 <= PRESSURE_PLAUSIBLE_MAX:
+    if raw_pressure is not None and raw_pressure > 0 and raw_pressure / 50 < PRESSURE_PLAUSIBLE_MAX:
         # fiftieths of a bar, as the water pressure sensor reads it
         pressure = round(raw_pressure / 50, 2)
     raw_flow = _number(heating_status.get("waterFlow"))

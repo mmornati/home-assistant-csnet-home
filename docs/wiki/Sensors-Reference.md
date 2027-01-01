@@ -257,8 +257,15 @@ action:
 
 Monitor hydraulic system operation (installation-wide). These sensors belong to the **System-Controller** device and are named `System Controller …`.
 
-!!! note "Two units on one account"
-    These sensors, like the **Compressor** ones, exist once and show one unit: the one with the lowest id in CSNet Manager. The climate and hot water entities exist for each unit.
+!!! note "Several units on one account"
+    Each unit has its own sensors: readings, compressor, energy and COP, what it runs now, and monitoring. The **main unit** is the one with the lowest id in CSNet Manager when the integration first saw them; its sensors keep the names on this page. Those of another unit are on devices with its CSNet name, such as **System-Controller Annex** and **Compressor Outdoor Unit Annex**: `sensor.system_controller_annex_pump_speed`.
+
+    - Another unit only gets the sensors for what it has: no circuit 2 or hot water sensor without that circuit or tank, and no water pressure when it has no pressure sensor.
+    - Heat, estimated electricity and COP are those of each unit. Exception: with an **electricity meter** in the settings, the main unit's CSNet heat stays that of all units, because the meter may count them all. The other units then have their own heat and estimate.
+    - Set how the outdoor unit of each other unit is powered under **Configure → Power supply of the other units**: the electricity estimate needs it.
+    - The heating curve sensors, the fixed water temperature entities and the dashboard cards show one unit only.
+    - If the main unit leaves the account for good, another unit does not take its place: remove the integration and add it again to make it the main one.
+    - Units in cascade work as one, and keep a single set of sensors.
 
 ### Pump Speed
 **Entity**: `sensor.system_controller_pump_speed`  

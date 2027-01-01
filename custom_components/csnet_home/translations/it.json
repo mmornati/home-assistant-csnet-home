@@ -568,7 +568,8 @@
                     "heating_curves": "Curve climatiche",
                     "monitoring": "Monitoraggio della pompa di calore",
                     "recalculate_cop": "Ricalcola i COP passati",
-                    "restore_cop": "Ripristina i COP com'erano prima del ricalcolo"
+                    "restore_cop": "Ripristina i COP com'erano prima del ricalcolo",
+                    "unit_power_supply": "Alimentazione delle altre unità"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "Al di sotto per 5 minuti con il compressore in funzione, l'acqua circola male (predefinito 0,3 m³/h)",
                     "health_starts_per_hour": "Più avvii di questo numero in un'ora sono cicli brevi (predefinito 6)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Alimentazione delle altre unità",
+                "description": "Come è alimentata l'unità esterna di ogni altra pompa di calore del tuo account, per stimarne l'elettricità e il COP. L'unità principale ({main}) si imposta nelle impostazioni dell'integrazione (Riconfigura). Automatico considera trifase le unità da 8 e 10 HP e monofase le altre. Nulla viene inviato alle unità."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Registrato da CSNet",
                 "calculated": "Calcolato dall'integrazione",
                 "auto": "Automatico: CSNet, calcolato dove a CSNet mancano delle ore"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automatico",
+                "single_phase": "Monofase",
+                "three_phase": "Trifase"
             }
         }
     },

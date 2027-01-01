@@ -106,6 +106,7 @@ You'll see a configuration dialog with the following fields:
 **Outdoor Unit Power Supply** (Optional)
 - Used only to estimate the electricity, and the COPs that depend on it, when no electricity meter is chosen
 - `auto` (default) takes 8 and 10 HP units as three phase and the others as single phase. Choose `single_phase` or `three_phase` if yours differs
+- With several units on one account, this is the main unit's. Set the others under **Configure → Power supply of the other units**
 
 **Enable Alarm Notifications** (Optional)
 - When enabled (default), the integration creates a Home Assistant persistent notification when a zone reports a new alarm code, and for each active installation alarm

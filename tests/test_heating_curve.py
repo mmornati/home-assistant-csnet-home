@@ -307,7 +307,7 @@ def test_every_options_field_has_a_text_in_each_language():
     }
     assert set(reference["step"]["heating_curves"]["data"]) == fields
     assert set(reference["step"]["heating_curves"]["data_description"]) == fields
-    assert set(reference["step"]["init"]["menu_options"]) == {"heating_curves", "monitoring", "recalculate_cop", "restore_cop"}
+    assert set(reference["step"]["init"]["menu_options"]) == {"heating_curves", "monitoring", "unit_power_supply", "recalculate_cop", "restore_cop"}
     assert set(reference["error"]) == {"incomplete_curve", "high_ambient_not_above_low", "confirm_required", "pressure_max_not_above_min"}
     assert {"not_loaded", "no_heating_curve"} <= set(reference["abort"])
 

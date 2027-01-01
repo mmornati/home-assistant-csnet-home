@@ -25,6 +25,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .helpers import time_between
+from .units import unit_suffix
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -318,7 +319,7 @@ class CSNetHomeServerEnergySensor(CoordinatorEntity, SensorEntity):
         """
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{DOMAIN}-{description.key}"
+        self._attr_unique_id = f"{DOMAIN}-{description.key}{unit_suffix(coordinator)}"
         self._attr_device_info = device_info
         self._produced = produced if description.kind == HEAT else None
         self._tracker = tracker if description.kind == ELECTRICITY else None
@@ -1188,7 +1189,7 @@ class CSNetHomeMeteredCopSensor(CoordinatorEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{DOMAIN}-{description.key}"
+        self._attr_unique_id = f"{DOMAIN}-{description.key}{unit_suffix(coordinator)}"
         self._attr_device_info = device_info
         self._tracker = tracker
         self._counter = counter

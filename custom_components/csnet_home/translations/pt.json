@@ -568,7 +568,8 @@
                     "heating_curves": "Curvas climáticas",
                     "monitoring": "Monitorização da bomba de calor",
                     "recalculate_cop": "Recalcular os COP passados",
-                    "restore_cop": "Repor os COP como estavam antes do recálculo"
+                    "restore_cop": "Repor os COP como estavam antes do recálculo",
+                    "unit_power_supply": "Alimentação elétrica das outras unidades"
                 }
             },
             "heating_curves": {
@@ -634,6 +635,10 @@
                     "health_flow_min": "Abaixo deste valor durante 5 minutos com o compressor a funcionar, a água circula mal (0,3 m³/h por predefinição)",
                     "health_starts_per_hour": "Mais arranques do que este número numa hora são ciclos curtos (6 por predefinição)"
                 }
+            },
+            "unit_power_supply": {
+                "title": "Alimentação elétrica das outras unidades",
+                "description": "Como é alimentada a unidade exterior de cada uma das outras bombas de calor da sua conta, para estimar a eletricidade e o COP. A unidade principal ({main}) define-se nas definições da integração (Reconfigurar). Automático considera trifásicas as unidades de 8 e 10 CV e monofásicas as restantes. Nada é enviado às unidades."
             }
         },
         "error": {
@@ -674,6 +679,13 @@
                 "csnet": "Registado pelo CSNet",
                 "calculated": "Calculado pela integração",
                 "auto": "Automático: CSNet, calculado nas horas em falta no CSNet"
+            }
+        },
+        "power_supply": {
+            "options": {
+                "auto": "Automático",
+                "single_phase": "Monofásica",
+                "three_phase": "Trifásica"
             }
         }
     },
